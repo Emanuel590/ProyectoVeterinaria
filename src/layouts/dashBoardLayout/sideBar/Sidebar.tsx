@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useSidebar } from "../../hooks/useSidebar";
-import { sidebarInfo } from "./sidebarInfo";
+
+import { sidebarInfo } from "./utils/sidebarInfo";
 import { Link } from "react-router-dom";
 import { Menu } from "lucide-react";
+import { useSidebar } from "./hooks/useSidebar";
+
 
 const Sidebar = () => {
     const { sidebar, toggleSidebar } = useSidebar(true);

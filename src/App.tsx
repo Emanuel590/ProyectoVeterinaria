@@ -1,14 +1,14 @@
-import DashBoard from "./modules/dashBoard/dashBoard"
+import { Route, Routes } from 'react-router-dom'
 import '../src/global/styles/index.css'
+import Dashboard from './layouts/dashBoardLayout/Dashboard'
+
 
 function App() {
 
   return (
     <div className="">
-      <DashBoard />
-      <div className="">
-        
-      </div>
+      <Dashboard />
+
     </div>
   )
 }

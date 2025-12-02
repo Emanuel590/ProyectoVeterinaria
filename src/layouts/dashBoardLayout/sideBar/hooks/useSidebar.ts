@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useState } from 'react'
 
-
-export const useSidebar = (inicio = true) => {
+export const useSidebar = (inicio =  true) => {
     const [sidebar, setSidebar] = useState(inicio);
 
     const toggleSidebar = () => {
@@ -16,5 +15,10 @@ export const useSidebar = (inicio = true) => {
         setSidebar(false);
     };
 
-    return { sidebar, toggleSidebar, openSidebar, closeSidebar };
-};
+    return {
+        sidebar,
+        toggleSidebar,
+        openSidebar,
+        closeSidebar
+    }
+}
