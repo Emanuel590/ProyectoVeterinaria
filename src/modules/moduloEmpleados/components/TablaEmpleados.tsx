@@ -135,59 +135,87 @@ const TablaEmpleados = ({
                   {empleado.telefono}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <div className="flex justify-end gap-2">
+                  <div className="flex justify-end gap-2 flex-wrap">
                     <button
                       onClick={() => onVerHorario(empleado)}
-                      className="text-purple-600 hover:text-purple-900"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                        bg-purple-50 text-purple-700 border border-purple-200 
+                        shadow-sm hover:bg-purple-100 hover:shadow-md 
+                        transition-all duration-150 text-xs font-medium"
                       title="Mi Horario"
                     >
-                      <Calendar className="w-5 h-5" />
+                      <Calendar className="w-4 h-4" />
+                      <span>Horario</span>
                     </button>
                     <button
                       onClick={() => onRegistrarIncapacidad(empleado)}
-                      className="text-orange-600 hover:text-orange-900"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                        bg-orange-50 text-orange-700 border border-orange-200 
+                        shadow-sm hover:bg-orange-100 hover:shadow-md 
+                        transition-all duration-150 text-xs font-medium"
                       title="Registrar Incapacidad"
                     >
-                      <AlertCircle className="w-5 h-5" />
+                      <AlertCircle className="w-4 h-4" />
+                      <span>Incapacidad</span>
                     </button>
                     <button
                       onClick={() => onCambiarContrasena(empleado)}
-                      className="text-indigo-600 hover:text-indigo-900"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                        bg-indigo-50 text-indigo-700 border border-indigo-200 
+                        shadow-sm hover:bg-indigo-100 hover:shadow-md 
+                        transition-all duration-150 text-xs font-medium"
                       title="Cambiar Contraseña"
                     >
-                      <Key className="w-5 h-5" />
+                      <Key className="w-4 h-4" />
+                      <span>Contraseña</span>
                     </button>
                     <button
                       onClick={() => onEditar(empleado)}
-                      className="text-blue-600 hover:text-blue-900"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                        bg-[#30618C]/10 text-[#30618C] border border-[#30618C]/30 
+                        shadow-sm hover:bg-[#30618C]/20 hover:shadow-md 
+                        transition-all duration-150 text-xs font-medium"
                       title="Editar"
                     >
-                      <Edit className="w-5 h-5" />
+                      <Edit className="w-4 h-4" />
+                      <span>Editar</span>
                     </button>
                     {empleado.estado === "Activo" ? (
                       <button
                         onClick={() => onCambiarEstado(empleado.id, "Inactivo")}
-                        className="text-red-600 hover:text-red-900"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                          bg-red-50 text-red-700 border border-red-200 
+                          shadow-sm hover:bg-red-100 hover:shadow-md 
+                          transition-all duration-150 text-xs font-medium"
                         title="Desactivar"
                       >
-                        <PowerOff className="w-5 h-5" />
+                        <PowerOff className="w-4 h-4" />
+                        <span>Desactivar</span>
                       </button>
                     ) : (
                       <button
                         onClick={() => onCambiarEstado(empleado.id, "Activo")}
-                        className="text-green-600 hover:text-green-900"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                          bg-emerald-50 text-emerald-700 border border-emerald-200 
+                          shadow-sm hover:bg-emerald-100 hover:shadow-md 
+                          transition-all duration-150 text-xs font-medium"
                         title="Reactivar"
                       >
-                        <Power className="w-5 h-5" />
+                        <Power className="w-4 h-4" />
+                        <span>Activar</span>
                       </button>
                     )}
                     {onEliminar && (
                       <button
                         onClick={() => onEliminar(empleado.id)}
-                        className="text-gray-600 hover:text-gray-900"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
+                          bg-gray-50 text-gray-700 border border-gray-200 
+                          shadow-sm hover:bg-gray-100 hover:shadow-md 
+                          transition-all duration-150 text-xs font-medium"
                         title="Eliminar"
                       >
-                        <Trash2 className="w-5 h-5" />
+                        <Trash2 className="w-4 h-4" />
+                        <span>Eliminar</span>
                       </button>
                     )}
                   </div>

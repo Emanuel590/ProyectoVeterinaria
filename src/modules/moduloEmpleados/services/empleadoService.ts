@@ -6,36 +6,55 @@ import type {
   Incapacidad,
   SolicitudCambioTurno,
   CambioContrasena,
+  CitaEmpleado,
 } from "../types/empleado";
 
 // Mock data - Reemplazar con llamadas reales a la API
 const empleadosMock: Empleado[] = [
   {
     id: "1",
-    nombre: "María",
-    apellidos: "González Pérez",
-    email: "maria.gonzalez@veterinaria.com",
+    nombre: "Alvaro",
+    apellidos: "Villalobos",
+    email: "alvaro.villalobos@veterinaria.com",
     telefono: "555-0101",
     direccion: "Calle Principal 123",
     rol: "Veterinario",
     estado: "Activo",
     fechaContratacion: "2023-01-15",
-    especialidad: "Cirugía",
+    especialidad: "Medicina General",
     cedula: "VET-12345",
     fechaCreacion: "2023-01-15",
     fechaActualizacion: "2023-01-15",
   },
   {
     id: "2",
-    nombre: "Carlos",
-    apellidos: "Ramírez López",
-    email: "carlos.ramirez@veterinaria.com",
+    nombre: "Mario",
+    apellidos: "Garcia",
+    email: "mario.garcia@veterinaria.com",
     telefono: "555-0102",
-    rol: "Recepcionista",
+    direccion: "Calle Secundaria 456",
+    rol: "Veterinario",
     estado: "Activo",
-    fechaContratacion: "2023-03-20",
-    fechaCreacion: "2023-03-20",
-    fechaActualizacion: "2023-03-20",
+    fechaContratacion: "2023-02-10",
+    especialidad: "Cirugía",
+    cedula: "VET-67890",
+    fechaCreacion: "2023-02-10",
+    fechaActualizacion: "2023-02-10",
+  },
+  {
+    id: "3",
+    nombre: "Juan",
+    apellidos: "Perez",
+    email: "juan.perez@veterinaria.com",
+    telefono: "555-0103",
+    direccion: "Avenida Central 789",
+    rol: "Veterinario",
+    estado: "Activo",
+    fechaContratacion: "2023-03-05",
+    especialidad: "Dermatología",
+    cedula: "VET-11223",
+    fechaCreacion: "2023-03-05",
+    fechaActualizacion: "2023-03-05",
   },
 ];
 
@@ -147,26 +166,146 @@ export const obtenerTurnosEmpleado = async (
 ): Promise<Turno[]> => {
   await new Promise((resolve) => setTimeout(resolve, 500));
 
-  // Mock data de turnos
+  // Mock data de turnos sincronizados con el calendario de inicio
+  // empleadoId "1" = María González (Veterinario)
+  // empleadoId "2" = Carlos Ramírez (Recepcionista)
+
+  if (empleadoId === "1") {
+    // Turnos de Dr. María González
+    return [
+      {
+        id: "1",
+        empleadoId,
+        fecha: "2025-12-04",
+        horaInicio: "08:00",
+        horaFin: "16:00",
+        tipo: "Mañana",
+        descripcion: "Turno regular - Consultas y cirugías",
+      },
+      {
+        id: "2",
+        empleadoId,
+        fecha: "2025-12-05",
+        horaInicio: "08:00",
+        horaFin: "16:00",
+        tipo: "Mañana",
+        descripcion: "Turno regular",
+      },
+      {
+        id: "3",
+        empleadoId,
+        fecha: "2025-12-06",
+        horaInicio: "08:00",
+        horaFin: "16:00",
+        tipo: "Mañana",
+        descripcion: "Turno regular",
+      },
+    ];
+  } else if (empleadoId === "2") {
+    // Turnos de Carlos Ramírez
+    return [
+      {
+        id: "4",
+        empleadoId,
+        fecha: "2025-12-04",
+        horaInicio: "08:00",
+        horaFin: "16:00",
+        tipo: "Mañana",
+        descripcion: "Turno de recepción",
+      },
+      {
+        id: "5",
+        empleadoId,
+        fecha: "2025-12-05",
+        horaInicio: "14:00",
+        horaFin: "22:00",
+        tipo: "Tarde",
+        descripcion: "Turno de tarde - Recepción",
+      },
+      {
+        id: "6",
+        empleadoId,
+        fecha: "2025-12-07",
+        horaInicio: "08:00",
+        horaFin: "16:00",
+        tipo: "Mañana",
+        descripcion: "Turno regular",
+      },
+    ];
+  }
+
+  // Para otros empleados
   return [
     {
-      id: "1",
+      id: "default-1",
       empleadoId,
-      fecha: "2025-11-25",
+      fecha: "2025-12-04",
       horaInicio: "08:00",
       horaFin: "16:00",
       tipo: "Mañana",
       descripcion: "Turno regular",
     },
+  ];
+};
+
+// EMP-005: Obtener citas del empleado para calendario con horas
+export const obtenerCitasEmpleado = async (
+  empleadoId: string,
+  mes?: string
+): Promise<CitaEmpleado[]> => {
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  // Mock data de citas sincronizadas con inicio
+  const todasLasCitas: CitaEmpleado[] = [
+    // Cita para Dr. Alvaro Villalobos (ID: 1) - Cliente: Pedro Mora
     {
-      id: "2",
-      empleadoId,
-      fecha: "2025-11-26",
-      horaInicio: "08:00",
-      horaFin: "16:00",
-      tipo: "Mañana",
+      id: "cita-1",
+      empleadoId: "1",
+      titulo: "Cita - Pedro Mora",
+      inicio: new Date(2025, 11, 4, 10, 30),
+      fin: new Date(2025, 11, 4, 12, 30),
+      cliente: "Pedro Mora",
+      mascota: "Perro - Max",
+      tipo: "Cita",
+    },
+    {
+      id: "turno-1",
+      empleadoId: "1",
+      titulo: "Turno - Dr. Alvaro Villalobos",
+      inicio: new Date(2025, 11, 4, 8, 0),
+      fin: new Date(2025, 11, 4, 16, 0),
+      tipo: "Turno",
+    },
+    // Turnos para Dr. Mario Garcia (ID: 2)
+    {
+      id: "turno-2",
+      empleadoId: "2",
+      titulo: "Turno - Dr. Mario Garcia",
+      inicio: new Date(2025, 11, 4, 8, 0),
+      fin: new Date(2025, 11, 4, 16, 0),
+      tipo: "Turno",
+    },
+    {
+      id: "turno-3",
+      empleadoId: "2",
+      titulo: "Turno - Dr. Mario Garcia",
+      inicio: new Date(2025, 11, 5, 8, 0),
+      fin: new Date(2025, 11, 5, 16, 0),
+      tipo: "Turno",
+    },
+    // Turnos para Dr. Juan Perez (ID: 3)
+    {
+      id: "turno-4",
+      empleadoId: "3",
+      titulo: "Turno - Dr. Juan Perez",
+      inicio: new Date(2025, 11, 4, 14, 0),
+      fin: new Date(2025, 11, 4, 22, 0),
+      tipo: "Turno",
     },
   ];
+
+  // Filtrar por empleado
+  return todasLasCitas.filter((cita) => cita.empleadoId === empleadoId);
 };
 
 // EMP-005: Solicitar cambio de turno

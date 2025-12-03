@@ -36,6 +36,17 @@ export interface Turno {
   tipo: "Mañana" | "Tarde" | "Noche" | "Completo";
 }
 
+export interface CitaEmpleado {
+  id: string;
+  empleadoId: string;
+  titulo: string;
+  inicio: Date;
+  fin: Date;
+  cliente?: string;
+  mascota?: string;
+  tipo: "Cita" | "Turno";
+}
+
 export interface Incapacidad {
   id: string;
   empleadoId: string;

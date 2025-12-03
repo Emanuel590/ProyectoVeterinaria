@@ -1,10 +1,17 @@
 import { X, Calendar, Clock, AlertCircle } from "lucide-react";
 import { useState, useEffect } from "react";
-import type { Turno, SolicitudCambioTurno } from "../types/empleado";
+import type {
+  Turno,
+  SolicitudCambioTurno,
+  CitaEmpleado,
+} from "../types/empleado";
 import {
   obtenerTurnosEmpleado,
   solicitarCambioTurno,
+  obtenerCitasEmpleado,
 } from "../services/empleadoService";
+import CalendarioEmpleado from "./CalendarioEmpleado";
+import { localizerConst } from "../../../layouts/dashBoardLayout/calendar/constants/localizerConstant";
 
 interface ModalHorarioProps {
   isOpen: boolean;
@@ -20,6 +27,7 @@ const ModalHorario = ({
   empleadoNombre,
 }: ModalHorarioProps) => {
   const [turnos, setTurnos] = useState<Turno[]>([]);
+  const [citas, setCitas] = useState<CitaEmpleado[]>([]);
   const [cargando, setCargando] = useState(false);
   const [vistaActual, setVistaActual] = useState<
     "calendario" | "solicitar" | "libres"
@@ -37,6 +45,7 @@ const ModalHorario = ({
   useEffect(() => {
     if (isOpen) {
       cargarTurnos();
+      cargarCitas();
     }
   }, [isOpen, mesActual]);
 
@@ -52,6 +61,18 @@ const ModalHorario = ({
       mostrarMensaje("error", "Error al cargar los turnos");
     } finally {
       setCargando(false);
+    }
+  };
+
+  const cargarCitas = async () => {
+    try {
+      const mes = `${mesActual.getFullYear()}-${String(
+        mesActual.getMonth() + 1
+      ).padStart(2, "0")}`;
+      const data = await obtenerCitasEmpleado(empleadoId, mes);
+      setCitas(data);
+    } catch (error) {
+      mostrarMensaje("error", "Error al cargar las citas");
     }
   };
 
@@ -151,8 +172,14 @@ const ModalHorario = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
+      onClick={onClose}
+    >
+      <div
+        className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex justify-between items-center p-6 border-b">
           <div>
             <h2 className="text-2xl font-bold text-gray-900">
@@ -228,78 +255,37 @@ const ModalHorario = ({
             </div>
           ) : vistaActual === "calendario" ? (
             <>
-              {/* Controles de navegación de mes */}
-              <div className="flex justify-between items-center mb-4">
-                <button
-                  onClick={() => cambiarMes(-1)}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg"
-                >
-                  ← Anterior
-                </button>
-                <h3 className="text-lg font-semibold">
-                  {meses[mesActual.getMonth()]} {mesActual.getFullYear()}
-                </h3>
-                <button
-                  onClick={() => cambiarMes(1)}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg"
-                >
-                  Siguiente →
-                </button>
+              {/* Calendario con vista por hora usando CalendarioEmpleado */}
+              <div className="mb-6">
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                  <p className="text-sm text-blue-800">
+                    <strong>Vista de Calendario:</strong> Puede cambiar entre
+                    vista de mes, semana, día o agenda. Use las vistas de
+                    "Semana" o "Día" para ver las citas específicas por hora.
+                    Haga click en un día del mes para ver el listado completo de
+                    eventos.
+                  </p>
+                </div>
+
+                <CalendarioEmpleado citas={citas} localizer={localizerConst} />
               </div>
 
-              {/* Calendario */}
-              <div className="grid grid-cols-7 gap-2">
-                {diasSemana.map((dia) => (
-                  <div
-                    key={dia}
-                    className="text-center font-semibold text-gray-700 py-2"
-                  >
-                    {dia}
-                  </div>
-                ))}
-
-                {getDiasDelMes().map((fecha, idx) => {
-                  const turno = getTurnoDelDia(fecha);
-                  const esOtroMes = !esMesActual(fecha);
-
-                  return (
-                    <div
-                      key={idx}
-                      className={`border rounded-lg p-2 min-h-[80px] transition-colors ${
-                        esOtroMes
-                          ? "bg-gray-50 text-gray-400"
-                          : turno
-                          ? "bg-blue-50 border-blue-300 hover:bg-blue-100"
-                          : "bg-white hover:bg-gray-50"
-                      }`}
-                    >
-                      <div className="font-semibold text-sm mb-1">
-                        {fecha.getDate()}
-                      </div>
-                      {turno && !esOtroMes && (
-                        <div className="text-xs">
-                          <div className="font-medium text-blue-700">
-                            {turno.tipo}
-                          </div>
-                          <div className="text-gray-600">
-                            {turno.horaInicio} - {turno.horaFin}
-                          </div>
-                        </div>
-                      )}
-                      {!turno && !esOtroMes && (
-                        <div className="text-xs text-gray-400 italic">
-                          Libre
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Resumen */}
-              <div className="mt-6 grid grid-cols-3 gap-4">
+              {/* Resumen de citas */}
+              <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-blue-50 p-4 rounded-lg text-center">
                   <div className="text-2xl font-bold text-blue-600">
+                    {citas.filter((c) => c.tipo === "Cita").length}
+                  </div>
+                  <div className="text-sm text-gray-600">Citas</div>
+                </div>
+                <div className="bg-purple-50 p-4 rounded-lg text-center">
+                  <div className="text-2xl font-bold text-purple-600">
+                    {citas.filter((c) => c.tipo === "Turno").length}
+                  </div>
+                  <div className="text-sm text-gray-600">Turnos</div>
+                </div>
+                <div className="bg-green-50 p-4 rounded-lg text-center">
+                  <div className="text-2xl font-bold text-green-600">
                     {diasConTurno}
                   </div>
                   <div className="text-sm text-gray-600">Días con turno</div>
@@ -310,13 +296,58 @@ const ModalHorario = ({
                   </div>
                   <div className="text-sm text-gray-600">Días libres</div>
                 </div>
-                <div className="bg-green-50 p-4 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {turnos.length}
-                  </div>
-                  <div className="text-sm text-gray-600">Total turnos</div>
-                </div>
               </div>
+
+              {/* Lista de citas del día */}
+              {citas.filter((c) => c.tipo === "Cita").length > 0 && (
+                <div className="mt-6">
+                  <h4 className="text-lg font-semibold mb-3">Próximas Citas</h4>
+                  <div className="space-y-2">
+                    {citas
+                      .filter((c) => c.tipo === "Cita")
+                      .sort((a, b) => a.inicio.getTime() - b.inicio.getTime())
+                      .slice(0, 5)
+                      .map((cita) => (
+                        <div
+                          key={cita.id}
+                          className="bg-white border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow"
+                        >
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="font-medium text-gray-900">
+                                {cita.cliente}
+                              </p>
+                              {cita.mascota && (
+                                <p className="text-sm text-gray-600">
+                                  Mascota: {cita.mascota}
+                                </p>
+                              )}
+                            </div>
+                            <div className="text-right">
+                              <p className="text-sm font-medium text-blue-600">
+                                {cita.inicio.toLocaleDateString("es-ES", {
+                                  day: "2-digit",
+                                  month: "short",
+                                })}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {cita.inicio.toLocaleTimeString("es-ES", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}{" "}
+                                -{" "}
+                                {cita.fin.toLocaleTimeString("es-ES", {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </>
           ) : vistaActual === "solicitar" ? (
             <div className="max-w-2xl mx-auto">

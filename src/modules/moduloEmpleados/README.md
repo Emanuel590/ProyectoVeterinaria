@@ -213,6 +213,7 @@ moduloEmpleados/
 - **Mensajes de error**: Banner rojo con descripción específica
 - **Confirmaciones**: Diálogo al cerrar formularios sin guardar
 - **Overlays bloqueantes**: backdrop-blur-sm para modales
+- **Cierre por clic fuera**: Los modales se cierran al hacer clic sobre el fondo oscurecido (mantiene clics internos)
 - **Botones deshabilitados**: Hasta cumplir validaciones requeridas
 
 ### Accesibilidad
