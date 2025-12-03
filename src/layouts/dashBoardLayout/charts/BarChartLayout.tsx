@@ -61,10 +61,22 @@ const BarChartLayout = ({
   isAnimationActive = true,
   defaultIndex,
   data,
+  bar1Key = "uv",
+  bar1Name = "Ingresos",
+  bar1Color = "#3B82F6",
+  bar2Key = "pv",
+  bar2Name = "Egresos",
+  bar2Color = "#A78BFA",
 }: {
   isAnimationActive?: boolean;
   defaultIndex?: TooltipIndex;
   data: any[];
+  bar1Key?: string;
+  bar1Name?: string;
+  bar1Color?: string;
+  bar2Key?: string;
+  bar2Name?: string;
+  bar2Color?: string;
 }) => {
   return (
     <BarChart
@@ -92,19 +104,19 @@ const BarChartLayout = ({
         defaultIndex={defaultIndex}
       />
       <Legend />
-      {/* uv: Ingresos, pv: Egresos */}
+      {/* Series configurables */}
       <Bar
-        dataKey="uv"
-        name="Ingresos"
+        dataKey={bar1Key}
+        name={bar1Name}
         barSize={20}
-        fill="#3B82F6"
+        fill={bar1Color}
         isAnimationActive={isAnimationActive}
       />
       <Bar
-        dataKey="pv"
-        name="Egresos"
+        dataKey={bar2Key}
+        name={bar2Name}
         barSize={20}
-        fill="#A78BFA"
+        fill={bar2Color}
         isAnimationActive={isAnimationActive}
       />
     </BarChart>
