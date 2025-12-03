@@ -1,5 +1,5 @@
 import { Calendar, DateLocalizer } from "react-big-calendar";
-import { useState } from "react";
+import { useState, useMemo, memo, useCallback } from "react";
 import type { CitaEmpleado } from "../types/empleado";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import "../../../global/styles/react-big-calendar.css";
@@ -26,33 +26,24 @@ const mensajesEspanol = {
   showMore: (total: number) => `+ Ver más (${total})`,
 };
 
-function CalendarioEmpleado({ citas, localizer }: Props) {
-  // Log para depuración (temporal)
-  if (Array.isArray(citas)) {
-    console.log(
-      "CalendarioEmpleado - Citas recibidas:",
-      citas.map((cita) => ({
-        id: cita.id,
-        titulo: cita.titulo,
-        inicio: cita.inicio,
-        dia: new Date(cita.inicio).toLocaleDateString("es-ES"),
-        tipo: cita.tipo,
-      }))
-    );
-  }
+const CalendarioEmpleado = memo(({ citas, localizer }: Props) => {
   const [diaSeleccionado, setDiaSeleccionado] = useState<Date | null>(null);
   const [mostrarModal, setMostrarModal] = useState(false);
 
-  // Convertir citas a formato compatible con Calendar
-  const eventos = citas.map((cita) => ({
-    title: cita.titulo,
-    start: cita.inicio,
-    end: cita.fin,
-    resource: cita,
-  }));
+  // Convertir citas a formato compatible con Calendar - Memoizado
+  const eventos = useMemo(
+    () =>
+      citas.map((cita) => ({
+        title: cita.titulo,
+        start: cita.inicio,
+        end: cita.fin,
+        resource: cita,
+      })),
+    [citas]
+  );
 
-  // Personalizar estilo de eventos según tipo
-  const eventStyleGetter = (event: any) => {
+  // Personalizar estilo de eventos según tipo - Memoizado
+  const eventStyleGetter = useCallback((event: any) => {
     const esTurno = event.resource.tipo === "Turno";
 
     const style = {
@@ -69,54 +60,49 @@ function CalendarioEmpleado({ citas, localizer }: Props) {
     };
 
     return { style };
-  };
+  }, []);
 
-  const handleSelectSlot = (slotInfo: {
-    start: Date;
-    end: Date;
-    action: string;
-  }) => {
-    if (slotInfo.action === "click" || slotInfo.action === "select") {
-      // Normalizar fechas a medianoche para comparación exacta
-      const fechaSlot = new Date(slotInfo.start);
-      fechaSlot.setHours(0, 0, 0, 0);
+  const handleSelectSlot = useCallback(
+    (slotInfo: { start: Date; end: Date; action: string }) => {
+      if (slotInfo.action === "click" || slotInfo.action === "select") {
+        // Normalizar fechas a medianoche para comparación exacta
+        const fechaSlot = new Date(slotInfo.start);
+        fechaSlot.setHours(0, 0, 0, 0);
 
-      const citasDelDia = citas.filter((cita) => {
-        const fechaCita = new Date(cita.inicio);
-        fechaCita.setHours(0, 0, 0, 0);
-        return fechaCita.getTime() === fechaSlot.getTime();
-      });
-
-      if (citasDelDia.length > 0) {
-        // Guardar fecha normalizada
-        const fechaNormalizada = new Date(slotInfo.start);
-        fechaNormalizada.setHours(0, 0, 0, 0);
-        setDiaSeleccionado(fechaNormalizada);
-        setMostrarModal(true);
-      }
-    }
-  };
-
-  const citasDelDiaSeleccionado = diaSeleccionado
-    ? citas
-        .filter((cita) => {
+        const citasDelDia = citas.filter((cita) => {
           const fechaCita = new Date(cita.inicio);
           fechaCita.setHours(0, 0, 0, 0);
-          const fechaComparar = new Date(diaSeleccionado);
-          fechaComparar.setHours(0, 0, 0, 0);
+          return fechaCita.getTime() === fechaSlot.getTime();
+        });
 
-          // Log de depuración
-          console.log("Comparando:", {
-            cita: cita.titulo,
-            fechaCita: fechaCita.toLocaleDateString("es-ES"),
-            fechaSeleccionada: fechaComparar.toLocaleDateString("es-ES"),
-            coincide: fechaCita.getTime() === fechaComparar.getTime(),
-          });
+        if (citasDelDia.length > 0) {
+          // Guardar fecha normalizada
+          const fechaNormalizada = new Date(slotInfo.start);
+          fechaNormalizada.setHours(0, 0, 0, 0);
+          setDiaSeleccionado(fechaNormalizada);
+          setMostrarModal(true);
+        }
+      }
+    },
+    [citas]
+  );
 
-          return fechaCita.getTime() === fechaComparar.getTime();
-        })
-        .sort((a, b) => a.inicio.getTime() - b.inicio.getTime())
-    : [];
+  const citasDelDiaSeleccionado = useMemo(
+    () =>
+      diaSeleccionado
+        ? citas
+            .filter((cita) => {
+              const fechaCita = new Date(cita.inicio);
+              fechaCita.setHours(0, 0, 0, 0);
+              const fechaComparar = new Date(diaSeleccionado);
+              fechaComparar.setHours(0, 0, 0, 0);
+
+              return fechaCita.getTime() === fechaComparar.getTime();
+            })
+            .sort((a, b) => a.inicio.getTime() - b.inicio.getTime())
+        : [],
+    [diaSeleccionado, citas]
+  );
 
   return (
     <>
@@ -258,6 +244,8 @@ function CalendarioEmpleado({ citas, localizer }: Props) {
       )}
     </>
   );
-}
+});
+
+CalendarioEmpleado.displayName = "CalendarioEmpleado";
 
 export default CalendarioEmpleado;
