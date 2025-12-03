@@ -1,18 +1,20 @@
 import { motion } from "framer-motion";
 import { memo, useMemo, useState } from "react";
-import type { Mascota } from "./types/mascota";
+import type { Mascota, HistorialClinico, Vacuna } from "./types/mascota";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
 import PieChartBoard from "../../layouts/dashBoardLayout/charts/PieChartBoard";
 import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout";
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
-import { CirclePlus } from "lucide-react";
+import { CirclePlus, Eye } from "lucide-react";
 import TablaMascotas from "./components/TablaMascotas";
 import ModalRegistrarMascota from "./components/ModalRegistrarMascota";
 import ModalHistorialClinico from "./components/ModalHistorialClinico";
 import ModalVacunas from "./components/ModalVacunas";
 import ModalEditarMascota from "./components/ModalEditarMascota";
 import ModalConfirmarEstado from "./components/ModalConfirmarEstado";
+import ModalDetalleHistorial from "./components/ModalDetalleHistorial";
+import ModalDetalleVacuna from "./components/ModalDetalleVacuna";
 import {
   metricasMascotas,
   mascotasMock,
@@ -53,6 +55,11 @@ const Mascotas = memo(() => {
   const [accionEstado, setAccionEstado] = useState<
     "Activar" | "Inactivar" | null
   >(null);
+  const [historialSeleccionado, setHistorialSeleccionado] =
+    useState<HistorialClinico | null>(null);
+  const [vacunaSeleccionada, setVacunaSeleccionada] = useState<Vacuna | null>(
+    null
+  );
 
   const abrirModal = (id: string) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
@@ -68,6 +75,16 @@ const Mascotas = memo(() => {
     setSeleccionada(m);
     setAccionEstado(m.estado === "Activa" ? "Inactivar" : "Activar");
     abrirModal("modal-confirmar-estado");
+  };
+
+  const handleVerHistorial = (h: HistorialClinico) => {
+    setHistorialSeleccionado(h);
+    abrirModal("modal-detalle-historial");
+  };
+
+  const handleVerVacuna = (v: Vacuna) => {
+    setVacunaSeleccionada(v);
+    abrirModal("modal-detalle-vacuna");
   };
 
   return (
@@ -146,14 +163,23 @@ const Mascotas = memo(() => {
                     className="border-l-4 border-blue-500 pl-4 py-2"
                   >
                     <div className="flex justify-between items-start">
-                      <div>
+                      <div className="flex-1">
                         <p className="font-semibold text-[#263238]">{h.tipo}</p>
                         <p className="text-sm text-gray-600">{h.diagnostico}</p>
                         <p className="text-xs text-gray-500 mt-1">
                           {h.veterinario}
                         </p>
                       </div>
-                      <span className="text-xs text-gray-500">{h.fecha}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-gray-500">{h.fecha}</span>
+                        <button
+                          onClick={() => handleVerHistorial(h)}
+                          className="btn btn-xs btn-ghost text-blue-600 hover:text-blue-800"
+                          title="Ver detalle"
+                        >
+                          <Eye size={16} />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -172,7 +198,7 @@ const Mascotas = memo(() => {
                     className="border-l-4 border-purple-500 pl-4 py-2"
                   >
                     <div className="flex justify-between items-start">
-                      <div>
+                      <div className="flex-1">
                         <p className="font-semibold text-[#263238]">
                           {v.tipoVacuna}
                         </p>
@@ -184,6 +210,13 @@ const Mascotas = memo(() => {
                         </p>
                         <p className="text-xs text-gray-500">{v.veterinario}</p>
                       </div>
+                      <button
+                        onClick={() => handleVerVacuna(v)}
+                        className="btn btn-xs btn-ghost text-purple-600 hover:text-purple-800"
+                        title="Ver detalle"
+                      >
+                        <Eye size={16} />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -198,6 +231,8 @@ const Mascotas = memo(() => {
       <ModalConfirmarEstado mascota={seleccionada} accion={accionEstado} />
       <ModalHistorialClinico />
       <ModalVacunas />
+      <ModalDetalleHistorial historial={historialSeleccionado} />
+      <ModalDetalleVacuna vacuna={vacunaSeleccionada} />
     </div>
   );
 });

@@ -6,27 +6,19 @@ import Login from "./modules/moduloLogin/Login";
 import ClienteWeb from "./layouts/clienteLayout/ClienteWeb";
 
 function App() {
-
-  const role : number  = 3;
-
-
+  const role: number = 2;
 
   return (
     <div className="">
-
       <Chatbot />
       <Routes>
         <Route path="/login" element={<Login />} />
 
-        {
-          role === 3 ? (
-            <Route path="/*" element={<ClienteWeb />} />
-
-          ) : (
-            <Route path="/*" element={<Dashboard />} />
-          )
-        }
-
+        {role === 3 ? (
+          <Route path="/*" element={<ClienteWeb />} />
+        ) : (
+          <Route path="/*" element={<Dashboard />} />
+        )}
       </Routes>
     </div>
   );
