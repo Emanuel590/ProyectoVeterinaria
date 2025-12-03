@@ -1,0 +1,37 @@
+export interface Mascota {
+  id: string;
+  nombre: string;
+  especie: string;
+  raza: string;
+  edad: number;
+  clienteId: string;
+  clienteNombre: string;
+  estado: "Activa" | "Inactiva" | "Fallecida";
+  fechaRegistro: string;
+}
+
+export interface HistorialClinico {
+  id: string;
+  mascotaId: string;
+  fecha: string;
+  tipo: "Consulta" | "Tratamiento" | "Vacuna";
+  diagnostico: string;
+  veterinario: string;
+}
+
+export interface Vacuna {
+  id: string;
+  mascotaId: string;
+  tipoVacuna: string;
+  fechaAplicacion: string;
+  proximaDosis: string;
+  veterinario: string;
+}
+
+export interface MetricaMascota {
+  titulo: string;
+  valor: number;
+  cambio: number;
+  icono: any;
+  color: string;
+}
