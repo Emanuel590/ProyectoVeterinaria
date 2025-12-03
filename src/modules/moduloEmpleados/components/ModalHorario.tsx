@@ -1,16 +1,23 @@
-import { X, Calendar, Clock, AlertCircle } from "lucide-react";
-import { useState, useEffect } from "react";
-import type {
-  Turno,
-  SolicitudCambioTurno,
-  CitaEmpleado,
-} from "../types/empleado";
+import {
+  Calendar,
+  Clock,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { useState, useEffect, lazy, Suspense, useCallback } from "react";
+import type { ReactNode } from "react";
+import Modal from "../../../global/components/Modal";
+import Button from "../../../global/components/Button";
+import { TextAreaField } from "../../../global/components/FormFields";
 import {
   obtenerTurnosEmpleado,
   solicitarCambioTurno,
   obtenerCitasEmpleado,
 } from "../services/empleadoService";
-import CalendarioEmpleado from "./CalendarioEmpleado";
+import type { Turno, CitaEmpleado } from "../types/empleado";
+
+const CalendarioEmpleado = lazy(() => import("./CalendarioEmpleado"));
 import { localizerConst } from "../../../layouts/dashBoardLayout/calendar/constants/localizerConstant";
 
 interface ModalHorarioProps {
@@ -20,7 +27,26 @@ interface ModalHorarioProps {
   empleadoNombre: string;
 }
 
-const ModalHorario = ({
+type Vista = "calendario" | "solicitar" | "libres";
+type Mensaje = { tipo: "success" | "error"; texto: string } | null;
+
+const MESES = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
+const DIAS_SEMANA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+
+export const ModalHorario = ({
   isOpen,
   onClose,
   empleadoId,
@@ -29,456 +55,304 @@ const ModalHorario = ({
   const [turnos, setTurnos] = useState<Turno[]>([]);
   const [citas, setCitas] = useState<CitaEmpleado[]>([]);
   const [cargando, setCargando] = useState(false);
-  const [vistaActual, setVistaActual] = useState<
-    "calendario" | "solicitar" | "libres"
-  >("calendario");
+  const [vista, setVista] = useState<Vista>("calendario");
   const [mesActual, setMesActual] = useState(new Date());
   const [turnoSeleccionado, setTurnoSeleccionado] = useState<Turno | null>(
     null
   );
   const [motivo, setMotivo] = useState("");
-  const [mensaje, setMensaje] = useState<{
-    tipo: "success" | "error";
-    texto: string;
-  } | null>(null);
+  const [mensaje, setMensaje] = useState<Mensaje>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      cargarTurnos();
-      cargarCitas();
-    }
-  }, [isOpen, mesActual]);
-
-  const cargarTurnos = async () => {
+  const cargarDatos = useCallback(async () => {
     setCargando(true);
+    const mes = `${mesActual.getFullYear()}-${String(
+      mesActual.getMonth() + 1
+    ).padStart(2, "0")}`;
     try {
-      const mes = `${mesActual.getFullYear()}-${String(
-        mesActual.getMonth() + 1
-      ).padStart(2, "0")}`;
-      const data = await obtenerTurnosEmpleado(empleadoId, mes);
-      setTurnos(data);
-    } catch (error) {
-      mostrarMensaje("error", "Error al cargar los turnos");
+      const [turnosData, citasData] = await Promise.all([
+        obtenerTurnosEmpleado(empleadoId, mes),
+        obtenerCitasEmpleado(empleadoId, mes),
+      ]);
+      setTurnos(turnosData);
+      setCitas(citasData);
+    } catch {
+      mostrarMensaje("error", "Error al cargar datos del calendario");
     } finally {
       setCargando(false);
     }
-  };
+  }, [empleadoId, mesActual]);
 
-  const cargarCitas = async () => {
-    try {
-      const mes = `${mesActual.getFullYear()}-${String(
-        mesActual.getMonth() + 1
-      ).padStart(2, "0")}`;
-      const data = await obtenerCitasEmpleado(empleadoId, mes);
-      setCitas(data);
-    } catch (error) {
-      mostrarMensaje("error", "Error al cargar las citas");
-    }
-  };
-
+  useEffect(() => {
+    if (isOpen) cargarDatos();
+  }, [isOpen, mesActual, cargarDatos]);
   const mostrarMensaje = (tipo: "success" | "error", texto: string) => {
     setMensaje({ tipo, texto });
     setTimeout(() => setMensaje(null), 3000);
   };
-
   const handleSolicitarCambio = async () => {
-    if (!turnoSeleccionado || !motivo.trim()) {
-      mostrarMensaje("error", "Seleccione un turno y escriba el motivo");
-      return;
-    }
-
+    if (!turnoSeleccionado || !motivo.trim())
+      return mostrarMensaje("error", "Seleccione un turno y escriba el motivo");
     try {
       await solicitarCambioTurno({
-        id: "",
         empleadoId,
         turnoOriginalId: turnoSeleccionado.id,
-        turnoNuevoId: "", // En producción se seleccionaría otro turno
+        turnoNuevoId: "",
         motivo: motivo.trim(),
-        estado: "Pendiente",
-        fechaSolicitud: new Date().toISOString(),
       });
       mostrarMensaje(
         "success",
         "Solicitud enviada al Administrador exitosamente"
       );
-      setVistaActual("calendario");
+      setVista("calendario");
       setMotivo("");
       setTurnoSeleccionado(null);
-    } catch (error) {
+    } catch {
       mostrarMensaje("error", "Error al enviar la solicitud");
     }
   };
-
   const getDiasDelMes = () => {
     const year = mesActual.getFullYear();
     const month = mesActual.getMonth();
     const primerDia = new Date(year, month, 1);
-    const ultimoDia = new Date(year, month + 1, 0);
     const dias: Date[] = [];
-
-    // Días del mes anterior para completar la primera semana
-    const diaSemana = primerDia.getDay();
-    for (let i = diaSemana - 1; i >= 0; i--) {
-      const fecha = new Date(year, month, -i);
-      dias.push(fecha);
-    }
-
-    // Días del mes actual
-    for (let i = 1; i <= ultimoDia.getDate(); i++) {
+    for (let i = primerDia.getDay() - 1; i >= 0; i--)
+      dias.push(new Date(year, month, -i));
+    for (let i = 1; i <= new Date(year, month + 1, 0).getDate(); i++)
       dias.push(new Date(year, month, i));
-    }
-
     return dias;
   };
-
-  const getTurnoDelDia = (fecha: Date): Turno | null => {
-    const fechaStr = fecha.toISOString().split("T")[0];
-    return turnos.find((t) => t.fecha === fechaStr) || null;
-  };
-
+  const getTurnoDelDia = (fecha: Date): Turno | null =>
+    turnos.find((t) => t.fecha === fecha.toISOString().split("T")[0]) || null;
   const esMesActual = (fecha: Date) =>
     fecha.getMonth() === mesActual.getMonth();
-
-  const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-  const meses = [
-    "Enero",
-    "Febrero",
-    "Marzo",
-    "Abril",
-    "Mayo",
-    "Junio",
-    "Julio",
-    "Agosto",
-    "Septiembre",
-    "Octubre",
-    "Noviembre",
-    "Diciembre",
-  ];
-
-  const cambiarMes = (direccion: number) => {
+  const cambiarMes = (dir: number) =>
     setMesActual(
-      new Date(mesActual.getFullYear(), mesActual.getMonth() + direccion, 1)
+      new Date(mesActual.getFullYear(), mesActual.getMonth() + dir, 1)
     );
+  const diasMes = getDiasDelMes();
+  const stats = {
+    total: turnos.length,
+    conTurno: diasMes.filter((d) => getTurnoDelDia(d)).length,
+    sinTurno: diasMes.filter((d) => esMesActual(d) && !getTurnoDelDia(d))
+      .length,
   };
 
-  const diasLibres = turnos.length === 0;
-  const diasConTurno = getDiasDelMes().filter(
-    (d) => getTurnoDelDia(d) !== null
-  ).length;
-  const diasSinTurno = getDiasDelMes().filter(
-    (d) => esMesActual(d) && getTurnoDelDia(d) === null
-  ).length;
-
-  if (!isOpen) return null;
+  const Tab = ({
+    id,
+    icon,
+    label,
+  }: {
+    id: Vista;
+    icon: ReactNode;
+    label: string;
+  }) => (
+    <button
+      onClick={() => setVista(id)}
+      className={`px-4 py-2 font-medium border-b-2 transition-colors ${
+        vista === id
+          ? "border-blue-600 text-blue-600"
+          : "border-transparent text-gray-600 hover:text-gray-900"
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
+  );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4"
-      onClick={onClose}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={`Mi Horario - ${empleadoNombre}`}
+      size="xl"
     >
-      <div
-        className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex justify-between items-center p-6 border-b">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">
-              Mi Horario - {empleadoNombre}
-            </h2>
-            <p className="text-sm text-gray-500 mt-1">
-              {meses[mesActual.getMonth()]} {mesActual.getFullYear()}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600"
-            aria-label="Cerrar"
+      <div className="space-y-4">
+        <div className="flex items-center justify-between bg-gray-50 rounded-lg p-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => cambiarMes(-1)}
+            icon={<ChevronLeft className="w-4 h-4" />}
           >
-            <X className="w-6 h-6" />
-          </button>
+            Anterior
+          </Button>
+          <div className="flex items-center gap-2">
+            <Calendar className="w-5 h-5 text-blue-600" />
+            <span className="text-lg font-semibold text-gray-900">
+              {MESES[mesActual.getMonth()]} {mesActual.getFullYear()}
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => cambiarMes(1)}
+            iconRight={<ChevronRight className="w-4 h-4" />}
+          >
+            Siguiente
+          </Button>
         </div>
-
+        <div className="grid grid-cols-3 gap-4">
+          {[
+            { val: stats.total, label: "Turnos asignados", color: "blue" },
+            { val: stats.conTurno, label: "Días con turno", color: "green" },
+            { val: stats.sinTurno, label: "Días libres", color: "gray" },
+          ].map(({ val, label, color }) => (
+            <div
+              key={label}
+              className={`bg-${color}-50 border border-${color}-200 rounded-lg p-3 text-center`}
+            >
+              <p className={`text-2xl font-bold text-${color}-900`}>{val}</p>
+              <p className={`text-xs text-${color}-700`}>{label}</p>
+            </div>
+          ))}
+        </div>
         {mensaje && (
           <div
-            className={`mx-6 mt-4 p-3 rounded-lg ${
-              mensaje.tipo === "success"
-                ? "bg-green-100 text-green-700 border border-green-400"
-                : "bg-red-100 text-red-700 border border-red-400"
+            className={`px-4 py-3 rounded-lg text-sm flex items-start gap-2 ${
+              mensaje.tipo === "error"
+                ? "bg-red-50 border border-red-200 text-red-700"
+                : "bg-green-50 border border-green-200 text-green-700"
             }`}
           >
-            {mensaje.texto}
+            <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <span>{mensaje.texto}</span>
           </div>
         )}
-
-        {/* Navegación de vistas */}
-        <div className="flex gap-2 p-6 border-b">
-          <button
-            onClick={() => setVistaActual("calendario")}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              vistaActual === "calendario"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            <Calendar className="w-4 h-4 inline mr-2" />
-            Visualizar Horario
-          </button>
-          <button
-            onClick={() => setVistaActual("solicitar")}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              vistaActual === "solicitar"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            <Clock className="w-4 h-4 inline mr-2" />
-            Solicitar Cambio
-          </button>
-          <button
-            onClick={() => setVistaActual("libres")}
-            className={`px-4 py-2 rounded-lg font-medium transition-colors ${
-              vistaActual === "libres"
-                ? "bg-blue-600 text-white"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
-          >
-            <AlertCircle className="w-4 h-4 inline mr-2" />
-            Días Sin Turno
-          </button>
+        <div className="flex gap-2 border-b">
+          <Tab
+            id="calendario"
+            icon={<Calendar className="w-4 h-4 inline mr-2" />}
+            label="Calendario"
+          />
+          <Tab
+            id="solicitar"
+            icon={<Clock className="w-4 h-4 inline mr-2" />}
+            label="Solicitar Cambio"
+          />
+          <Tab
+            id="libres"
+            icon={<span className="inline mr-2">📅</span>}
+            label="Días Libres"
+          />
         </div>
-
-        <div className="p-6">
-          {cargando ? (
-            <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-              <p className="mt-4 text-gray-600">Cargando turnos...</p>
-            </div>
-          ) : vistaActual === "calendario" ? (
-            <>
-              {/* Calendario con vista por hora usando CalendarioEmpleado */}
-              <div className="mb-6">
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                  <p className="text-sm text-blue-800">
-                    <strong>Vista de Calendario:</strong> Puede cambiar entre
-                    vista de mes, semana, día o agenda. Use las vistas de
-                    "Semana" o "Día" para ver las citas específicas por hora.
-                    Haga click en un día del mes para ver el listado completo de
-                    eventos.
-                  </p>
-                </div>
-
+        {cargando ? (
+          <div className="flex items-center justify-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
+          </div>
+        ) : (
+          <>
+            {vista === "calendario" && (
+              <Suspense
+                fallback={
+                  <div className="py-12 text-center text-gray-500">
+                    Cargando calendario...
+                  </div>
+                }
+              >
                 <CalendarioEmpleado citas={citas} localizer={localizerConst} />
-              </div>
-
-              {/* Resumen de citas */}
-              <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-blue-50 p-4 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-blue-600">
-                    {citas.filter((c) => c.tipo === "Cita").length}
-                  </div>
-                  <div className="text-sm text-gray-600">Citas</div>
-                </div>
-                <div className="bg-purple-50 p-4 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-purple-600">
-                    {citas.filter((c) => c.tipo === "Turno").length}
-                  </div>
-                  <div className="text-sm text-gray-600">Turnos</div>
-                </div>
-                <div className="bg-green-50 p-4 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-green-600">
-                    {diasConTurno}
-                  </div>
-                  <div className="text-sm text-gray-600">Días con turno</div>
-                </div>
-                <div className="bg-gray-50 p-4 rounded-lg text-center">
-                  <div className="text-2xl font-bold text-gray-600">
-                    {diasSinTurno}
-                  </div>
-                  <div className="text-sm text-gray-600">Días libres</div>
-                </div>
-              </div>
-
-              {/* Lista de citas del día */}
-              {citas.filter((c) => c.tipo === "Cita").length > 0 && (
-                <div className="mt-6">
-                  <h4 className="text-lg font-semibold mb-3">Próximas Citas</h4>
-                  <div className="space-y-2">
-                    {citas
-                      .filter((c) => c.tipo === "Cita")
-                      .sort((a, b) => a.inicio.getTime() - b.inicio.getTime())
-                      .slice(0, 5)
-                      .map((cita) => (
-                        <div
-                          key={cita.id}
-                          className="bg-white border border-gray-200 rounded-lg p-3 hover:shadow-md transition-shadow"
-                        >
-                          <div className="flex justify-between items-start">
-                            <div>
-                              <p className="font-medium text-gray-900">
-                                {cita.cliente}
-                              </p>
-                              {cita.mascota && (
-                                <p className="text-sm text-gray-600">
-                                  Mascota: {cita.mascota}
-                                </p>
-                              )}
-                            </div>
-                            <div className="text-right">
-                              <p className="text-sm font-medium text-blue-600">
-                                {cita.inicio.toLocaleDateString("es-ES", {
-                                  day: "2-digit",
-                                  month: "short",
-                                })}
-                              </p>
-                              <p className="text-xs text-gray-500">
-                                {cita.inicio.toLocaleTimeString("es-ES", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}{" "}
-                                -{" "}
-                                {cita.fin.toLocaleTimeString("es-ES", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              )}
-            </>
-          ) : vistaActual === "solicitar" ? (
-            <div className="max-w-2xl mx-auto">
-              <h3 className="text-lg font-semibold mb-4">
-                Solicitar Cambio de Turno
-              </h3>
-
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Seleccione el turno que desea cambiar
-                </label>
-                <select
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  value={turnoSeleccionado?.id || ""}
-                  onChange={(e) => {
-                    const turno = turnos.find((t) => t.id === e.target.value);
-                    setTurnoSeleccionado(turno || null);
-                  }}
-                >
-                  <option value="">-- Seleccione un turno --</option>
-                  {turnos.map((turno) => (
-                    <option key={turno.id} value={turno.id}>
-                      {turno.fecha} - {turno.tipo} ({turno.horaInicio} -{" "}
-                      {turno.horaFin})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Motivo del cambio <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  rows={4}
-                  placeholder="Explique el motivo de su solicitud de cambio de turno..."
-                  value={motivo}
-                  onChange={(e) => setMotivo(e.target.value)}
-                />
-              </div>
-
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
-                <p className="text-sm text-yellow-800">
-                  <strong>Nota:</strong> Su solicitud será enviada al
-                  Administrador para su aprobación. Recibirá una notificación
-                  con la respuesta.
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-3">
-                <button
-                  onClick={() => {
-                    setVistaActual("calendario");
-                    setMotivo("");
-                    setTurnoSeleccionado(null);
-                  }}
-                  className="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleSolicitarCambio}
-                  disabled={!turnoSeleccionado || !motivo.trim()}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Enviar Solicitud
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div>
-              <h3 className="text-lg font-semibold mb-4">
-                Días Sin Turno Asignado
-              </h3>
-
-              {diasSinTurno > 0 ? (
-                <>
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+              </Suspense>
+            )}
+            {vista === "solicitar" && (
+              <div className="space-y-4">
+                <div className="bg-yellow-50 border-l-4 border-yellow-400 rounded-lg p-4">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
                     <p className="text-sm text-yellow-800">
-                      <strong>¡Atención!</strong> Tiene {diasSinTurno} día(s)
-                      sin turno asignado en el mes de{" "}
-                      {meses[mesActual.getMonth()]}.
+                      Las solicitudes de cambio de turno deben ser aprobadas por
+                      un Administrador
                     </p>
                   </div>
-
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {getDiasDelMes()
-                      .filter((d) => esMesActual(d) && !getTurnoDelDia(d))
-                      .map((fecha, idx) => (
-                        <div
-                          key={idx}
-                          className="border-2 border-red-200 bg-red-50 rounded-lg p-3 text-center"
-                        >
-                          <div className="font-semibold text-red-700">
-                            {diasSemana[fecha.getDay()]}
-                          </div>
-                          <div className="text-2xl font-bold text-red-600">
-                            {fecha.getDate()}
-                          </div>
-                          <div className="text-xs text-red-600 mt-1">
-                            Día No Laboral
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-
-                  <p className="text-sm text-gray-600 mt-4">
-                    Los días marcados en rojo indican que no tiene turno
-                    asignado. Si considera que es un error, contacte al
-                    Administrador.
-                  </p>
-                </>
-              ) : (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-6 text-center">
-                  <div className="text-green-600 mb-2">
-                    <Calendar className="w-12 h-12 mx-auto" />
-                  </div>
-                  <p className="text-lg font-semibold text-green-800">
-                    ¡Todo en orden!
-                  </p>
-                  <p className="text-sm text-green-700 mt-2">
-                    Todos los días del mes tienen turno asignado.
-                  </p>
                 </div>
-              )}
-            </div>
-          )}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Seleccione el turno a cambiar:
+                  </label>
+                  <div className="max-h-48 overflow-y-auto space-y-2">
+                    {turnos.length === 0 ? (
+                      <p className="text-sm text-gray-500 text-center py-4">
+                        No hay turnos asignados este mes
+                      </p>
+                    ) : (
+                      turnos.map((turno) => (
+                        <button
+                          key={turno.id}
+                          onClick={() => setTurnoSeleccionado(turno)}
+                          className={`w-full text-left p-3 rounded-lg border-2 transition-colors ${
+                            turnoSeleccionado?.id === turno.id
+                              ? "border-blue-500 bg-blue-50"
+                              : "border-gray-200 hover:border-gray-300"
+                          }`}
+                        >
+                          <div className="flex justify-between items-center">
+                            <div>
+                              <p className="font-semibold text-gray-900">
+                                {turno.fecha}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                {turno.horaInicio} - {turno.horaFin}
+                              </p>
+                            </div>
+                            <span className="text-xs bg-gray-100 px-2 py-1 rounded">
+                              {turno.tipo}
+                            </span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+                <TextAreaField
+                  label="Motivo del cambio"
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  placeholder="Explique brevemente el motivo de su solicitud"
+                  rows={4}
+                  required
+                />
+                <Button
+                  variant="primary"
+                  onClick={handleSolicitarCambio}
+                  disabled={!turnoSeleccionado || !motivo.trim()}
+                  fullWidth
+                >
+                  Enviar Solicitud
+                </Button>
+              </div>
+            )}
+            {vista === "libres" && (
+              <div className="space-y-3">
+                {diasMes
+                  .filter((d) => esMesActual(d) && !getTurnoDelDia(d))
+                  .map((dia) => (
+                    <div
+                      key={dia.toISOString()}
+                      className="bg-green-50 border border-green-200 rounded-lg p-3"
+                    >
+                      <p className="font-semibold text-green-900">
+                        {DIAS_SEMANA[dia.getDay()]}, {dia.getDate()} de{" "}
+                        {MESES[dia.getMonth()]}
+                      </p>
+                      <p className="text-sm text-green-700">
+                        Día libre - Sin turno asignado
+                      </p>
+                    </div>
+                  ))}
+                {stats.sinTurno === 0 && (
+                  <p className="text-center text-gray-500 py-8">
+                    No hay días libres este mes
+                  </p>
+                )}
+              </div>
+            )}
+          </>
+        )}
+        <div className="flex justify-end pt-4 border-t">
+          <Button variant="primary" onClick={onClose}>
+            Cerrar
+          </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 
