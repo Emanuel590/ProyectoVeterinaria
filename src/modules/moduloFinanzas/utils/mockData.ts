@@ -117,16 +117,21 @@ export const transaccionesMock: Transaccion[] = [
   },
 ];
 
-// FIN-005: Gráficos de Gestiones Financieras (Tendencia de Ingresos)
-export const datosGrafico = {
-  labels: [
-    "Julio",
-    "Agosto",
-    "Septiembre",
-    "Octubre",
-    "Noviembre",
-    "Diciembre",
-  ],
-  ingresos: [285000, 298000, 312000, 325000, 338000, 347500],
-  egresos: [165000, 172000, 181000, 189000, 195000, 198450],
-};
+// Datos para gráfico de distribución de egresos (PieChart)
+export const chartDistribucion = [
+  { name: "Sueldos", value: 85000 },
+  { name: "Insumos", value: 45000 },
+  { name: "Servicios", value: 25000 },
+  { name: "Alquiler", value: 25000 },
+  { name: "Otros", value: 18450 },
+];
+
+// Datos para gráfico de ingresos vs egresos (BarChart)
+export const chartIngresos = [
+  { name: "Julio", uv: 285000, pv: 165000, amt: 450000 },
+  { name: "Agosto", uv: 298000, pv: 172000, amt: 470000 },
+  { name: "Septiembre", uv: 312000, pv: 181000, amt: 493000 },
+  { name: "Octubre", uv: 325000, pv: 189000, amt: 514000 },
+  { name: "Noviembre", uv: 338000, pv: 195000, amt: 533000 },
+  { name: "Diciembre", uv: 347500, pv: 198450, amt: 545950 },
+];

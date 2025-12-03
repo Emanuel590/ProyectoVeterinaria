@@ -1,6 +1,6 @@
 import { memo } from "react";
 
-// FIN-006: Búsqueda de Facturas - Vista de demostración
+// FIN-006: Búsqueda de Facturas
 const BusquedaFacturas = memo(() => {
   const facturas = [
     {

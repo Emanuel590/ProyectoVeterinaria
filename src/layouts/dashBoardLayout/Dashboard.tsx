@@ -14,7 +14,7 @@ const Dashboard = () => {
         <Sidebar />
         <Routes>
           <Route path="/inicio" element={<Inicio />} />
-          <Route path='/clientes' element={<Clientes />} />
+          <Route path="/clientes" element={<Clientes />} />
           <Route path="/empleados" element={<Empleados />} />
           <Route path="/citas" element={<Citas />} />
           <Route path="/inventario" element={<Inventario />} />

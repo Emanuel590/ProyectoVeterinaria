@@ -1,6 +1,6 @@
 import { memo } from "react";
 
-// FIN-004: Cuentas por Cobrar - Vista estática de listado
+// FIN-004: Cuentas por Cobrar
 const CuentasPorCobrar = memo(() => {
   const cuentasPendientes = [
     {
