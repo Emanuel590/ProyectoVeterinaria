@@ -1,4 +1,3 @@
-
 .rbc-toolbar {
   display: flex;
   flex-direction: column;
@@ -6,19 +5,78 @@
   gap: 0.5rem;
 }
 
-
 .rbc-toolbar .rbc-btn-group:first-of-type {
   order: 1;
 }
 
-
 .rbc-toolbar .rbc-btn-group:last-of-type {
   order: 2;
 }
-
 
 .rbc-toolbar-label {
   order: 0;
   font-weight: bold;
 }
 
+/* Mejoras de visualización para eventos superpuestos */
+.rbc-event {
+  padding: 4px 6px !important;
+  border-radius: 6px !important;
+  font-size: 0.75rem !important;
+  line-height: 1.2 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* Eventos en vista de mes */
+.rbc-month-view .rbc-event {
+  padding: 2px 4px !important;
+}
+
+/* Mejorar contraste y separación visual */
+.rbc-event:hover {
+  opacity: 0.9 !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) !important;
+}
+
+/* Espaciado entre eventos superpuestos */
+.rbc-event-content {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* Vista de semana y día - mejor manejo de superposición */
+.rbc-time-slot {
+  min-height: 40px !important;
+}
+
+.rbc-day-slot .rbc-event {
+  border: none !important;
+}
+
+/* Eventos que se superponen en vista de día/semana */
+.rbc-addons-dnd .rbc-addons-dnd-resizable {
+  position: relative !important;
+}
+
+.rbc-event-label {
+  font-size: 0.7rem !important;
+  font-weight: 500 !important;
+}
+
+/* Popup de eventos */
+.rbc-overlay {
+  z-index: 50 !important;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1) !important;
+  border-radius: 8px !important;
+  border: 1px solid #e5e7eb !important;
+}
+
+.rbc-overlay-header {
+  border-bottom: 2px solid #e5e7eb !important;
+  padding: 8px 12px !important;
+  font-weight: 600 !important;
+  background-color: #f9fafb !important;
+}
