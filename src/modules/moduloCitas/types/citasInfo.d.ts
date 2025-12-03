@@ -5,6 +5,7 @@ export type CitasInfo = {
     CantidadMascotas: number;
     descripcionCita: string;
     FechaCita: Date;
+    Servicio: string;
     EstadoCita: string;
 }
 

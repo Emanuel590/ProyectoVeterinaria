@@ -1,0 +1,44 @@
+import CampanasCastracion from '../../modules/moduloCampanaCastracion/CampanasCastracion'
+import AgendarCitas from '../../modules/moduloCitas/AgendarCitas'
+import InicioCliente from '../../modules/moduloInicio/InicioCliente'
+import Login from '../../modules/moduloLogin/Login'
+import Header from './Header/Header'
+import { Route, Routes, Navigate } from 'react-router-dom'
+import { isActive } from './Header/utils/isActive'
+import Profile from '../../modules/moduloProfile/Profile'
+
+const ClienteWeb = () => {
+  
+
+  return (
+    <>
+      <div className="flex-1 overflow-auto relative z-10">
+        <Header />
+      </div>
+
+      <Routes>
+        <Route path="/" element={<InicioCliente />} />
+        <Route path="/perfil" element={<Profile />} />
+        <Route
+          path="/campanas-castracion"
+          element={<CampanasCastracion />}
+        />
+
+        <Route
+          path="/agendar-citas"
+          element={
+            isActive ? (
+              <AgendarCitas />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          }
+        />
+
+        <Route path="/login" element={<Login />} />
+      </Routes>
+    </>
+  )
+}
+
+export default ClienteWeb
