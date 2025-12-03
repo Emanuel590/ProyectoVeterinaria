@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 import { UserPlus } from "lucide-react";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import TablaEmpleados from "./components/TablaEmpleados";
@@ -163,7 +164,12 @@ const Empleados = () => {
 
       <main className="max-w-7xl mx-auto py-6 px-4 lg:px-8">
         {/* Encabezado */}
-        <div className="mb-6 flex justify-between items-center">
+        <motion.div
+          className="mb-6 flex justify-between items-center"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }}
+        >
           <div>
             <h1 className="font-bold tracking-tight text-[#263238] text-2xl sm:text-3xl">
               Empleados
@@ -179,34 +185,49 @@ const Empleados = () => {
             <UserPlus className="w-5 h-5" />
             Nuevo Empleado
           </button>
-        </div>
+        </motion.div>
 
         {/* Mensaje de éxito/error */}
         {mensaje && (
-          <div
+          <motion.div
             className={`mb-4 p-4 rounded-lg ${
               mensaje.tipo === "success"
                 ? "bg-green-100 border border-green-400 text-green-700"
                 : "bg-red-100 border border-red-400 text-red-700"
             }`}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1 }}
           >
             {mensaje.texto}
-          </div>
+          </motion.div>
         )}
 
         {/* Filtros */}
-        <FiltroEmpleados filtros={filtros} onFiltrosChange={setFiltros} />
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }}
+        >
+          <FiltroEmpleados filtros={filtros} onFiltrosChange={setFiltros} />
+        </motion.div>
 
         {/* Tabla de empleados */}
-        <TablaEmpleados
-          empleados={empleados}
-          onEditar={handleEditarEmpleado}
-          onVerHorario={handleVerHorario}
-          onRegistrarIncapacidad={handleRegistrarIncapacidad}
-          onCambiarContrasena={handleCambiarContrasena}
-          onCambiarEstado={handleCambiarEstado}
-          cargando={cargando}
-        />
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }}
+        >
+          <TablaEmpleados
+            empleados={empleados}
+            onEditar={handleEditarEmpleado}
+            onVerHorario={handleVerHorario}
+            onRegistrarIncapacidad={handleRegistrarIncapacidad}
+            onCambiarContrasena={handleCambiarContrasena}
+            onCambiarEstado={handleCambiarEstado}
+            cargando={cargando}
+          />
+        </motion.div>
 
         {/* Modal de formulario */}
         <ModalEmpleado
