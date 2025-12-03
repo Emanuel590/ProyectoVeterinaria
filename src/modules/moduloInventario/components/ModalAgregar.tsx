@@ -1,0 +1,59 @@
+import { X } from "lucide-react";
+
+const ModalAgregar = ({ idModal }: { idModal: string }) => {
+
+
+    return (
+        <div>
+            <input type="checkbox" id={idModal} className="modal-toggle" />
+            <div className="modal" role="dialog">
+                <div className="modal-box">
+                    <div className="text-center mb-4">
+                        <h2 className="font-bold text-lg">Agregar Producto</h2>
+                    </div>
+
+                    <form >
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <fieldset className="fieldset">
+                                <legend className="fieldset-legend">Nombre</legend>
+                                <input className="input w-full rounded-2xl" type="text" name="nombre" required />
+                                <span className="label">Requerido</span>
+                            </fieldset>
+                            <fieldset className="fieldset">
+                                <legend className="fieldset-legend">Stock</legend>
+                                <input className="input w-full rounded-2xl" type="number" name="stock" required />
+                                <span className="label">Requerido</span>
+                            </fieldset>
+                            <fieldset className="fieldset">
+                                <legend className="fieldset-legend">Precio</legend>
+                                <input className="input w-full rounded-2xl" type="number" name="precio" required />
+                                <span className="label">Requerido</span>
+                            </fieldset>
+                            <fieldset className="fieldset">
+                                <legend className="fieldset-legend">Descripcion</legend>
+                                <textarea className="textarea w-full rounded-2xl" name="descripcion" required />
+                                <span className="label">Requerido</span>
+                            </fieldset>
+                        </div>
+
+
+
+                        <div className="text-center mt-6">
+                            <button type="submit" className="btn bg-[#73B2D9] rounded-2xl">
+                                Agregar
+                            </button>
+                        </div>
+                    </form>
+
+                    <div className="modal-action">
+                        <label htmlFor={idModal} className="btn rounded-2xl bg-red-500 text-white">
+                            <X />
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default ModalAgregar;

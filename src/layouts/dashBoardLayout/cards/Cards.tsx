@@ -14,7 +14,7 @@ const Cards = ({nombre, icon : Icon, color, valor } : Props) => {
 			whileHover={{ y: -5, boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)" }}
 		>
 			<div className='px-4 py-5 sm:p-6'>
-				<span className='flex items-center text-sm font-medium text-[#263238]'>
+				<span className='flex items-center text-sm font-medium text-[#263238] color-[]'>
 					<Icon size={20} className='mr-2' style={{ color }} />
 					{nombre}
 				</span>

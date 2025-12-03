@@ -2,6 +2,10 @@ import { Route, Routes } from "react-router-dom";
 import Sidebar from "./sideBar/Sidebar";
 import Inicio from "../../modules/moduloInicio/Inicio";
 import Empleados from "../../modules/moduloEmpleados/Empleados";
+import Citas from "../../modules/moduloCitas/Citas";
+import Clientes from "../../modules/moduloClientes/Clientes";
+import Inventario from "../../modules/moduloInventario/Inventario";
+
 
 const Dashboard = () => {
   return (
@@ -10,7 +14,10 @@ const Dashboard = () => {
         <Sidebar />
         <Routes>
           <Route path="/inicio" element={<Inicio />} />
+          <Route path='/clientes' element={<Clientes />} />
           <Route path="/empleados" element={<Empleados />} />
+          <Route path="/citas" element={<Citas />} />
+          <Route path="/inventario" element={<Inventario />} />
         </Routes>
       </div>
     </>

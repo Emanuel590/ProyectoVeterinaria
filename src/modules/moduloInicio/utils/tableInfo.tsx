@@ -100,16 +100,16 @@ export const columnsCitasDia: ColumnDef<CitasDia, any>[] = [
                         <BadgeCheck className="w-4 h-4" />
                         <span>Estado</span>
                     </button>
-                    <button
-                        type="button"
+                    <label
                         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
                      bg-[#30618C]/10 text-[#30618C] border border-[#30618C]/30 
                      shadow-sm hover:bg-[#30618C]/20 hover:shadow-md 
-                     transition-all duration-150 text-xs font-medium"
+                     transition-all duration-150 text-xs font-medium cursor-pointer"
+                        htmlFor="EditarUsuario"
                     >
                         <NotebookPen className="w-4 h-4" />
                         <span>Editar</span>
-                    </button>
+                    </label>
                 </div>
             );
         },

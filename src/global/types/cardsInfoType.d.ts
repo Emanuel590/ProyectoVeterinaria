@@ -4,3 +4,4 @@ export type CardsInfo = {
     color: string;
     valor: number;
 }
+
