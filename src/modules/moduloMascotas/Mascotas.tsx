@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type JSX } from "react";
 import type { Mascota } from "./types/mascota";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
