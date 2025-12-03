@@ -1,0 +1,269 @@
+import { type FormEvent, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Mail, Phone, MapPin, Lock, User, LogOut } from "lucide-react";
+
+type Cliente = {
+  nombre: string;
+  correo: string;
+  telefono: string;
+  direccion: string;
+};
+
+const Profile = () => {
+  const navigate = useNavigate();
+
+  const [cliente, setCliente] = useState<Cliente>({
+    nombre: "Juan Pérez",
+    correo: "juan.perez@example.com",
+    telefono: "+506 8888-8888",
+    direccion: "San José, Costa Rica",
+  });
+
+  const [correo, setCorreo] = useState(cliente.correo);
+  const [telefono, setTelefono] = useState(cliente.telefono);
+  const [direccion, setDireccion] = useState(cliente.direccion);
+
+  const [passActual, setPassActual] = useState("");
+  const [passNueva, setPassNueva] = useState("");
+  const [passConfirmacion, setPassConfirmacion] = useState("");
+
+  const [mensajePerfil, setMensajePerfil] = useState<string | null>(null);
+  const [mensajePass, setMensajePass] = useState<string | null>(null);
+  const [errorPass, setErrorPass] = useState<string | null>(null);
+
+  const handleActualizarPerfil = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+
+
+    setCliente((prev) => ({
+      ...prev,
+      correo,
+      telefono,
+      direccion,
+    }));
+
+    setMensajePerfil("La información de tu perfil se actualizó correctamente.");
+    setTimeout(() => setMensajePerfil(null), 4000);
+  };
+
+  const handleCambiarPass = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorPass(null);
+    setMensajePass(null);
+
+    if (passNueva !== passConfirmacion) {
+      setErrorPass("La nueva contraseña y la confirmación no coinciden.");
+      return;
+    }
+
+    if (passNueva.length < 6) {
+      setErrorPass("La nueva contraseña debe tener al menos 6 caracteres.");
+      return;
+    }
+
+
+    console.log("Cambiar contraseña:", { passActual, passNueva });
+
+    setMensajePass("Tu contraseña se actualizó correctamente.");
+    setPassActual("");
+    setPassNueva("");
+    setPassConfirmacion("");
+
+    setTimeout(() => setMensajePass(null), 4000);
+  };
+
+  const handleLogout = () => {
+
+    navigate("/login", { replace: true });
+  };
+
+  return (
+    <main className="bg-[#F5F7FB] min-h-screen pt-6 pb-12">
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-full bg-[#E3EFFB] border border-[#C7D8EE] flex items-center justify-center shadow-sm">
+              <User size={26} className="text-[#30618C]" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-semibold text-[#123553]">
+                Mi perfil
+              </h1>
+              <p className="text-xs sm:text-sm text-[#4C5A6D]">
+                Visualiza y actualiza tu información personal registrada en la veterinaria.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#B42318] text-xs sm:text-sm font-medium border border-[#F4C7C4] shadow-sm hover:bg-[#FDECEC] transition-colors"
+          >
+            <LogOut size={16} />
+            Cerrar sesión
+          </button>
+        </header>
+
+        <div className="grid gap-6 lg:grid-cols-[1.2fr,1fr] items-start">
+          <section className="bg-white rounded-3xl shadow-md border border-[#D5E2F5] px-5 sm:px-7 py-6 sm:py-7">
+            <h2 className="text-sm font-semibold text-[#123553] mb-2">
+              Información del cliente
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4C5A6D] mb-4">
+              Aquí podés ver y actualizar el correo, teléfono y dirección registrados.
+            </p>
+
+            <div className="mb-4 pb-4 border-b border-[#E1E7F3]">
+              <p className="text-xs font-medium text-[#8893A8] mb-1">
+                Nombre completo
+              </p>
+              <p className="text-sm sm:text-base font-semibold text-[#123553]">
+                {cliente.nombre}
+              </p>
+            </div>
+
+            <form onSubmit={handleActualizarPerfil} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[#4C5A6D] flex items-center gap-1.5">
+                  <Mail size={14} className="text-[#30618C]" />
+                  Correo electrónico
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={correo}
+                  onChange={(e) => setCorreo(e.target.value)}
+                  className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  placeholder="tu.correo@ejemplo.com"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[#4C5A6D] flex items-center gap-1.5">
+                  <Phone size={14} className="text-[#30618C]" />
+                  Teléfono
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={telefono}
+                  onChange={(e) => setTelefono(e.target.value)}
+                  className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  placeholder="+506 0000-0000"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[#4C5A6D] flex items-center gap-1.5">
+                  <MapPin size={14} className="text-[#30618C]" />
+                  Dirección
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={direccion}
+                  onChange={(e) => setDireccion(e.target.value)}
+                  className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none resize-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  placeholder="Ej: Provincia, cantón, señas..."
+                />
+              </div>
+
+              {mensajePerfil && (
+                <div className="text-xs text-[#1B6E3F] bg-[#E0F5EA] border border-[#B5E2C8] rounded-xl px-3 py-2">
+                  {mensajePerfil}
+                </div>
+              )}
+
+              <div className="pt-2 flex justify-end">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3E7FB0] text-white text-xs sm:text-sm font-medium shadow-md hover:bg-[#356e97] hover:shadow-lg transition-all"
+                >
+                  Guardar cambios
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <aside className="space-y-5">
+            <section className="bg-white rounded-3xl shadow-md border border-[#D5E2F5] px-5 sm:px-6 py-5">
+              <h2 className="text-sm font-semibold text-[#123553] flex items-center gap-2 mb-2">
+                <Lock size={18} className="text-[#30618C]" />
+                Cambiar contraseña
+              </h2>
+              <p className="text-xs sm:text-sm text-[#4C5A6D] mb-3">
+                Si lo deseás, podés actualizar tu contraseña de acceso.
+              </p>
+
+              <form onSubmit={handleCambiarPass} className="space-y-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#4C5A6D]">
+                    Contraseña actual
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passActual}
+                    onChange={(e) => setPassActual(e.target.value)}
+                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#4C5A6D]">
+                    Nueva contraseña
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passNueva}
+                    onChange={(e) => setPassNueva(e.target.value)}
+                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#4C5A6D]">
+                    Confirmar nueva contraseña
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    value={passConfirmacion}
+                    onChange={(e) => setPassConfirmacion(e.target.value)}
+                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  />
+                </div>
+
+                {errorPass && (
+                  <div className="text-xs text-[#8B1B1B] bg-[#FCEAEA] border border-[#F1C3C3] rounded-xl px-3 py-2">
+                    {errorPass}
+                  </div>
+                )}
+
+                {mensajePass && (
+                  <div className="text-xs text-[#1B6E3F] bg-[#E0F5EA] border border-[#B5E2C8] rounded-xl px-3 py-2">
+                    {mensajePass}
+                  </div>
+                )}
+
+                <div className="pt-1 flex justify-end">
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#30618C] text-white text-xs sm:text-sm font-medium shadow-md hover:bg-[#295579] transition-all"
+                  >
+                    Actualizar contraseña
+                  </button>
+                </div>
+              </form>
+            </section>
+          </aside>
+        </div>
+      </section>
+    </main>
+  );
+};
+
+export default Profile;
