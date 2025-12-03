@@ -15,6 +15,7 @@ export const citasAgregar: CitasInfo[] = [
         CantidadMascotas: 3,
         descripcionCita: "Cita de mascota",
         FechaCita: new Date(2025, 11, 4, 10, 30),
+        Servicio: "Control / Seguimiento",
         EstadoCita: "Pendiente"
     },
     {
@@ -24,6 +25,7 @@ export const citasAgregar: CitasInfo[] = [
         CantidadMascotas: 2,
         descripcionCita: "Cita de mascota",
         FechaCita: new Date(2025, 11, 4, 10, 30),
+        Servicio: "Cirugia / Castración",
         EstadoCita: "Pendiente"
     },
     {
@@ -33,6 +35,7 @@ export const citasAgregar: CitasInfo[] = [
         CantidadMascotas: 1,
         descripcionCita: "Cita de mascota",
         FechaCita: new Date(2025, 11, 4, 10, 30),
+        Servicio: "Vacunación",
         EstadoCita: "Pendiente"
     }
 ]
@@ -65,6 +68,9 @@ export const columnsCita: ColumnDef<CitasInfo, any>[] = [
 
     columnHelper<CitasInfo>().accessor("FechaCita", {
         header: "Fecha",
+    }),
+        columnHelper<CitasInfo>().accessor("Servicio", {
+        header: "Servicio",
     }),
     columnHelper<CitasInfo>().accessor("EstadoCita", {
         header: "Estado",
