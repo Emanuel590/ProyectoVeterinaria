@@ -1,14 +1,19 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { motion } from "framer-motion";
-import { UserPlus } from "lucide-react";
+import { UserPlus, Loader2 } from "lucide-react";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
-import TablaEmpleados from "./components/TablaEmpleados";
+import TablaEmpleadosRefactor from "./components/TablaEmpleados";
 import FiltroEmpleados from "./components/FiltroEmpleados";
-import ModalEmpleado from "./components/ModalEmpleado";
-import ModalHorario from "./components/ModalHorario";
-import ModalIncapacidad from "./components/ModalIncapacidad";
-import ModalCambiarContrasena from "./components/ModalCambiarContrasena";
-import ModalConfirmacion from "./components/ModalConfirmacion";
+import { useModal } from "../../global/hooks/useModal";
+
+// Lazy load modals for better performance
+const ModalEmpleado = lazy(() => import("./components/ModalEmpleado"));
+const ModalHorario = lazy(() => import("./components/ModalHorario"));
+const ModalIncapacidad = lazy(() => import("./components/ModalIncapacidad"));
+const ModalCambiarContrasena = lazy(
+  () => import("./components/ModalCambiarContrasena")
+);
+const ModalConfirmacion = lazy(() => import("./components/ModalConfirmacion"));
 import type {
   Empleado,
   FiltrosEmpleado,
@@ -29,12 +34,14 @@ const Empleados = () => {
     estado: "Todos",
   });
   const [cargando, setCargando] = useState(false);
-  const [modalAbierto, setModalAbierto] = useState(false);
-  const [modalHorarioAbierto, setModalHorarioAbierto] = useState(false);
-  const [modalIncapacidadAbierto, setModalIncapacidadAbierto] = useState(false);
-  const [modalContrasenaAbierto, setModalContrasenaAbierto] = useState(false);
-  const [modalConfirmacionAbierto, setModalConfirmacionAbierto] =
-    useState(false);
+
+  // Modal states usando custom hook useModal
+  const modalEmpleado = useModal();
+  const modalHorario = useModal();
+  const modalIncapacidad = useModal();
+  const modalContrasena = useModal();
+  const modalConfirmacion = useModal();
+
   const [empleadoEditar, setEmpleadoEditar] = useState<Empleado | null>(null);
   const [empleadoHorario, setEmpleadoHorario] = useState<Empleado | null>(null);
   const [empleadoIncapacidad, setEmpleadoIncapacidad] =
@@ -51,8 +58,8 @@ const Empleados = () => {
     texto: string;
   } | null>(null);
 
-  // Cargar empleados
-  const cargarEmpleados = async () => {
+  // Cargar empleados con useCallback
+  const cargarEmpleados = useCallback(async () => {
     setCargando(true);
     try {
       const datos = await obtenerEmpleados(filtros);
@@ -62,101 +69,119 @@ const Empleados = () => {
     } finally {
       setCargando(false);
     }
-  };
+  }, [filtros]);
 
   useEffect(() => {
     cargarEmpleados();
-  }, [filtros]);
+  }, [cargarEmpleados]);
 
-  const mostrarMensaje = (tipo: "success" | "error", texto: string) => {
-    setMensaje({ tipo, texto });
-    setTimeout(() => setMensaje(null), 5000);
-  };
+  const mostrarMensaje = useCallback(
+    (tipo: "success" | "error", texto: string) => {
+      setMensaje({ tipo, texto });
+      setTimeout(() => setMensaje(null), 5000);
+    },
+    []
+  );
 
   // HU: EMP-001 - Registrar nuevo empleado
-  const handleNuevoEmpleado = () => {
+  const handleNuevoEmpleado = useCallback(() => {
     setEmpleadoEditar(null);
-    setModalAbierto(true);
-  };
+    modalEmpleado.open();
+  }, [modalEmpleado]);
 
   // HU: EMP-002 - Modificar empleado
-  const handleEditarEmpleado = (empleado: Empleado) => {
-    setEmpleadoEditar(empleado);
-    setModalAbierto(true);
-  };
+  const handleEditarEmpleado = useCallback(
+    (empleado: Empleado) => {
+      setEmpleadoEditar(empleado);
+      modalEmpleado.open();
+    },
+    [modalEmpleado]
+  );
 
   // HU: EMP-005 - Consultar turnos y horario
-  const handleVerHorario = (empleado: Empleado) => {
-    setEmpleadoHorario(empleado);
-    setModalHorarioAbierto(true);
-  };
+  const handleVerHorario = useCallback(
+    (empleado: Empleado) => {
+      setEmpleadoHorario(empleado);
+      modalHorario.open();
+    },
+    [modalHorario]
+  );
 
   // HU: EMP-006 - Registrar incapacidad o baja
-  const handleRegistrarIncapacidad = (empleado: Empleado) => {
-    setEmpleadoIncapacidad(empleado);
-    setModalIncapacidadAbierto(true);
-  };
+  const handleRegistrarIncapacidad = useCallback(
+    (empleado: Empleado) => {
+      setEmpleadoIncapacidad(empleado);
+      modalIncapacidad.open();
+    },
+    [modalIncapacidad]
+  );
 
   // HU: EMP-007 - Cambiar contraseña
-  const handleCambiarContrasena = (empleado: Empleado) => {
-    setEmpleadoContrasena(empleado);
-    setModalContrasenaAbierto(true);
-  };
+  const handleCambiarContrasena = useCallback(
+    (empleado: Empleado) => {
+      setEmpleadoContrasena(empleado);
+      modalContrasena.open();
+    },
+    [modalContrasena]
+  );
 
-  const handleGuardarEmpleado = async (datos: FormularioEmpleado) => {
-    try {
-      if (empleadoEditar) {
-        // Editar
-        await modificarEmpleado(empleadoEditar.id, datos);
-        mostrarMensaje("success", "Empleado actualizado exitosamente");
-      } else {
-        // Crear nuevo
-        await registrarEmpleado(datos);
-        mostrarMensaje("success", "Empleado registrado exitosamente");
+  const handleGuardarEmpleado = useCallback(
+    async (datos: FormularioEmpleado) => {
+      try {
+        if (empleadoEditar) {
+          // Editar
+          await modificarEmpleado(empleadoEditar.id, datos);
+          mostrarMensaje("success", "Empleado actualizado exitosamente");
+        } else {
+          // Crear nuevo
+          await registrarEmpleado(datos);
+          mostrarMensaje("success", "Empleado registrado exitosamente");
+        }
+        await cargarEmpleados();
+        modalEmpleado.close();
+      } catch (error) {
+        throw error; // El modal maneja el error
       }
-      await cargarEmpleados();
-      setModalAbierto(false);
-    } catch (error) {
-      throw error; // El modal maneja el error
-    }
-  };
+    },
+    [empleadoEditar, cargarEmpleados, mostrarMensaje, modalEmpleado]
+  );
 
   // HU: EMP-003 - Desactivar/Reactivar cuenta
-  const handleCambiarEstado = async (
-    id: string,
-    nuevoEstado: "Activo" | "Inactivo"
-  ) => {
-    const empleado = empleados.find((e) => e.id === id);
+  const handleCambiarEstado = useCallback(
+    async (id: string, nuevoEstado: "Activo" | "Inactivo") => {
+      const empleado = empleados.find((e) => e.id === id);
 
-    // Advertencia si tiene citas pendientes (simulado)
-    if (nuevoEstado === "Inactivo" && empleado) {
-      setEmpleadoDesactivar({ empleado, nuevoEstado });
-      setModalConfirmacionAbierto(true);
-      return;
-    }
+      // Advertencia si tiene citas pendientes (simulado)
+      if (nuevoEstado === "Inactivo" && empleado) {
+        setEmpleadoDesactivar({ empleado, nuevoEstado });
+        modalConfirmacion.open();
+        return;
+      }
 
-    // Si es reactivación, proceder directamente
-    await ejecutarCambioEstado(id, nuevoEstado);
-  };
+      // Si es reactivación, proceder directamente
+      await ejecutarCambioEstado(id, nuevoEstado);
+    },
+    [empleados, modalConfirmacion]
+  );
 
   // Ejecutar el cambio de estado después de la confirmación
-  const ejecutarCambioEstado = async (
-    id: string,
-    nuevoEstado: "Activo" | "Inactivo"
-  ) => {
-    try {
-      await cambiarEstadoEmpleado(id, nuevoEstado);
-      mostrarMensaje(
-        "success",
-        nuevoEstado === "Activo"
-          ? "Cuenta reactivada exitosamente"
-          : "Cuenta desactivada exitosamente"
-      );
-      await cargarEmpleados();
-    } catch (error) {
-      mostrarMensaje("error", "Error al cambiar el estado del empleado");
-    }
-  };
+  const ejecutarCambioEstado = useCallback(
+    async (id: string, nuevoEstado: "Activo" | "Inactivo") => {
+      try {
+        await cambiarEstadoEmpleado(id, nuevoEstado);
+        mostrarMensaje(
+          "success",
+          nuevoEstado === "Activo"
+            ? "Cuenta reactivada exitosamente"
+            : "Cuenta desactivada exitosamente"
+        );
+        await cargarEmpleados();
+      } catch (error) {
+        mostrarMensaje("error", "Error al cambiar el estado del empleado");
+      }
+    },
+    [cargarEmpleados, mostrarMensaje]
+  );
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
@@ -211,13 +236,13 @@ const Empleados = () => {
           <FiltroEmpleados filtros={filtros} onFiltrosChange={setFiltros} />
         </motion.div>
 
-        {/* Tabla de empleados */}
+        {/* Tabla de empleados - Usando componente refactorizado */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1 }}
         >
-          <TablaEmpleados
+          <TablaEmpleadosRefactor
             empleados={empleados}
             onEditar={handleEditarEmpleado}
             onVerHorario={handleVerHorario}
@@ -228,83 +253,92 @@ const Empleados = () => {
           />
         </motion.div>
 
-        {/* Modal de formulario */}
-        <ModalEmpleado
-          isOpen={modalAbierto}
-          onClose={() => setModalAbierto(false)}
-          onGuardar={handleGuardarEmpleado}
-          empleado={empleadoEditar}
-          titulo={empleadoEditar ? "Editar Empleado" : "Nuevo Empleado"}
-        />
-
-        {/* Modal de horario - HU: EMP-005 */}
-        {empleadoHorario && (
-          <ModalHorario
-            isOpen={modalHorarioAbierto}
-            onClose={() => {
-              setModalHorarioAbierto(false);
-              setEmpleadoHorario(null);
-            }}
-            empleadoId={empleadoHorario.id}
-            empleadoNombre={`${empleadoHorario.nombre} ${empleadoHorario.apellidos}`}
+        {/* Modales con lazy loading y Suspense para mejor performance */}
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center p-4">
+              <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+            </div>
+          }
+        >
+          {/* Modal de formulario */}
+          <ModalEmpleado
+            isOpen={modalEmpleado.isOpen}
+            onClose={modalEmpleado.close}
+            onGuardar={handleGuardarEmpleado}
+            empleado={empleadoEditar}
+            titulo={empleadoEditar ? "Editar Empleado" : "Nuevo Empleado"}
           />
-        )}
 
-        {/* Modal de incapacidad - HU: EMP-006 */}
-        {empleadoIncapacidad && (
-          <ModalIncapacidad
-            isOpen={modalIncapacidadAbierto}
-            onClose={() => {
-              setModalIncapacidadAbierto(false);
-              setEmpleadoIncapacidad(null);
-            }}
-            empleadoId={empleadoIncapacidad.id}
-            empleadoNombre={`${empleadoIncapacidad.nombre} ${empleadoIncapacidad.apellidos}`}
-            onExito={() => {
-              mostrarMensaje(
-                "success",
-                "Incapacidad registrada. El empleado ha sido marcado como Baja Temporal."
-              );
-              cargarEmpleados();
-            }}
-          />
-        )}
+          {/* Modal de horario - HU: EMP-005 */}
+          {empleadoHorario && (
+            <ModalHorario
+              isOpen={modalHorario.isOpen}
+              onClose={() => {
+                modalHorario.close();
+                setEmpleadoHorario(null);
+              }}
+              empleadoId={empleadoHorario.id}
+              empleadoNombre={`${empleadoHorario.nombre} ${empleadoHorario.apellidos}`}
+            />
+          )}
 
-        {/* Modal de cambiar contraseña - HU: EMP-007 */}
-        {empleadoContrasena && (
-          <ModalCambiarContrasena
-            isOpen={modalContrasenaAbierto}
-            onClose={() => {
-              setModalContrasenaAbierto(false);
-              setEmpleadoContrasena(null);
-            }}
-            empleadoId={empleadoContrasena.id}
-            empleadoNombre={`${empleadoContrasena.nombre} ${empleadoContrasena.apellidos}`}
-          />
-        )}
+          {/* Modal de incapacidad - HU: EMP-006 */}
+          {empleadoIncapacidad && (
+            <ModalIncapacidad
+              isOpen={modalIncapacidad.isOpen}
+              onClose={() => {
+                modalIncapacidad.close();
+                setEmpleadoIncapacidad(null);
+              }}
+              empleadoId={empleadoIncapacidad.id}
+              empleadoNombre={`${empleadoIncapacidad.nombre} ${empleadoIncapacidad.apellidos}`}
+              onExito={() => {
+                mostrarMensaje(
+                  "success",
+                  "Incapacidad registrada. El empleado ha sido marcado como Baja Temporal."
+                );
+                cargarEmpleados();
+              }}
+            />
+          )}
 
-        {/* Modal de confirmación de desactivación - HU: EMP-003 */}
-        {empleadoDesactivar && (
-          <ModalConfirmacion
-            isOpen={modalConfirmacionAbierto}
-            onClose={() => {
-              setModalConfirmacionAbierto(false);
-              setEmpleadoDesactivar(null);
-            }}
-            onConfirm={() => {
-              ejecutarCambioEstado(
-                empleadoDesactivar.empleado.id,
-                empleadoDesactivar.nuevoEstado
-              );
-              setEmpleadoDesactivar(null);
-            }}
-            titulo="Desactivar cuenta de empleado"
-            mensaje={`¿Está seguro de desactivar la cuenta de ${empleadoDesactivar.empleado.nombre} ${empleadoDesactivar.empleado.apellidos}?\n\nNota: Si el empleado tiene citas pendientes, se le notificará al personal.`}
-            textoConfirmar="Desactivar cuenta"
-            textoCancelar="Cancelar"
-            tipo="danger"
-          />
-        )}
+          {/* Modal de cambiar contraseña - HU: EMP-007 */}
+          {empleadoContrasena && (
+            <ModalCambiarContrasena
+              isOpen={modalContrasena.isOpen}
+              onClose={() => {
+                modalContrasena.close();
+                setEmpleadoContrasena(null);
+              }}
+              empleadoId={empleadoContrasena.id}
+              empleadoNombre={`${empleadoContrasena.nombre} ${empleadoContrasena.apellidos}`}
+            />
+          )}
+
+          {/* Modal de confirmación de desactivación - HU: EMP-003 */}
+          {empleadoDesactivar && (
+            <ModalConfirmacion
+              isOpen={modalConfirmacion.isOpen}
+              onClose={() => {
+                modalConfirmacion.close();
+                setEmpleadoDesactivar(null);
+              }}
+              onConfirm={() => {
+                ejecutarCambioEstado(
+                  empleadoDesactivar.empleado.id,
+                  empleadoDesactivar.nuevoEstado
+                );
+                setEmpleadoDesactivar(null);
+              }}
+              titulo="Desactivar cuenta de empleado"
+              mensaje={`¿Está seguro de desactivar la cuenta de ${empleadoDesactivar.empleado.nombre} ${empleadoDesactivar.empleado.apellidos}?\n\nNota: Si el empleado tiene citas pendientes, se le notificará al personal.`}
+              textoConfirmar="Desactivar cuenta"
+              textoCancelar="Cancelar"
+              tipo="danger"
+            />
+          )}
+        </Suspense>
       </main>
     </div>
   );
