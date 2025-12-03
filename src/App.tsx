@@ -1,5 +1,4 @@
-// import { Route, Routes } from 'react-router-dom'
-import "../src/global/styles/index.css";
+// import "../src/global/styles/index.css";
 import Dashboard from "./layouts/dashBoardLayout/Dashboard";
 import Chatbot from "./global/components/Chatbot";
 

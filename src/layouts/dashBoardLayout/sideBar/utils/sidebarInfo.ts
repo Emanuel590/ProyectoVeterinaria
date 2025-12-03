@@ -1,4 +1,4 @@
-import { Box, CalendarDaysIcon, Dog, HomeIcon, IdCardLanyard, UserIcon } from "lucide-react";
+import { Box, CalendarDaysIcon, ChartPie, Dog, HomeIcon, IdCardLanyard, UserIcon } from "lucide-react";
 
 export const sidebarInfo = [
         {
@@ -41,6 +41,13 @@ export const sidebarInfo = [
         title: "Inventario",
         icon: Box,
         route: "/inventario",
+        color: '#F1F7FE'
+    },
+            {
+        id: 6,
+        title: "Finanzas",
+        icon: ChartPie,
+        route: "/finanzas",
         color: '#F1F7FE'
     },
 ];

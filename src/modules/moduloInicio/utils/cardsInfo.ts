@@ -1,5 +1,5 @@
 import { CalendarCog,  Cat,  ChartNoAxesCombined,  Dog } from "lucide-react";
-import type { CardsInfo } from "../types/cardsInfoType";
+import type { CardsInfo } from "../../../global/types/cardsInfoType";
 
 export const cardsInfo : CardsInfo[] = [
     {
