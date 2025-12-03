@@ -160,24 +160,24 @@ const Empleados = () => {
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
-      <Header title="Gestión de Empleados" />
+      <Header title="Empleados" />
 
       <main className="max-w-7xl mx-auto py-6 px-4 lg:px-8">
         {/* Encabezado */}
+        <div>
+          <h1 className="font-bold tracking-tight text-[#263238] text-2xl sm:text-3xl">
+            Panel de Empleados - Drs. Villalobos
+          </h1>
+          <p className="mt-2 text-gray-600">
+            Gestiona el personal de la veterinaria, roles y permisos
+          </p>
+        </div>
         <motion.div
           className="mb-6 flex justify-between items-center"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1 }}
         >
-          <div>
-            <h1 className="font-bold tracking-tight text-[#263238] text-2xl sm:text-3xl">
-              Empleados
-            </h1>
-            <p className="mt-2 text-gray-600">
-              Gestiona el personal de la veterinaria, roles y permisos
-            </p>
-          </div>
           <button
             onClick={handleNuevoEmpleado}
             className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
@@ -190,11 +190,10 @@ const Empleados = () => {
         {/* Mensaje de éxito/error */}
         {mensaje && (
           <motion.div
-            className={`mb-4 p-4 rounded-lg ${
-              mensaje.tipo === "success"
+            className={`mb-4 p-4 rounded-lg ${mensaje.tipo === "success"
                 ? "bg-green-100 border border-green-400 text-green-700"
                 : "bg-red-100 border border-red-400 text-red-700"
-            }`}
+              }`}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1 }}

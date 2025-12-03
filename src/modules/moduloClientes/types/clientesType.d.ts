@@ -6,5 +6,9 @@ export type ClienteInfo = {
     telefono: string;
     fechaDeNacimiento: Date;
     contrasena: string;
-    estado : string;
+    estado: string;
+}
+
+export interface CitaInfoExtraMascota extends ClienteInfo  {
+    CantidadMascotas: number;    
 }

@@ -1,14 +1,14 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/helper"
 import { BadgeCheck, NotebookPen } from "lucide-react"
-import type { ClienteInfo } from "../types/clientInfo"
+import type { CitaInfoExtraMascota, ClienteInfo } from "../types/clientesType"
 
 columnHelper<ClienteInfo>()
 
 export const cliente: ClienteInfo[] = [
     {
         id: 1,
-        nombre: "Alvaro Villalobos",
+        nombre: "Alvaro ",
         apellido: "Villalobos",
         correo: "alvaro@gmail.com",
         telefono: "123456789",
@@ -18,7 +18,7 @@ export const cliente: ClienteInfo[] = [
     },
     {
         id: 2,
-        nombre: "Maria Garcia",
+        nombre: "Maria ",
         apellido: "Garcia",
         correo: "maria@gmail.com",
         telefono: "123456789",
@@ -28,14 +28,51 @@ export const cliente: ClienteInfo[] = [
     },
     {
         id: 3,
-        nombre: "Juan Perez",
+        nombre: "Juan",
         apellido: "Perez",
         correo: "juan@gmail.com",
         telefono: "123456789",
         fechaDeNacimiento: new Date(2025, 11, 4, 10, 30),
         contrasena: "123456",
         estado: "Inactivo"
-    },  
+    },
+]
+
+export const clienteMascotas: CitaInfoExtraMascota[] = [
+    {
+        id: 1,
+        nombre: "Alvaro ",
+        apellido: "Villalobos",
+        correo: "alvaro@gmail.com",
+        telefono: "123456789",
+        fechaDeNacimiento: new Date(2025, 11, 4, 10, 30),
+        contrasena: "123456",
+        estado: "Activo",
+        CantidadMascotas: 3
+
+    },
+    {
+        id: 2,
+        nombre: "Maria ",
+        apellido: "Garcia",
+        correo: "maria@gmail.com",
+        telefono: "123456789",
+        fechaDeNacimiento: new Date(2025, 11, 4, 10, 30),
+        contrasena: "123456",
+        estado: "Activo",
+        CantidadMascotas: 2
+    },
+    {
+        id: 3,
+        nombre: "Juan ",
+        apellido: "Perez",
+        correo: "juan@gmail.com",
+        telefono: "123456789",
+        fechaDeNacimiento: new Date(2025, 11, 4, 10, 30),
+        contrasena: "123456",
+        estado: "Inactivo",
+        CantidadMascotas: 1
+    },
 ]
 
 
@@ -46,7 +83,15 @@ export const columnsCliente: ColumnDef<ClienteInfo, any>[] = [
     }),
     columnHelper<ClienteInfo>().accessor("nombre", {
         header: "Nombre",
-        cell: (info) => info.getValue(),
+        cell: ({ getValue }) => {
+            const value = getValue()
+            return (
+                <label
+                    htmlFor="UsuarioDetalle"
+                    className=" cursor-pointer"
+                >{value}</label>
+            )
+        },
     }),
     columnHelper<ClienteInfo>().accessor("apellido", {
         header: "Apellido",
@@ -76,7 +121,7 @@ export const columnsCliente: ColumnDef<ClienteInfo, any>[] = [
                         </span>
                     </div>
                 )
-            }else if (value === "Inactivo") {
+            } else if (value === "Inactivo") {
                 return (
                     <div className="flex items-center gap-2">
                         <span className="px-3 py-1 bg-red-200 rounded-3xl">
@@ -111,16 +156,18 @@ export const columnsCliente: ColumnDef<ClienteInfo, any>[] = [
                         <BadgeCheck className="w-4 h-4" />
                         <span>Estado</span>
                     </button>
-                    <button
-                        type="button"
+                    <label
                         className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full 
                      bg-[#30618C]/10 text-[#30618C] border border-[#30618C]/30 
                      shadow-sm hover:bg-[#30618C]/20 hover:shadow-md 
-                     transition-all duration-150 text-xs font-medium"
+                     transition-all duration-150 text-xs font-medium cursor-pointer"
+                        htmlFor="EditarUsuario"
+
+
                     >
                         <NotebookPen className="w-4 h-4" />
                         <span>Editar</span>
-                    </button>
+                    </label>
                 </div>
             );
         },

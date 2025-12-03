@@ -10,6 +10,7 @@ import type { CitasDia } from './types/citasInfoType'
 import { citasDia, columnsCitasDia } from './utils/tableInfo'
 import ChartLineTwo from '../../layouts/dashBoardLayout/charts/ChartLineTwo'
 import { chartFacInfo } from './utils/chartFacInfo'
+import ModalEditar from './components/ModalEditar'
 
 const Inicio = () => {
     return (
@@ -59,11 +60,13 @@ const Inicio = () => {
                     <div
                         className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mt-6'
                     >
-                        <h1 className='text-2xl font-bold py-4'>Facturación Diaria</h1>
+                        <h1 className='text-2xl font-bold py-4'>Citas diarias</h1>
                         <ChartLineTwo dailyOrdersData={chartFacInfo} />
                     </div>
 
                 </motion.div>
+
+                <ModalEditar idModal='EditarUsuario' />
 
 
 
