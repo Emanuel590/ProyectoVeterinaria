@@ -8,27 +8,22 @@ import Registro from "./modules/moduloRegistro/Registro";
 
 function App() {
 
-  const role : number  = 1;
+  const role : number  = 3;
 
 
 
   return (
     <div className="">
-
       <Chatbot />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
 
-        {
-          role === 3 ? (
-            <Route path="/*" element={<ClienteWeb />} />
-
-          ) : (
-            <Route path="/*" element={<Dashboard />} />
-          )
-        }
-
+        {role === 3 ? (
+          <Route path="/*" element={<ClienteWeb />} />
+        ) : (
+          <Route path="/*" element={<Dashboard />} />
+        )}
       </Routes>
     </div>
   );
