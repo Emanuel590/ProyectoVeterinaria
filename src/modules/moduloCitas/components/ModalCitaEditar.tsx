@@ -1,7 +1,6 @@
 import { X } from "lucide-react";
-import { cliente } from "../../moduloClientes/utils/tableInfo";
 
-const ModalCita = ({ idModal }: { idModal: string }) => {
+const ModalCitaEditar = ({ idModal }: { idModal: string }) => {
 
 
     return (
@@ -10,7 +9,7 @@ const ModalCita = ({ idModal }: { idModal: string }) => {
             <div className="modal" role="dialog">
                 <div className="modal-box">
                     <div className="text-center mb-4">
-                        <h2 className="font-bold text-lg">Agregar Cita</h2>
+                        <h2 className="font-bold text-lg">Editar Cita</h2>
                     </div>
 
                     <form >
@@ -65,4 +64,4 @@ const ModalCita = ({ idModal }: { idModal: string }) => {
     );
 };
 
-export default ModalCita;
+export default ModalCitaEditar;

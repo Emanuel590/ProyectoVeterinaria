@@ -60,7 +60,7 @@ const Inicio = () => {
                     <div
                         className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mt-6'
                     >
-                        <h1 className='text-2xl font-bold py-4'>Citas diarias</h1>
+                        <h1 className='text-2xl font-bold py-4'>Facturación diaria</h1>
                         <ChartLineTwo dailyOrdersData={chartFacInfo} />
                     </div>
 

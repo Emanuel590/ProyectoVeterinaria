@@ -4,6 +4,7 @@ export type InventarioInfo = {
     stock: number,
     precio: number,
     descripcion: string,
+    categoria: string,
     estado: string,
 }
 

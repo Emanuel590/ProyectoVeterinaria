@@ -1,6 +1,7 @@
 import { Eye, EyeOff } from "lucide-react"
 import { motion } from "framer-motion"
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 
 const Login = () => {
@@ -54,6 +55,10 @@ const Login = () => {
                             {showPassword ? <Eye size={22} /> : <EyeOff size={22} />}
                         </button>
                     </div>
+                    <div className="text-center">
+                        <Link to={"/registro"} className="text-gray-500 w-full mt-2">No tienes cuenta, create una</Link>
+                    </div>
+
 
                     <button type="submit" className="btn bg-[#73B2D9] w-full mt-2 text-white">
                         Iniciar sesión

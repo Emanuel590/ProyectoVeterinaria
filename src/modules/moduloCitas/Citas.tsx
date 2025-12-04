@@ -11,6 +11,7 @@ import type { CitasInfo } from './types/citasInfo'
 import { citasAgregar, columnsCita } from './utils/tableInfo'
 import ModalCita from './components/ModalCita'
 import ChartLineTwo from '../../layouts/dashBoardLayout/charts/ChartLineTwo'
+import ModalCitaEditar from './components/ModalCitaEditar'
 
 const Citas = () => {
     return (
@@ -67,7 +68,7 @@ const Citas = () => {
                 </motion.div>
 
                 <ModalCita idModal='AgregarCitas' />
-                <ModalCita idModal='EditarCitas' />
+                <ModalCitaEditar idModal='EditarCitas' />
                 
 
 
