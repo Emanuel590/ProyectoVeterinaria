@@ -10,9 +10,12 @@ import { CirclePlus } from 'lucide-react'
 import BtnAgregar from '../../global/components/BTN/BtnAgregar'
 import ModalEditar from './components/ModalEditar'
 import type { InventarioInfo } from './types/inventarioType'
-import { columnsInventario, inventario } from './utils/tableInfo'
+import { categoria, columnsCategoria, columnsInventario, inventario } from './utils/tableInfo'
 import BarChartLayout from '../../layouts/dashBoardLayout/charts/BarChartLayout'
 import ModalAgregar from './components/ModalAgregar'
+import type { CategoriaInfo } from './types/categoriaType'
+import ModalAgregarCategoria from './components/ModalAgregarCategoria'
+import ModalEditarCategoria from './components/ModalEditarCategoria'
 
 const Inventario = () => {
     return (
@@ -53,6 +56,14 @@ const Inventario = () => {
                         <TableLayout<InventarioInfo> data={inventario} columns={columnsInventario} pageSizeInicial={10} />
                     </div>
                     <br />
+                    <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
+                        <div className='flex justify-between items-center'>
+                            <h1 className='text-2xl font-bold py-4'>Categoria de Inventario</h1>
+                            <BtnAgregar title='Agregar Categoria' icon={<CirclePlus />} color='#73B2D9' modalName='AgregarCategoria' />
+                        </div>
+                        <TableLayout<CategoriaInfo> data={categoria} columns={columnsCategoria} pageSizeInicial={10} />
+                    </div>
+                    <br />
                     <div className='grid grid-cols-1 sm:grid-cols-2 '>
                         <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                             <h1 className='text-2xl font-bold py-4'>Stocks por estado</h1>
@@ -77,6 +88,8 @@ const Inventario = () => {
             </main>
             <ModalAgregar idModal='AgregarInventario' />
             <ModalEditar idModal='EditarInventario' />
+            <ModalAgregarCategoria idModal='AgregarCategoria' />
+            <ModalEditarCategoria idModal='EditarCategoria' />
         </div>
     )
 }
