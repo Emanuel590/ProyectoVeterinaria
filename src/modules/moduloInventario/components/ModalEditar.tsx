@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { categoria } from "../utils/tableInfo";
 
 const ModalAgregarAdministrativo = ({ idModal }: { idModal: string }) => {
 
@@ -18,6 +19,19 @@ const ModalAgregarAdministrativo = ({ idModal }: { idModal: string }) => {
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Nombre</legend>
                                 <input className="input w-full rounded-2xl" type="text" name="nombre" required />
+                                <span className="label">Requerido</span>
+                            </fieldset>
+                            <fieldset className="fieldset">
+                                <legend className="fieldset-legend">Categoria</legend>
+                                <select
+                                    name="nombre"
+                                    className="select w-full"
+                                >
+                                    <option value={'-1'} selected>Agregar Categoria</option>
+                                    {categoria.filter(c => c.estado === "Activo").map((c, i) => (
+                                        <option key={i} value={c.id}>{c.nombre}</option>
+                                    ))}
+                                </select>
                                 <span className="label">Requerido</span>
                             </fieldset>
                             <fieldset className="fieldset">

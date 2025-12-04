@@ -52,7 +52,8 @@ const Finanzas = memo(() => {
                 moneda={
                   item.titulo.toLowerCase().includes("ingresos") ||
                   item.titulo.toLowerCase().includes("egresos") ||
-                  item.titulo.toLowerCase().includes("utilidad")
+                  item.titulo.toLowerCase().includes("utilidad") ||
+                  item.titulo.toLowerCase().includes("cobrar")
                 }
               />
             ))}
