@@ -17,6 +17,10 @@ export interface HistorialClinico {
   tipo: "Consulta" | "Tratamiento" | "Vacuna";
   diagnostico: string;
   veterinario: string;
+  peso?: number;
+  temperatura?: number;
+  observaciones?: string;
+  archivos?: string[];
 }
 
 export interface Vacuna {

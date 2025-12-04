@@ -1,7 +1,17 @@
 import { memo } from "react";
+import { XCircle, Edit } from "lucide-react";
 
 // FIN-007: Anulación y Corrección de Registros
 const RegistrosModificados = memo(() => {
+  const handleAnular = (id: string) => {
+    alert(`Registro ${id} anulado. Historial preservado.`);
+  };
+
+  const handleCorregir = (id: string) => {
+    const nuevoMonto = prompt("Ingrese el monto correcto:");
+    if (nuevoMonto) alert(`Registro ${id} corregido a ₡${nuevoMonto}`);
+  };
+
   const registrosModificados = [
     {
       id: "TRX-045",
@@ -70,6 +80,20 @@ const RegistrosModificados = memo(() => {
               </span>
             </p>
           )}
+          <div className="flex gap-2 mt-2">
+            <button
+              onClick={() => handleAnular(reg.id)}
+              className="btn btn-xs btn-error gap-1"
+            >
+              <XCircle size={14} /> Anular
+            </button>
+            <button
+              onClick={() => handleCorregir(reg.id)}
+              className="btn btn-xs btn-warning gap-1"
+            >
+              <Edit size={14} /> Corregir
+            </button>
+          </div>
         </div>
       ))}
     </div>

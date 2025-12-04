@@ -118,6 +118,11 @@ export const historialMock: HistorialClinico[] = [
     tipo: "Consulta",
     diagnostico: "Revisión general - Estado saludable",
     veterinario: "Dr. Villalobos",
+    peso: 28.5,
+    temperatura: 38.3,
+    observaciones:
+      "Mascota en excelente condición física. Se recomienda mantener dieta balanceada.",
+    archivos: ["examenes_sangre_nov2024.pdf", "radiografia_cadera.jpg"],
   },
   {
     id: "H002",
@@ -126,6 +131,10 @@ export const historialMock: HistorialClinico[] = [
     tipo: "Vacuna",
     diagnostico: "Vacuna antirrábica aplicada",
     veterinario: "Dra. Morales",
+    peso: 4.2,
+    temperatura: 38.1,
+    observaciones: "Aplicación sin complicaciones. Monitorear 24 horas.",
+    archivos: ["certificado_vacuna_antirrabica.pdf"],
   },
   {
     id: "H003",
@@ -134,6 +143,11 @@ export const historialMock: HistorialClinico[] = [
     tipo: "Tratamiento",
     diagnostico: "Tratamiento para alergia cutánea",
     veterinario: "Dr. Villalobos",
+    peso: 22.8,
+    temperatura: 38.7,
+    observaciones:
+      "Presenta enrojecimiento en zona abdominal. Se prescribe antihistamínico por 7 días.",
+    archivos: ["fotos_lesion_cutanea.jpg", "receta_tratamiento.pdf"],
   },
 ];
 
