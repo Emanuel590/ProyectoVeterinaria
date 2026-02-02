@@ -7,12 +7,21 @@ import PieChartBoard from '../../layouts/dashBoardLayout/charts/PieChartBoard'
 import { chartInfo, chartInfoBar } from './utils/chartInfo'
 import { CirclePlus } from 'lucide-react'
 import BtnAgregar from '../../global/components/BTN/BtnAgregar'
-import { citasAgregar, columnsCita } from './utils/tableInfo'
+import { columnsCita } from './utils/tableInfo'
 import ModalCita from './components/ModalCita'
 import ChartLineTwo from '../../layouts/dashBoardLayout/charts/ChartLineTwo'
 import ModalCitaEditar from './components/ModalCitaEditar'
+import type { CitasResponse } from './types/citasInfo'
+import { useFetch } from '../../global/hooks/useFetch'
 
 const Citas = () => {
+
+    const { data } = useFetch<CitasResponse[]>('Citas')
+    
+
+
+
+
     return (
         <div className='flex-1 overflow-auto relative z-10'>
             <Header title='Citas' />
@@ -48,7 +57,8 @@ const Citas = () => {
                             <h1 className='text-2xl font-bold py-4'>Citas</h1>
                             <BtnAgregar title='Agregar Citas' icon={<CirclePlus />} color='#73B2D9' modalName='AgregarCitas' />
                         </div>
-                        {/*<TableLayout<CitasInfo> data={citasAgregar} columns={columnsCita} pageSizeInicial={10} />*/}
+                        {/*<TableLayout<CitasResponse> columns={columnsCita} data={citasAgregar} />*/}
+                        <TableLayout<CitasResponse> columns={columnsCita} data={data ?? []} />
                     </div>
                     <br />
                     <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 mb-8'>
@@ -68,7 +78,7 @@ const Citas = () => {
 
                 <ModalCita idModal='AgregarCitas' />
                 <ModalCitaEditar idModal='EditarCitas' />
-                
+
 
 
 

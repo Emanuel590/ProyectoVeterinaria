@@ -1,51 +1,17 @@
-import type { ColumnDef } from "@tanstack/react-table"
+import { getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table"
 import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/helper"
 import { BadgeCheck, NotebookPen } from "lucide-react"
+import type { CitasResponse } from "../types/citasInfo"
 
-columnHelper<CitasInfo>()
-
-
-
-export const citasAgregar: CitasInfo[] = [
-    {
-        id: 1,
-        nombreCliente: "Alvaro ",
-        TipoMascota: "Perro",
-        CantidadMascotas: 3,
-        descripcionCita: "Cita de mascota",
-        FechaCita: new Date(2025, 11, 4, 10, 30),
-        Servicio: "Control / Seguimiento",
-        EstadoCita: "Pendiente"
-    },
-    {
-        id: 2,
-        nombreCliente: "Maria ",
-        TipoMascota: "Gatos",
-        CantidadMascotas: 2,
-        descripcionCita: "Cita de mascota",
-        FechaCita: new Date(2025, 11, 4, 10, 30),
-        Servicio: "Cirugia / Castración",
-        EstadoCita: "Pendiente"
-    },
-    {
-        id: 3,
-        nombreCliente: "Juan ",
-        TipoMascota: "Perro",
-        CantidadMascotas: 1,
-        descripcionCita: "Cita de mascota",
-        FechaCita: new Date(2025, 11, 4, 10, 30),
-        Servicio: "Vacunación",
-        EstadoCita: "Pendiente"
-    }
-]
+columnHelper<CitasResponse>()
 
 
-export const columnsCita: ColumnDef<CitasInfo, any>[] = [
-    columnHelper<CitasInfo>().accessor("id", {
-        header: "ID",
-        cell: (info) => info.getValue(),
-    }),
-    columnHelper<CitasInfo>().accessor("nombreCliente", {
+
+
+
+
+export const columnsCita: ColumnDef<CitasResponse, any>[] = [
+    columnHelper<CitasResponse>().accessor("usuario", {
         header: "Nombre",
         cell: ({ getValue }) => {
             const value = getValue()
@@ -56,22 +22,22 @@ export const columnsCita: ColumnDef<CitasInfo, any>[] = [
             )
         },
     }),
-    columnHelper<CitasInfo>().accessor("TipoMascota", {
+    columnHelper<CitasResponse>().accessor("tipo", {
         header: "Tipo",
         cell: (info) => info.getValue(),
     }),
-    columnHelper<CitasInfo>().accessor("CantidadMascotas", {
+    columnHelper<CitasResponse>().accessor("nMascotas", {
         header: "Mascotas",
         cell: (info) => info.getValue(),
     }),
 
-    columnHelper<CitasInfo>().accessor("FechaCita", {
+    columnHelper<CitasResponse>().accessor("fecha", {
         header: "Fecha",
     }),
-        columnHelper<CitasInfo>().accessor("Servicio", {
+        columnHelper<CitasResponse>().accessor("servicio", {
         header: "Servicio",
     }),
-    columnHelper<CitasInfo>().accessor("EstadoCita", {
+    columnHelper<CitasResponse>().accessor("estado", {
         header: "Estado",
         cell: ({ getValue }) => {
             const value = getValue()
@@ -102,7 +68,7 @@ export const columnsCita: ColumnDef<CitasInfo, any>[] = [
         },
 
     }),
-    columnHelper<CitasInfo>().display({
+    columnHelper<CitasResponse>().display({
         id: "acciones",
         header: "Acciones",
         cell: () => {

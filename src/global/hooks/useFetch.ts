@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { useFetchType } from "../types/useFetchType";
 import axios from "axios";
 
@@ -8,6 +8,11 @@ export const useFetch = <T = unknown>(url: string): useFetchType<T> => {
   const [error, setError] = useState<Error | "Cancelled Request" | null>(null);
 
   const controllerRef = useRef<AbortController | null>(null);
+
+  const fullUrl = useMemo(() => {
+    return `${import.meta.env.VITE_API_URL}/${url}`;
+  }, [url]);
+
  
   useEffect(() => {
     const abortController = new AbortController();
@@ -19,11 +24,12 @@ export const useFetch = <T = unknown>(url: string): useFetchType<T> => {
         setLoading(true);
         setError(null);
 
-        const reponse = await axios.get<T>(url, {
+        const reponse = await axios.get<T>(fullUrl, {
           signal: abortController.signal,
         });
 
         setData(reponse.data);
+        console.log(reponse.data)
       } catch (error: unknown) {
         if (axios.isCancel(error)) {
           let message: string = error.message;
@@ -37,7 +43,7 @@ export const useFetch = <T = unknown>(url: string): useFetchType<T> => {
 
     run();
     return () => abortController.abort();
-  }, [url]);
+  }, [fullUrl]);
 
   const handleCancelRequest = () => {
     if (controllerRef.current) {
