@@ -7,7 +7,6 @@ import PieChartBoard from '../../layouts/dashBoardLayout/charts/PieChartBoard'
 import { chartInfo, chartInfoBar } from './utils/chartInfo'
 import { CirclePlus } from 'lucide-react'
 import BtnAgregar from '../../global/components/BTN/BtnAgregar'
-import type { CitasInfo } from './types/citasInfo'
 import { citasAgregar, columnsCita } from './utils/tableInfo'
 import ModalCita from './components/ModalCita'
 import ChartLineTwo from '../../layouts/dashBoardLayout/charts/ChartLineTwo'
@@ -49,7 +48,7 @@ const Citas = () => {
                             <h1 className='text-2xl font-bold py-4'>Citas</h1>
                             <BtnAgregar title='Agregar Citas' icon={<CirclePlus />} color='#73B2D9' modalName='AgregarCitas' />
                         </div>
-                        <TableLayout<CitasInfo> data={citasAgregar} columns={columnsCita} pageSizeInicial={10} />
+                        {/*<TableLayout<CitasInfo> data={citasAgregar} columns={columnsCita} pageSizeInicial={10} />*/}
                     </div>
                     <br />
                     <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 mb-8'>

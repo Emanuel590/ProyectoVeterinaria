@@ -1,11 +1,10 @@
-export type CitasInfo = {
-    id: number;
-    nombreCliente: string;
-    TipoMascota: string;
-    CantidadMascotas: number;
-    descripcionCita: string;
-    FechaCita: Date;
-    Servicio: string;
-    EstadoCita: string;
+export type Citas = {
+    tipo : string,
+    NMascotas : number,
+    Fecha : string,
+}
+
+export type CitasRequest = Citas & {
+    
 }
 

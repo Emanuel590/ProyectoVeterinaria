@@ -1,7 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/helper"
 import { BadgeCheck, NotebookPen } from "lucide-react"
-import type { CitasInfo } from "../types/citasInfo"
 
 columnHelper<CitasInfo>()
 
