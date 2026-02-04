@@ -1,12 +1,12 @@
 import { motion } from "framer-motion";
-import { memo, useMemo, useState, type JSX } from "react";
+import { memo, useMemo, useState, useEffect, useCallback } from "react";
 import type { Mascota, HistorialClinico, Vacuna } from "./types/mascota";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
 import PieChartBoard from "../../layouts/dashBoardLayout/charts/PieChartBoard";
 import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout";
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
-import { CirclePlus, Eye } from "lucide-react";
+import { CirclePlus, Eye, ClipboardList } from "lucide-react";
 import TablaMascotas from "./components/TablaMascotas";
 import ModalRegistrarMascota from "./components/ModalRegistrarMascota";
 import ModalHistorialClinico from "./components/ModalHistorialClinico";
@@ -15,12 +15,14 @@ import ModalEditarMascota from "./components/ModalEditarMascota";
 import ModalConfirmarEstado from "./components/ModalConfirmarEstado";
 import ModalDetalleHistorial from "./components/ModalDetalleHistorial";
 import ModalDetalleVacuna from "./components/ModalDetalleVacuna";
+import { useHistorialClinico } from "./hooks/useHistorialClinico";
+import { useEstadisticasHistorial } from "./hooks/useEstadisticasHistorial";
+import ModalEditarHistorial from "./components/ModalEditarHistorial";
+import ModalConfirmarEliminarHistorial from "./components/ModalConfirmarEliminarHistorial";
+
 import {
   metricasMascotas,
   mascotasMock,
-  chartEspecies,
-  chartConsultas,
-  historialMock,
   vacunasMock,
 } from "./utils/mockData";
 
@@ -35,7 +37,7 @@ const InfoCard = memo(
   }: {
     title: string;
     modalName: string;
-    icon: JSX.Element;
+    icon: React.ReactNode;
     children: React.ReactNode;
   }) => (
     <div className="bg-white p-6 rounded-lg shadow-md">
@@ -52,40 +54,110 @@ InfoCard.displayName = "InfoCard";
 const Mascotas = memo(() => {
   const iconoAgregar = useMemo(() => <CirclePlus />, []);
   const [seleccionada, setSeleccionada] = useState<Mascota | null>(null);
-  const [accionEstado, setAccionEstado] = useState<
-    "Activar" | "Inactivar" | null
-  >(null);
-  const [historialSeleccionado, setHistorialSeleccionado] =
-    useState<HistorialClinico | null>(null);
-  const [vacunaSeleccionada, setVacunaSeleccionada] = useState<Vacuna | null>(
-    null
-  );
+  const [accionEstado, setAccionEstado] = useState<"Activar" | "Inactivar" | null>(null);
+  const [historialSeleccionado, setHistorialSeleccionado] = useState<HistorialClinico | null>(null);
+  const [vacunaSeleccionada, setVacunaSeleccionada] = useState<Vacuna | null>(null);
+  const [historialParaEditar, setHistorialParaEditar] = useState<HistorialClinico | null>(null);
+  const [historialParaEliminar, setHistorialParaEliminar] = useState<HistorialClinico | null>(null);
+  const [filtroTipo, setFiltroTipo] = useState<'Todos' | 'Consulta' | 'Tratamiento' | 'Vacuna'>('Todos');
 
-  const abrirModal = (id: string) => {
+  // Hook para obtener historiales reales
+  const { obtenerTodos, eliminar, loading: loadingHistorial } = useHistorialClinico();
+  const [historiales, setHistoriales] = useState<HistorialClinico[]>([]);
+
+  // Rol hardcodeado (en el futuro vendrá del contexto de autenticación)
+  const rolUsuario: "Veterinario" | "Recepcionista" = "Veterinario";
+
+  // Historiales filtrados - Memoizado para evitar re-renders
+  const historialesFiltrados = useMemo(() => {
+    return historiales.filter(h => 
+      filtroTipo === 'Todos' ? true : h.tipo === filtroTipo
+    );
+  }, [historiales, filtroTipo]);
+
+  // Hook para estadísticas - Memoizado
+  const { distribucionEspecies, consultasPorMes } = useEstadisticasHistorial(historiales);
+
+  // Cargar historiales de la mascota de prueba
+  const cargarHistoriales = useCallback(async () => {
+    try {
+      console.log('Cargando TODOS los historiales');
+      const data = await obtenerTodos();
+      console.log('Historiales cargados:', data);
+      setHistoriales(data);
+    } catch (error) {
+      console.error('Error al cargar historiales:', error);
+      setHistoriales([]);
+    }
+  }, [obtenerTodos]);
+
+  useEffect(() => {
+    cargarHistoriales();
+  }, [cargarHistoriales]);
+
+  const recargarHistoriales = useCallback(async () => {
+    try {
+      const mascotaIdPrueba = '6399AD92-356B-48CA-9438-6A4B337A87F2';
+      console.log('Recargando historiales...');
+      const data = await obtenerPorMascota(mascotaIdPrueba);
+      console.log('Historiales recargados:', data);
+      setHistoriales(data);
+    } catch (error) {
+      console.error('Error al recargar historiales:', error);
+    }
+  }, [obtenerPorMascota]);
+
+  const abrirModal = useCallback((id: string) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
     if (el) el.checked = true;
-  };
+  }, []);
 
-  const handleEditar = (m: Mascota) => {
+  const handleEditar = useCallback((m: Mascota) => {
     setSeleccionada(m);
     abrirModal("modal-editar-mascota");
-  };
+  }, [abrirModal]);
 
-  const handleEstado = (m: Mascota) => {
+  const handleEstado = useCallback((m: Mascota) => {
     setSeleccionada(m);
     setAccionEstado(m.estado === "Activa" ? "Inactivar" : "Activar");
     abrirModal("modal-confirmar-estado");
-  };
+  }, [abrirModal]);
 
-  const handleVerHistorial = (h: HistorialClinico) => {
+  const handleVerHistorial = useCallback((h: HistorialClinico) => {
     setHistorialSeleccionado(h);
     abrirModal("modal-detalle-historial");
-  };
+  }, [abrirModal]);
 
-  const handleVerVacuna = (v: Vacuna) => {
+  const handleVerVacuna = useCallback((v: Vacuna) => {
     setVacunaSeleccionada(v);
     abrirModal("modal-detalle-vacuna");
-  };
+  }, [abrirModal]);
+
+  const handleEditarHistorial = useCallback((h: HistorialClinico) => {
+    setHistorialParaEditar(h);
+    abrirModal("modal-editar-historial");
+  }, [abrirModal]);
+
+  const handleEliminarHistorial = useCallback((h: HistorialClinico) => {
+    setHistorialParaEliminar(h);
+    abrirModal("modal-confirmar-eliminar-historial");
+  }, [abrirModal]);
+
+  const confirmarEliminarHistorial = useCallback(async () => {
+    if (!historialParaEliminar) return;
+    
+    const exito = await eliminar(historialParaEliminar.id);
+    
+    if (exito) {
+      alert('Historial eliminado exitosamente');
+      const checkbox = document.getElementById("modal-confirmar-eliminar-historial") as HTMLInputElement;
+      if (checkbox) checkbox.checked = false;
+      setHistorialParaEliminar(null);
+      await recargarHistoriales();
+    } else {
+      alert('Error al eliminar el historial');
+    }
+  }, [historialParaEliminar, eliminar, recargarHistoriales]);
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
@@ -112,29 +184,55 @@ const Mascotas = memo(() => {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            {/* Gráfico de Distribución por Tipo de Consulta */}
             <div className="bg-white p-6 rounded-lg shadow-md">
               <h2 className="text-xl font-semibold mb-4 text-[#263238]">
-                Distribución por Especie
+                Distribución por Tipo de Consulta
               </h2>
-              <PieChartBoard
-                orderStatusData={chartEspecies}
-                COLORS={CHART_COLORS}
-              />
+              {loadingHistorial ? (
+                <div className="flex justify-center items-center h-64">
+                  <span className="loading loading-spinner loading-lg"></span>
+                </div>
+              ) : distribucionEspecies.length === 0 ? (
+                <div className="flex flex-col justify-center items-center h-64 text-gray-400">
+                  <ClipboardList size={48} className="mb-2" />
+                  <p>Sin datos para mostrar</p>
+                </div>
+              ) : (
+                <div style={{ width: '100%', height: '300px' }}>
+                  <PieChartBoard
+                    orderStatusData={distribucionEspecies}
+                    COLORS={CHART_COLORS}
+                  />
+                </div>
+              )}
             </div>
+
+            {/* Gráfico de Consultas por Mes */}
             <div className="bg-white p-6 rounded-lg shadow-md">
               <h2 className="text-xl font-semibold mb-4 text-[#263238]">
-                Consultas y Vacunas (Últimos 6 meses)
+                Consultas (Últimos 6 meses)
               </h2>
-              <BarChartLayout
-                data={chartConsultas}
-                isAnimationActive={false}
-                bar1Key="uv"
-                bar1Name="Consultas"
-                bar1Color="#3B82F6"
-                bar2Key="pv"
-                bar2Name="Vacunas"
-                bar2Color="#8B5CF6"
-              />
+              {loadingHistorial ? (
+                <div className="flex justify-center items-center h-64">
+                  <span className="loading loading-spinner loading-lg"></span>
+                </div>
+              ) : consultasPorMes.length === 0 || consultasPorMes.every(m => m.uv === 0) ? (
+                <div className="flex flex-col justify-center items-center h-64 text-gray-400">
+                  <ClipboardList size={48} className="mb-2" />
+                  <p>Sin datos para mostrar</p>
+                </div>
+              ) : (
+                <div style={{ width: '100%', height: '300px' }}>
+                  <BarChartLayout
+                    data={consultasPorMes}
+                    isAnimationActive={false}
+                    bar1Key="uv"
+                    bar1Name="Consultas"
+                    bar1Color="#3B82F6"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
@@ -156,34 +254,82 @@ const Mascotas = memo(() => {
               modalName="modal-historial-clinico"
               icon={iconoAgregar}
             >
-              <div className="space-y-3">
-                {historialMock.map((h) => (
-                  <div
-                    key={h.id}
-                    className="border-l-4 border-blue-500 pl-4 py-2"
+              {/* Filtros por tipo de consulta */}
+              <div className="flex gap-2 mb-4 flex-wrap">
+                {(['Todos', 'Consulta', 'Tratamiento', 'Vacuna'] as const).map((tipo) => (
+                  <button
+                    key={tipo}
+                    onClick={() => setFiltroTipo(tipo)}
+                    className={`btn btn-xs ${
+                      filtroTipo === tipo ? 'btn-primary' : 'btn-ghost'
+                    }`}
                   >
-                    <div className="flex justify-between items-start">
-                      <div className="flex-1">
-                        <p className="font-semibold text-[#263238]">{h.tipo}</p>
-                        <p className="text-sm text-gray-600">{h.diagnostico}</p>
-                        <p className="text-xs text-gray-500 mt-1">
-                          {h.veterinario}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-gray-500">{h.fecha}</span>
-                        <button
-                          onClick={() => handleVerHistorial(h)}
-                          className="btn btn-xs btn-ghost text-blue-600 hover:text-blue-800"
-                          title="Ver detalle"
-                        >
-                          <Eye size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
+                    {tipo}
+                  </button>
                 ))}
               </div>
+
+              {loadingHistorial ? (
+                <div className="flex justify-center items-center py-8">
+                  <span className="loading loading-spinner loading-lg"></span>
+                </div>
+              ) : historialesFiltrados.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <ClipboardList className="mx-auto mb-3 text-gray-400" size={48} />
+                  <p className="text-lg font-semibold">Historial Clínico vacío</p>
+                  <p className="text-sm mt-2">
+                    {filtroTipo === 'Todos' 
+                      ? 'No hay registros para mostrar' 
+                      : `No hay registros de tipo "${filtroTipo}"`}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {historialesFiltrados.slice(0, 5).map((h) => (
+                    <div
+                      key={h.id}
+                      className="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <p className="font-semibold text-[#263238]">{h.tipo}</p>
+                            <span className="badge badge-sm badge-primary">{h.tipo}</span>
+                          </div>
+                          <p className="text-sm text-gray-600 line-clamp-2 mt-1">
+                            {h.diagnostico}
+                          </p>
+                          <p className="text-xs text-gray-500 mt-1">
+                            Dr. {h.veterinario}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-gray-500">{h.fecha}</span>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleVerHistorial(h);
+                            }}
+                            className="btn btn-xs btn-ghost text-blue-600 hover:text-blue-800"
+                            title="Ver detalle completo"
+                            type="button"
+                          >
+                            <Eye size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  
+                  {historialesFiltrados.length > 5 && (
+                    <div className="text-center pt-2">
+                      <p className="text-xs text-gray-500">
+                        Mostrando 5 de {historialesFiltrados.length} registros
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
             </InfoCard>
 
             <InfoCard
@@ -211,9 +357,13 @@ const Mascotas = memo(() => {
                         <p className="text-xs text-gray-500">{v.veterinario}</p>
                       </div>
                       <button
-                        onClick={() => handleVerVacuna(v)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleVerVacuna(v);
+                        }}
                         className="btn btn-xs btn-ghost text-purple-600 hover:text-purple-800"
                         title="Ver detalle"
+                        type="button"
                       >
                         <Eye size={16} />
                       </button>
@@ -226,12 +376,31 @@ const Mascotas = memo(() => {
         </motion.div>
       </main>
 
+      {/* Modales */}
       <ModalRegistrarMascota />
       <ModalEditarMascota mascota={seleccionada} />
       <ModalConfirmarEstado mascota={seleccionada} accion={accionEstado} />
-      <ModalHistorialClinico />
+      <ModalHistorialClinico 
+        mascotaId="6399AD92-356B-48CA-9438-6A4B337A87F2" 
+        mascotaNombre="Max"
+        onGuardado={recargarHistoriales}
+      />
       <ModalVacunas />
-      <ModalDetalleHistorial historial={historialSeleccionado} />
+      <ModalEditarHistorial 
+        historial={historialParaEditar} 
+        onActualizado={recargarHistoriales}
+      />
+      <ModalConfirmarEliminarHistorial
+        historial={historialParaEliminar}
+        onConfirmar={confirmarEliminarHistorial}
+      />
+      <ModalDetalleHistorial 
+        historial={historialSeleccionado} 
+        onActualizado={recargarHistoriales}
+        onEditar={handleEditarHistorial}
+        onEliminar={handleEliminarHistorial}
+        rolUsuario={rolUsuario}
+      />
       <ModalDetalleVacuna vacuna={vacunaSeleccionada} />
     </div>
   );
