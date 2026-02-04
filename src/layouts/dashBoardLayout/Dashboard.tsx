@@ -7,6 +7,7 @@ import Citas from "../../modules/moduloCitas/Citas";
 import Clientes from "../../modules/moduloClientes/Clientes";
 import Inventario from "../../modules/moduloInventario/Inventario";
 import Mascotas from "../../modules/moduloMascotas/Mascotas";
+import { Bounce, ToastContainer } from "react-toastify";
 
 const Dashboard = () => {
   return (
@@ -22,7 +23,21 @@ const Dashboard = () => {
           <Route path="/inventario" element={<Inventario />} />
           <Route path="/finanzas" element={<Finanzas />} />
         </Routes>
+
       </div>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick={false}
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+        transition={Bounce}
+      />
     </>
   );
 };

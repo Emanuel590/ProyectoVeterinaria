@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { cliente } from "../../moduloClientes/utils/tableInfo";
+
 
 const ModalCita = ({ idModal }: { idModal: string }) => {
 
@@ -17,7 +17,7 @@ const ModalCita = ({ idModal }: { idModal: string }) => {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Nombre del Cliente</legend>
-                                <select
+{        /*                        <select
                                     name="nombre"
                                     className="select w-full"
                                 >
@@ -25,7 +25,7 @@ const ModalCita = ({ idModal }: { idModal: string }) => {
                                     {cliente.filter(c => c.estado === "Activo").map((c, i) => (
                                         <option key={i} value={c.id}>{c.nombre}</option>
                                     ))}
-                                </select>
+                                </select> */}
                                 <span className="label">Requerido</span>
                             </fieldset>
                             <fieldset className="fieldset">

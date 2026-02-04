@@ -1,57 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { useFetchType } from "../types/useFetchType";
 import axios from "axios";
 
-export const useFetch = <T = unknown>(url: string): useFetchType<T> => {
+export const useFetch = <T = unknown>(url: string) => {
   const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<Error | "Cancelled Request" | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<unknown>(null);
 
   const controllerRef = useRef<AbortController | null>(null);
 
-  const fullUrl = useMemo(() => {
-    return `${import.meta.env.VITE_API_URL}/${url}`;
-  }, [url]);
+  const fullUrl = useMemo(() => `${import.meta.env.VITE_API_URL}/${url}`, [url]);
 
- 
-  useEffect(() => {
-    const abortController = new AbortController();
+  const refetch = async () => {
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
 
-    controllerRef.current = abortController;
-
-    const run = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const reponse = await axios.get<T>(fullUrl, {
-          signal: abortController.signal,
-        });
-
-        setData(reponse.data);
-        console.log(reponse.data)
-      } catch (error: unknown) {
-        if (axios.isCancel(error)) {
-          let message: string = error.message;
-          setError(new Error(message));
-          return;
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    run();
-    return () => abortController.abort();
-  }, [fullUrl]);
-
-  const handleCancelRequest = () => {
-    if (controllerRef.current) {
-      controllerRef.current.abort();
-      setError("Cancelled Request");
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await axios.get<T>(fullUrl, { signal: controller.signal });
+      setData(res.data);
+    } catch (e) {
+      if ((e as any)?.name !== "CanceledError") setError(e);
+    } finally {
       setLoading(false);
     }
   };
 
-  return { data, loading, error, handleCancelRequest };
+  useEffect(() => {
+    refetch();
+    return () => controllerRef.current?.abort();
+  }, [fullUrl]);
+
+  return { data, loading, error, refetch };
 };

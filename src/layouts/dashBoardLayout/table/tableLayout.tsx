@@ -11,6 +11,8 @@ type Props <T> = {
 }
 
 
+
+
 function tableLayout<T>({ data, columns, pageSizeInicial = 10 } : Props<T> ) {
 
     const { table } = useTabla<T>(data, columns, pageSizeInicial)
