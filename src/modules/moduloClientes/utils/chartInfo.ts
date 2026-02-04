@@ -1,4 +1,4 @@
-import type { ChartInfo } from "../types/chartInfo";
+import type { ChartInfo } from "../../moduloCitas/types/chartInfo";
 
 export const chartInfo : ChartInfo[] = [
     {

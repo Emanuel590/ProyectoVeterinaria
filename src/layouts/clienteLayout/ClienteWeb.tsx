@@ -6,9 +6,10 @@ import Header from './Header/Header'
 import { Route, Routes, Navigate } from 'react-router-dom'
 import { isActive } from './Header/utils/isActive'
 import Profile from '../../modules/moduloProfile/Profile'
+import { Bounce, ToastContainer } from 'react-toastify'
 
 const ClienteWeb = () => {
-  
+
 
   return (
     <>
@@ -37,6 +38,18 @@ const ClienteWeb = () => {
 
         <Route path="/login" element={<Login />} />
       </Routes>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick={false}
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+        transition={Bounce} />
     </>
   )
 }
