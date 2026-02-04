@@ -1,7 +1,80 @@
 import { X } from "lucide-react";
+import { useState } from "react";
+import type { ClienteRequest, ClienteResponse } from "../types/clientesinfo";
+import { AgregarCliente } from "../services/ClienteServices";
+import { toast } from "react-toastify";
 
-const ModalAgregarAdministrativo = ({ idModal }: { idModal: string }) => {
+type Props = {
+    idModal: string;
+    onSuccess: () => void;
+    data: ClienteResponse[];
+};
 
+const ModalUser = ({ idModal, onSuccess, data }:  Props ) => {
+    const [form, setForm] = useState<ClienteRequest>({
+        nombre: '',
+        primerApellido: '',
+        segundoApellido: '',
+        correo: '',
+        telefono: 0,
+        contrasenaHASH: '',
+        fecha: '',
+        estadoID: 2,
+    })
+
+
+    const correoExistente  = ()  => {
+        const correo = form.correo.trim().toLowerCase()
+        return data.some(c => c.correo.trim().toLowerCase() === correo)
+    }
+    
+
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setForm(prev => ({
+            ...prev,
+            [name]: name === "telefono" ? +value : value,
+        }));
+    };
+
+    const manejoErrores = () => {
+        if (form.nombre === "") return toast.error("El nombre es requerido")
+        if (form.primerApellido === "") return toast.error("El primer apellido es requerido")
+        if (form.segundoApellido === "") return toast.error("El segundo apellido es requerido")
+        if (form.telefono === 0) return toast.error("El telefono es requerido")
+        if (form.contrasenaHASH === "") return toast.error("La contraseña es requerida")
+        if (form.correo === "") return toast.error("El correo es requerido")
+        if(data){
+            if (correoExistente()) return toast.error("El correo ya existe")
+        }
+    }
+
+
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault()
+        try {
+            await AgregarCliente(form)
+            onSuccess();
+            toast.success("Se agrego el cliente con exito")
+            limpiarFormulario()
+        } catch (err) {
+            manejoErrores()
+        }
+    }
+
+    const limpiarFormulario = () => {
+        setForm({
+            nombre: '',
+            primerApellido: '',
+            segundoApellido: '',
+            correo: '',
+            telefono: 0,
+            contrasenaHASH: '',
+            fecha: '',
+            estadoID: 2,
+        })
+    }
 
     return (
         <div>
@@ -12,36 +85,41 @@ const ModalAgregarAdministrativo = ({ idModal }: { idModal: string }) => {
                         <h2 className="font-bold text-lg">Agregar Usuario</h2>
                     </div>
 
-                    <form >
+                    <form onSubmit={handleSubmit}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Nombre</legend>
-                                <input className="input w-full rounded-2xl" type="text" name="nombre" required />
+                                <input className="input w-full rounded-2xl" type="text" name="nombre" value={form.nombre} onChange={handleChange}  />
                                 <span className="label">Requerido</span>
                             </fieldset>
                             <fieldset className="fieldset">
-                                <legend className="fieldset-legend">Apellido</legend>
-                                <input className="input w-full rounded-2xl" type="text" name="apellido" required />
+                                <legend className="fieldset-legend">Primer Apellido</legend>
+                                <input className="input w-full rounded-2xl" type="text" name="primerApellido" value={form.primerApellido} onChange={handleChange}  />
+                                <span className="label">Requerido</span>
+                            </fieldset>
+                            <fieldset className="fieldset">
+                                <legend className="fieldset-legend">Segundo Apellido</legend>
+                                <input className="input w-full rounded-2xl" type="text" name="segundoApellido" value={form.segundoApellido} onChange={handleChange}  />
                                 <span className="label">Requerido</span>
                             </fieldset>
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Correo</legend>
-                                <input className="input w-full rounded-2xl" type="email" name="correo" required />
+                                <input className="input w-full rounded-2xl" type="email" name="correo" value={form.correo} onChange={handleChange}  />
                                 <span className="label">Requerido - @ .</span>
                             </fieldset>
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Fecha de Nacimiento</legend>
-                                <input className="input w-full rounded-2xl" type="datetime-local" name="fecha" required />
+                                <input className="input w-full rounded-2xl" type="datetime-local" name="fecha" value={form.fecha} onChange={handleChange} required />
                                 <span className="label">Requerido - mayor de 18 años</span>
                             </fieldset>
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Telefono</legend>
-                                <input className="input w-full rounded-2xl" type="number" name="telefono" required />
+                                <input className="input w-full rounded-2xl" type="number" name="telefono" value={form.telefono} onChange={handleChange}  />
                                 <span className="label">Requerido - 8 caracteres</span>
                             </fieldset>
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Contraseña</legend>
-                                <input className="input w-full rounded-2xl" type="password" name="contraseña" required />
+                                <input className="input w-full rounded-2xl" type="password" name="contrasenaHASH" value={form.contrasenaHASH} onChange={handleChange}  />
                                 <span className="label">Requerido - 8 caracteres</span>
                             </fieldset>
                         </div>
@@ -50,13 +128,13 @@ const ModalAgregarAdministrativo = ({ idModal }: { idModal: string }) => {
 
                         <div className="text-center mt-6">
                             <button type="submit" className="btn bg-[#73B2D9] rounded-2xl">
-                                Agregar
+                                Guardar Cliente
                             </button>
                         </div>
                     </form>
 
                     <div className="modal-action">
-                        <label htmlFor={idModal} className="btn rounded-2xl bg-red-500 text-white">
+                        <label htmlFor={idModal} className="btn rounded-2xl bg-red-500 text-white" onClick={limpiarFormulario}>
                             <X />
                         </label>
                     </div>
@@ -66,4 +144,4 @@ const ModalAgregarAdministrativo = ({ idModal }: { idModal: string }) => {
     );
 };
 
-export default ModalAgregarAdministrativo;
+export default ModalUser;
