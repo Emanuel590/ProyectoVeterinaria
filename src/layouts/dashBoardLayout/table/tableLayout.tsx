@@ -4,16 +4,16 @@ import { flexRender, type ColumnDef } from "@tanstack/react-table"
 
 
 
-type Props <TData> = {
-    data : TData[],
-    columns :  ColumnDef<TData , any>[],
+type Props <T> = {
+    data : T[],
+    columns :  ColumnDef<T , any>[],
     pageSizeInicial ? : number
 }
 
 
-function tableLayout<TData>({ data, columns, pageSizeInicial = 10 } : Props<TData> ) {
+function tableLayout<T>({ data, columns, pageSizeInicial = 10 } : Props<T> ) {
 
-    const { table } = useTabla<TData>(data, columns, pageSizeInicial)
+    const { table } = useTabla<T>(data, columns, pageSizeInicial)
 
     return (
         <div className="overflow-x-auto rounded-xl shadow-lg bg-white p-4">
