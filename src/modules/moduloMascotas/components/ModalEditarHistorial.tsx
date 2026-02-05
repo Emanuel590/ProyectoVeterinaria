@@ -46,17 +46,24 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
       return;
     }
 
-    const exito = await editar(historial.id, {
-      HistorialClinicoID: historial.id,
-      MascotaID: historial.mascotaId,
-      Tipo: formData.tipo,
-      Fecha: formData.fecha,
-      Diagnostico: formData.diagnostico,
-      Tratamiento: formData.tratamiento,
-      Peso: formData.peso ? parseFloat(formData.peso) : null,
-      Temperatura: formData.temperatura ? parseFloat(formData.temperatura) : null,
-      Observaciones: formData.observaciones,
-    });
+    // Crear objeto con la estructura correcta del frontend
+    const historialActualizado: Partial<HistorialClinico> = {
+      id: historial.id,
+      mascotaId: historial.mascotaId,
+      fecha: formData.fecha,
+      tipo: formData.tipo as "Consulta" | "Tratamiento" | "Vacuna",
+      diagnostico: formData.diagnostico,
+      veterinario: historial.veterinario,
+      peso: formData.peso ? parseFloat(formData.peso) : undefined,
+      temperatura: formData.temperatura ? parseFloat(formData.temperatura) : undefined,
+      observaciones: formData.observaciones,
+    };
+
+    // EmpleadoID y ServicioID hardcodeados temporalmente (en el futuro vendrán del contexto)
+    const empleadoID = "BC7EAB42-8CAF-41FB-8046-6D9882230FEC";
+    const servicioID = formData.tipo === "Vacuna" ? 2 : formData.tipo === "Tratamiento" ? 3 : 1;
+
+    const exito = await editar(historial.id, historialActualizado, empleadoID, servicioID);
 
     if (exito) {
       alert("Historial actualizado exitosamente");

@@ -62,7 +62,7 @@ const Mascotas = memo(() => {
   const [filtroTipo, setFiltroTipo] = useState<'Todos' | 'Consulta' | 'Tratamiento' | 'Vacuna'>('Todos');
 
   // Hook para obtener historiales reales
-  const { obtenerTodos, eliminar, loading: loadingHistorial } = useHistorialClinico();
+  const { obtenerTodos, obtenerPorMascota, eliminar, loading: loadingHistorial } = useHistorialClinico();
   const [historiales, setHistoriales] = useState<HistorialClinico[]>([]);
 
   // Rol hardcodeado (en el futuro vendrá del contexto de autenticación)
