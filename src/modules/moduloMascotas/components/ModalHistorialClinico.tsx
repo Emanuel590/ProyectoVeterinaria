@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { toast } from "react-toastify";
 import { useHistorialClinico } from "../hooks/useHistorialClinico";
 
 interface Props {
@@ -25,7 +26,7 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado }: Props) 
     e.preventDefault();
     
     if (!formData.tipo || !formData.fecha || !formData.diagnostico) {
-      alert("Por favor complete todos los campos obligatorios");
+      toast.error("Por favor complete todos los campos obligatorios");
       return;
     }
 
@@ -49,7 +50,6 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado }: Props) 
     const exito = await crear(historialData, empleadoID, servicioID);
 
     if (exito) {
-      alert("Historial clínico registrado exitosamente");
       const checkbox = document.getElementById("modal-historial-clinico") as HTMLInputElement;
       if (checkbox) checkbox.checked = false;
       
@@ -65,8 +65,6 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado }: Props) 
       });
       
       onGuardado();
-    } else {
-      alert("Error al registrar el historial clínico");
     }
   };
 
