@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import axios from 'axios';
+import { toast } from 'react-toastify';
 import { historialClinicoService } from '../services/historialClinico.service';
 import { historialMapper } from '../utils/historialMapper';
 import type { HistorialClinico } from '../types/mascota';
@@ -70,13 +71,20 @@ export const useHistorialClinico = () => {
     setError(null);
     try {
       const request = historialMapper.toAPI(historial, empleadoID, servicioID);
-      return await historialClinicoService.crear(request);
+      const resultado = await historialClinicoService.crear(request);
+      if (resultado) {
+        toast.success('Historial clínico agregado exitosamente');
+      }
+      return resultado;
     } catch (err) {
       console.error('Error en crear:', err);
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || err.message);
+        const mensaje = err.response?.data?.message || err.message;
+        setError(mensaje);
+        toast.error(`Error al crear historial: ${mensaje}`);
       } else {
         setError('Error al crear registro');
+        toast.error('Error al crear registro');
       }
       return false;
     } finally {
@@ -128,19 +136,25 @@ export const useHistorialClinico = () => {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('Error del servidor:', errorText);
-        setError(errorText);
+        const errorData = await response.json();
+        console.error('Error al actualizar:', errorData);
+        const mensaje = errorData?.message || 'Error al actualizar';
+        setError(mensaje);
+        toast.error(`Error al actualizar: ${mensaje}`);
         return false;
       }
 
+      await response.json();
+      toast.success('Historial actualizado exitosamente');
       return true;
     } catch (err) {
       console.error('Error al editar historial:', err);
       if (err instanceof Error) {
         setError(err.message);
+        toast.error(`Error: ${err.message}`);
       } else {
         setError('Error al editar registro');
+        toast.error('Error al editar registro');
       }
       return false;
     } finally {
@@ -152,13 +166,20 @@ export const useHistorialClinico = () => {
     setLoading(true);
     setError(null);
     try {
-      return await historialClinicoService.eliminar(historialId);
+      const resultado = await historialClinicoService.eliminar(historialId);
+      if (resultado) {
+        toast.success('Historial eliminado exitosamente');
+      }
+      return resultado;
     } catch (err) {
       console.error('Error en eliminar:', err);
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || err.message);
+        const mensaje = err.response?.data?.message || err.message;
+        setError(mensaje);
+        toast.error(`Error al eliminar: ${mensaje}`);
       } else {
         setError('Error al eliminar registro');
+        toast.error('Error al eliminar registro');
       }
       return false;
     } finally {

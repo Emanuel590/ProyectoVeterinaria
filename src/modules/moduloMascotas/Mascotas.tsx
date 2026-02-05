@@ -19,6 +19,7 @@ import { useHistorialClinico } from "./hooks/useHistorialClinico";
 import { useEstadisticasHistorial } from "./hooks/useEstadisticasHistorial";
 import ModalEditarHistorial from "./components/ModalEditarHistorial";
 import ModalConfirmarEliminarHistorial from "./components/ModalConfirmarEliminarHistorial";
+import { getTipoConfig } from "./utils/historialTipoHelper";
 
 import {
   metricasMascotas,
@@ -81,9 +82,7 @@ const Mascotas = memo(() => {
   // Cargar historiales de la mascota de prueba
   const cargarHistoriales = useCallback(async () => {
     try {
-      console.log('Cargando TODOS los historiales');
       const data = await obtenerTodos();
-      console.log('Historiales cargados:', data);
       setHistoriales(data);
     } catch (error) {
       console.error('Error al cargar historiales:', error);
@@ -97,15 +96,19 @@ const Mascotas = memo(() => {
 
   const recargarHistoriales = useCallback(async () => {
     try {
-      const mascotaIdPrueba = '6399AD92-356B-48CA-9438-6A4B337A87F2';
-      console.log('Recargando historiales...');
-      const data = await obtenerPorMascota(mascotaIdPrueba);
-      console.log('Historiales recargados:', data);
+      const data = await obtenerTodos();
       setHistoriales(data);
+      
+      // Actualizar historialSeleccionado si existe, usando el ID actual
+      setHistorialSeleccionado(prev => {
+        if (!prev) return null;
+        const historialActualizado = data.find(h => h.id === prev.id);
+        return historialActualizado || prev;
+      });
     } catch (error) {
       console.error('Error al recargar historiales:', error);
     }
-  }, [obtenerPorMascota]);
+  }, [obtenerTodos]);
 
   const abrirModal = useCallback((id: string) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
@@ -292,9 +295,17 @@ const Mascotas = memo(() => {
                     >
                       <div className="flex justify-between items-start">
                         <div className="flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="font-semibold text-[#263238]">{h.tipo}</p>
-                            <span className="badge badge-sm badge-primary">{h.tipo}</span>
+                          <div className="flex items-center gap-2 mb-2">
+                            {(() => {
+                              const config = getTipoConfig(h.tipo);
+                              const IconComponent = config.icon;
+                              return (
+                                <span className={`badge badge-sm ${config.badgeClass} gap-2 text-white`}>
+                                  <IconComponent size={14} />
+                                  {h.tipo}
+                                </span>
+                              );
+                            })()}
                           </div>
                           <p className="text-sm text-gray-600 line-clamp-2 mt-1">
                             {h.diagnostico}
@@ -395,7 +406,8 @@ const Mascotas = memo(() => {
         onConfirmar={confirmarEliminarHistorial}
       />
       <ModalDetalleHistorial 
-        historial={historialSeleccionado} 
+        historial={historialSeleccionado}
+        historialesTodos={historiales}
         onActualizado={recargarHistoriales}
         onEditar={handleEditarHistorial}
         onEliminar={handleEliminarHistorial}
