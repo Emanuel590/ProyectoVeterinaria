@@ -36,6 +36,25 @@ export interface MascotaUpdateRequest {
   estadoID: number;
 }
 
+// Tipos para verificación de citas
+export interface CitaActivaResponse {
+  citaID: string;
+  userID: string;
+  nombreUsuario: string;
+  tipo: string;
+  nMascotas: number;
+  fecha: string;
+  servicioID: number;
+  nombreServicio: string;
+  estadoID: number;
+  estado: string;
+}
+
+export interface VerificarCitasResponse {
+  tieneCitasActivas: boolean;
+  citas?: CitaActivaResponse[];
+}
+
 /**
  * Mapea la respuesta del API al tipo Mascota del frontend
  */
@@ -65,12 +84,14 @@ const mapearMascotaAPI = (apiResponse: MascotaAPIResponse): Mascota => {
 
 export const mascotasService = {
   /**
-   * Obtener todas las mascotas
+   * Obtener todas las mascotas con filtro de inactivas
    */
-  obtenerTodas: async (): Promise<Mascota[]> => {
+  obtenerTodas: async (incluirInactivas: boolean = false): Promise<Mascota[]> => {
     try {
-      console.log('🐾 Obteniendo todas las mascotas');
-      const response = await axios.get<MascotaAPIResponse[]>(`${API_URL}/Mascotas`);
+      console.log('🐾 Obteniendo todas las mascotas', { incluirInactivas });
+      const response = await axios.get<MascotaAPIResponse[]>(`${API_URL}/Mascotas`, {
+        params: { incluirInactivas }
+      });
       console.log('✅ Respuesta del servidor:', response.data);
       
       if (!Array.isArray(response.data)) {
@@ -160,6 +181,21 @@ export const mascotasService = {
       console.log('✅ Mascota eliminada');
     } catch (error) {
       console.error('❌ Error en mascotasService.eliminar:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Verificar si el usuario tiene citas activas antes de dar de baja
+   */
+  verificarCitasAntesDeBaja: async (userID: string): Promise<VerificarCitasResponse> => {
+    try {
+      console.log('📅 Verificando citas activas del usuario:', userID);
+      const response = await axios.get<VerificarCitasResponse>(`${API_URL}/Mascotas/verificar-citas/${userID}`);
+      console.log('✅ Resultado verificación:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('❌ Error en mascotasService.verificarCitasAntesDeBaja:', error);
       throw error;
     }
   },

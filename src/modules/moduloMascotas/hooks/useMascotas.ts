@@ -5,7 +5,7 @@ import type { Mascota } from '../types/mascota';
 /**
  * Hook para obtener todas las mascotas
  */
-export const useMascotas = () => {
+export const useMascotas = (incluirInactivas: boolean = false) => {
   const [mascotas, setMascotas] = useState<Mascota[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -14,7 +14,7 @@ export const useMascotas = () => {
     try {
       setLoading(true);
       setError(null);
-      const data = await mascotasService.obtenerTodas();
+      const data = await mascotasService.obtenerTodas(incluirInactivas);
       setMascotas(data);
     } catch (err) {
       console.error('Error al cargar mascotas:', err);
@@ -27,7 +27,7 @@ export const useMascotas = () => {
 
   useEffect(() => {
     cargar();
-  }, []);
+  }, [incluirInactivas]);
 
   return { 
     mascotas, 

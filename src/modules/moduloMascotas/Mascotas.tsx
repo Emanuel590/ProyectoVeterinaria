@@ -35,9 +35,12 @@ const Mascotas = memo(() => {
   const [filtroTipo, setFiltroTipo] = useState<'Todos' | 'Consulta' | 'Tratamiento' | 'Vacuna'>('Todos');
   const [tabActiva, setTabActiva] = useState<'mascotas' | 'historial' | 'vacunas'>('mascotas');
   const [busquedaMascota, setBusquedaMascota] = useState("");
+  const [mostrarInactivas, setMostrarInactivas] = useState(false);
+  const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
+  const [mascotaParaHistorial, setMascotaParaHistorial] = useState<{ id: string; nombre: string } | null>(null);
 
   // Hook para obtener mascotas reales del backend
-  const { mascotas, loading: loadingMascotas, recargar: recargarMascotas } = useMascotas();
+  const { mascotas, loading: loadingMascotas, recargar: recargarMascotas } = useMascotas(mostrarInactivas);
 
   // Hook para obtener historiales reales
   const { obtenerTodos, eliminar, loading: loadingHistorial } = useHistorialClinico();
@@ -287,16 +290,29 @@ const Mascotas = memo(() => {
             {/* Tab Content: Mascotas */}
             {tabActiva === 'mascotas' && (
               <div>
-                <div className="flex justify-between items-center gap-4 mb-4">
-                  <div className="flex-1 relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                    <input
-                      type="text"
-                      placeholder="Buscar por nombre, especie, raza o dueño..."
-                      className="input input-bordered input-sm w-full pl-10"
-                      value={busquedaMascota}
-                      onChange={(e) => setBusquedaMascota(e.target.value)}
-                    />
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+                  <div className="flex-1 flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full">
+                    <div className="relative flex-1 w-full">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <input
+                        type="text"
+                        placeholder="Buscar por nombre, especie, raza o dueño..."
+                        className="input input-bordered input-sm w-full pl-10"
+                        value={busquedaMascota}
+                        onChange={(e) => setBusquedaMascota(e.target.value)}
+                      />
+                    </div>
+                    <div className="form-control">
+                      <label className="label cursor-pointer gap-2">
+                        <input
+                          type="checkbox"
+                          className="checkbox checkbox-sm checkbox-primary"
+                          checked={mostrarInactivas}
+                          onChange={(e) => setMostrarInactivas(e.target.checked)}
+                        />
+                        <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                      </label>
+                    </div>
                   </div>
                   <BtnAgregar 
                     icon={<CirclePlus />} 
@@ -433,11 +449,19 @@ const Mascotas = memo(() => {
                       </button>
                     ))}
                   </div>
-                  <BtnAgregar 
-                    icon={<CirclePlus />} 
-                    title="Historial Clínico" 
-                    modalName="modal-historial-clinico" 
-                  />
+                  <button
+                    onClick={() => {
+                      // En el futuro esto se basará en la mascota seleccionada
+                      setMascotaParaHistorial({ 
+                        id: "6399AD92-356B-48CA-9438-6A4B337A87F2", 
+                        nombre: "Max" 
+                      });
+                      setModalHistorialAbierto(true);
+                    }}
+                    className="btn rounded-2xl cursor-pointer"
+                  >
+                    <CirclePlus /> Historial Clínico
+                  </button>
                 </div>
 
                 {loadingHistorial ? (
@@ -595,11 +619,20 @@ const Mascotas = memo(() => {
       {/* Modales */}
       <ModalRegistrarMascota />
       <ModalEditarMascota mascota={seleccionada} />
-      <ModalConfirmarEstado mascota={seleccionada} accion={accionEstado} />
+      <ModalConfirmarEstado 
+        mascota={seleccionada} 
+        accion={accionEstado} 
+        onConfirmar={recargarMascotas}
+      />
       <ModalHistorialClinico 
-        mascotaId="6399AD92-356B-48CA-9438-6A4B337A87F2" 
-        mascotaNombre="Max"
+        mascotaId={mascotaParaHistorial?.id || ""} 
+        mascotaNombre={mascotaParaHistorial?.nombre || ""}
         onGuardado={recargarHistoriales}
+        isOpen={modalHistorialAbierto}
+        onClose={() => {
+          setModalHistorialAbierto(false);
+          setMascotaParaHistorial(null);
+        }}
       />
       <ModalVacunas onSuccess={recargarVacunas} />
       <ModalEditarHistorial 
