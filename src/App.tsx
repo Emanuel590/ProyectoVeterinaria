@@ -8,7 +8,7 @@ import Registro from "./modules/moduloRegistro/Registro";
 
 function App() {
 
-  const role : number  = 1;
+  const role : number  = 3;
 
 
 
