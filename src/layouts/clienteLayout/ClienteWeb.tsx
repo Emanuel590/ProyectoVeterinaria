@@ -15,9 +15,7 @@ const ClienteWeb = () => {
 
   return (
     <>
-      <div className="flex-1 overflow-auto relative z-10">
-        <Header />
-      </div>
+      <Header />
 
       <Routes>
         <Route path="/" element={<InicioCliente />} />

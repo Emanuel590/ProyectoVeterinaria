@@ -81,13 +81,13 @@ const TablaVacunas = memo(
           </thead>
           <tbody>
             {vacunas.map((vacuna) => (
-              <tr key={vacuna.vacunaID}>
+              <tr key={vacuna.vacunaMascotaID}>
                 {mostrarMascota && (
                   <td className="font-medium">{vacuna.nombreMascota || 'Sin nombre'}</td>
                 )}
-                <td>{vacuna.tipoVacuna}</td>
+                <td>{vacuna.tipoVacunaNombre}</td>
                 <td>{formatearFecha(vacuna.fechaAplicacion)}</td>
-                <td>{formatearFecha(vacuna.fechaProximaDosis)}</td>
+                <td>{formatearFecha(vacuna.proximaAplicacion)}</td>
                 <td>{getEstadoVacuna(vacuna)}</td>
                 <td>
                   <div className="flex gap-2">
@@ -103,7 +103,7 @@ const TablaVacunas = memo(
                     {onEliminar && (
                       <button
                         className="btn btn-sm btn-ghost text-error"
-                        onClick={() => onEliminar(vacuna.vacunaID)}
+                        onClick={() => onEliminar(vacuna.vacunaMascotaID)}
                         title="Eliminar"
                       >
                         <Trash2 className="w-4 h-4" />

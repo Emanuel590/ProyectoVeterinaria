@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
-import { FileText, Calendar, Activity, Thermometer, Weight, Stethoscope } from "lucide-react";
+import { FileText, Calendar, Activity, Thermometer, Weight, Stethoscope, Syringe } from "lucide-react";
 import { toast } from "react-toastify";
 import { useHistorialClinico } from "../hooks/useHistorialClinico";
 import { serviciosService, type Servicio } from "../services/servicios.service";
+import { vacunasService } from "../../moduloVacunas/services/vacunas.service";
+import type { TipoVacunaResponse, VacunaRequest } from "../../moduloVacunas/types/vacunas";
 import Modal from "../../../global/components/Modal";
 import { FormField, SelectField, TextAreaField } from "../../../global/components/FormFields";
 
@@ -18,6 +20,8 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
   const { crear, loading } = useHistorialClinico();
   const [servicios, setServicios] = useState<Servicio[]>([]);
   const [loadingServicios, setLoadingServicios] = useState(true);
+  const [tiposVacunas, setTiposVacunas] = useState<TipoVacunaResponse[]>([]);
+  const [loadingTiposVacunas, setLoadingTiposVacunas] = useState(false);
   
   const [formData, setFormData] = useState({
     servicioID: "",
@@ -25,9 +29,17 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
     diagnostico: "", // Este campo se mapeará a "Observaciones" en BD
     peso: "",
     temperatura: "",
+    // Campos para vacunación
+    tipoVacunaID: "",
+    fechaAplicacionVacuna: new Date().toISOString().split('T')[0],
+    diasParaProximaDosis: "30",
+    observacionesVacuna: "",
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  
+  // Detectar si el servicio seleccionado es Vacunación
+  const esServicioVacunacion = formData.servicioID === "9";
 
   // Cargar servicios al montar el componente
   useEffect(() => {
@@ -46,6 +58,26 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
     
     cargarServicios();
   }, []);
+
+  // Cargar tipos de vacunas cuando se selecciona el servicio de vacunación
+  useEffect(() => {
+    const cargarTiposVacunas = async () => {
+      if (esServicioVacunacion) {
+        try {
+          setLoadingTiposVacunas(true);
+          const data = await vacunasService.obtenerTiposVacunas();
+          setTiposVacunas(data);
+        } catch (error) {
+          console.error('Error al cargar tipos de vacunas:', error);
+          toast.error('Error al cargar los tipos de vacunas');
+        } finally {
+          setLoadingTiposVacunas(false);
+        }
+      }
+    };
+    
+    cargarTiposVacunas();
+  }, [esServicioVacunacion]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -68,6 +100,19 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
     
     if (formData.temperatura && (parseFloat(formData.temperatura) < 35 || parseFloat(formData.temperatura) > 45)) {
       newErrors.temperatura = "Temperatura fuera del rango válido (35-45°C)";
+    }
+    
+    // Validaciones adicionales para vacunación
+    if (esServicioVacunacion) {
+      if (!formData.tipoVacunaID) {
+        newErrors.tipoVacunaID = "El tipo de vacuna es obligatorio";
+      }
+      if (!formData.fechaAplicacionVacuna) {
+        newErrors.fechaAplicacionVacuna = "La fecha de aplicación de la vacuna es obligatoria";
+      }
+      if (!formData.diasParaProximaDosis || parseInt(formData.diasParaProximaDosis) < 1) {
+        newErrors.diasParaProximaDosis = "Debe especificar los días para la próxima dosis (mínimo 1)";
+      }
     }
     
     setErrors(newErrors);
@@ -98,7 +143,29 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
 
     const exito = await crear(historialData, empleadoID, parseInt(formData.servicioID));
 
-    if (exito) {      
+    if (exito) {
+      // Si es vacunación, también crear el registro de vacuna
+      if (esServicioVacunacion) {
+        try {
+          const vacunaData: VacunaRequest = {
+            mascotaID: mascotaId,
+            tipoVacunaID: parseInt(formData.tipoVacunaID),
+            fechaAplicacion: formData.fechaAplicacionVacuna,
+            diasParaProximaAplicacion: parseInt(formData.diasParaProximaDosis),
+            empleadoID: empleadoID,
+            observaciones: formData.observacionesVacuna || undefined,
+            estadoID: 1, // Activo
+          };
+          
+          console.log('Registrando vacuna:', vacunaData);
+          await vacunasService.agregar(vacunaData);
+          toast.success('Historial clínico y vacuna registrados exitosamente');
+        } catch (error) {
+          console.error('Error al registrar vacuna:', error);
+          toast.warning('Historial registrado pero hubo un error al registrar la vacuna');
+        }
+      }
+      
       // Resetear formulario
       setFormData({
         servicioID: "",
@@ -106,6 +173,10 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
         diagnostico: "",
         peso: "",
         temperatura: "",
+        tipoVacunaID: "",
+        fechaAplicacionVacuna: new Date().toISOString().split('T')[0],
+        diasParaProximaDosis: "30",
+        observacionesVacuna: "",
       });
       setErrors({});
       
@@ -121,6 +192,10 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
       diagnostico: "",
       peso: "",
       temperatura: "",
+      tipoVacunaID: "",
+      fechaAplicacionVacuna: new Date().toISOString().split('T')[0],
+      diasParaProximaDosis: "30",
+      observacionesVacuna: "",
     });
     setErrors({});
     onClose();
@@ -193,6 +268,76 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
             helperText="Este campo es obligatorio. Proporcione información detallada sobre la consulta."
           />
         </div>
+
+        {/* Sección: Información de Vacunación (solo si el servicio es Vacunación) */}
+        {esServicioVacunacion && (
+          <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 animate-in fade-in duration-300">
+            <div className="flex items-center gap-2 mb-4">
+              <Syringe className="w-5 h-5 text-orange-600" />
+              <h3 className="font-semibold text-gray-900">Información de Vacunación</h3>
+            </div>
+            
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <SelectField
+                  label="Tipo de Vacuna"
+                  required
+                  value={formData.tipoVacunaID}
+                  onChange={(e) => {
+                    setFormData({ ...formData, tipoVacunaID: e.target.value });
+                    if (errors.tipoVacunaID) setErrors({ ...errors, tipoVacunaID: "" });
+                  }}
+                  error={errors.tipoVacunaID}
+                  disabled={loadingTiposVacunas}
+                  options={[
+                    { value: "", label: loadingTiposVacunas ? "Cargando tipos de vacunas..." : "Seleccionar tipo de vacuna" },
+                    ...tiposVacunas.map(tv => ({ value: tv.tipoVacunaID.toString(), label: tv.nombre }))
+                  ]}
+                />
+                
+                <FormField
+                  label="Fecha de Aplicación"
+                  type="date"
+                  required
+                  value={formData.fechaAplicacionVacuna}
+                  onChange={(e) => {
+                    setFormData({ ...formData, fechaAplicacionVacuna: e.target.value });
+                    if (errors.fechaAplicacionVacuna) setErrors({ ...errors, fechaAplicacionVacuna: "" });
+                  }}
+                  error={errors.fechaAplicacionVacuna}
+                  helperText="Fecha en que se aplicó la vacuna"
+                />
+              </div>
+
+              <FormField
+                label="Días para Próxima Dosis"
+                type="number"
+                required
+                min="1"
+                max="365"
+                value={formData.diasParaProximaDosis}
+                onChange={(e) => {
+                  setFormData({ ...formData, diasParaProximaDosis: e.target.value });
+                  if (errors.diasParaProximaDosis) setErrors({ ...errors, diasParaProximaDosis: "" });
+                }}
+                error={errors.diasParaProximaDosis}
+                placeholder="30"
+                helperText="Número de días hasta la próxima aplicación (por defecto 30 días)"
+              />
+
+              <TextAreaField
+                label="Observaciones de la Vacuna (Opcional)"
+                rows={3}
+                value={formData.observacionesVacuna}
+                onChange={(e) => {
+                  setFormData({ ...formData, observacionesVacuna: e.target.value });
+                }}
+                placeholder="Ej: Lote, reacciones adversas, próxima dosis recomendada..."
+                helperText="Información adicional específica sobre la vacuna aplicada."
+              />
+            </div>
+          </div>
+        )}
 
         {/* Sección: Datos Clínicos */}
         <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">

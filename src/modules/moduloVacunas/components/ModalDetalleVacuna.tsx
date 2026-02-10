@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { X } from 'lucide-react';
+import { Calendar, CalendarClock, Syringe, Dog, Shield, AlertCircle, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { VacunaResponse } from '../types/vacunas';
@@ -33,6 +33,13 @@ const ModalDetalleVacuna = memo(({ vacuna, onClose }: ModalDetalleVacunaProps) =
     return `Vigente - Vence en ${vacuna.diasParaVencer} días`;
   };
 
+  const getEstadoIcono = () => {
+    if (vacuna.estaVencida) return <AlertCircle className="text-red-600 mt-1" size={20} />;
+    if (vacuna.diasParaVencer <= 7 && vacuna.diasParaVencer > 0)
+      return <Shield className="text-orange-600 mt-1" size={20} />;
+    return <CheckCircle className="text-green-600 mt-1" size={20} />;
+  };
+
   return (
     <>
       <input
@@ -42,60 +49,84 @@ const ModalDetalleVacuna = memo(({ vacuna, onClose }: ModalDetalleVacunaProps) =
         checked={!!vacuna}
         readOnly
       />
-      <div className="modal" role="dialog">
-        <div className="modal-box max-w-lg">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-bold text-[#263238]">Detalle de Vacuna</h3>
-            <button onClick={onClose} className="cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+      <div className="modal modal-bottom sm:modal-middle">
+        <div className="modal-box max-w-3xl">
+          <h3 className="text-2xl font-bold text-[#263238] mb-4">
+            Detalle de Vacuna
+          </h3>
+          <label
+            htmlFor="modal-detalle-vacuna"
+            onClick={onClose}
+            className="btn btn-sm btn-circle absolute right-2 top-2"
+          >
+            ✕
+          </label>
 
-          <div className="space-y-4">
-            {/* Mascota */}
-            <div>
-              <label className="text-sm font-semibold text-gray-600">Mascota</label>
-              <p className="text-base">{vacuna.nombreMascota || 'Sin nombre'}</p>
-            </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            {/* Columna Izquierda */}
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <Dog className="text-blue-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Mascota</p>
+                  <p className="font-semibold">{vacuna.nombreMascota || 'Sin nombre'}</p>
+                </div>
+              </div>
 
-            {/* Tipo de Vacuna */}
-            <div>
-              <label className="text-sm font-semibold text-gray-600">Tipo de Vacuna</label>
-              <p className="text-base">{vacuna.tipoVacuna}</p>
-            </div>
-
-            {/* Fecha de Aplicación */}
-            <div>
-              <label className="text-sm font-semibold text-gray-600">Fecha de Aplicación</label>
-              <p className="text-base">{formatearFecha(vacuna.fechaAplicacion)}</p>
-            </div>
-
-            {/* Próxima Dosis */}
-            <div>
-              <label className="text-sm font-semibold text-gray-600">Próxima Dosis</label>
-              <p className="text-base">{formatearFecha(vacuna.fechaProximaDosis)}</p>
-            </div>
-
-            {/* Estado */}
-            <div>
-              <label className="text-sm font-semibold text-gray-600">Estado</label>
-              <div className="mt-1">
-                <span className={`badge ${getEstadoClase()} badge-lg`}>{getEstadoTexto()}</span>
+              <div className="flex items-start gap-3">
+                <Syringe className="text-purple-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Tipo de Vacuna</p>
+                  <p className="font-semibold">{vacuna.tipoVacunaNombre}</p>
+                </div>
               </div>
             </div>
 
-            {/* Alerta si está vencida */}
-            {vacuna.estaVencida && (
-              <div className="alert alert-warning">
-                <span>⚠️ Esta vacuna está vencida. Se recomienda agendar una cita.</span>
+            {/* Columna Derecha */}
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <Calendar className="text-blue-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Fecha de Aplicación</p>
+                  <p className="font-semibold">{formatearFecha(vacuna.fechaAplicacion)}</p>
+                </div>
               </div>
-            )}
+
+              <div className="flex items-start gap-3">
+                <CalendarClock className="text-green-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Próxima Dosis</p>
+                  <p className="font-semibold">{formatearFecha(vacuna.proximaAplicacion)}</p>
+                </div>
+              </div>
+            </div>
           </div>
 
+          {/* Estado */}
+          <div className="mt-6">
+            <div className="flex items-start gap-3">
+              {getEstadoIcono()}
+              <div className="flex-1">
+                <p className="text-sm text-gray-500 mb-2">Estado de la Vacuna</p>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <span className={`badge ${getEstadoClase()} badge-lg`}>
+                    {getEstadoTexto()}
+                  </span>
+                  {vacuna.estaVencida && (
+                    <p className="text-sm text-gray-700 mt-2">
+                      ⚠️ Esta vacuna está vencida. Se recomienda agendar una cita.
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Acciones */}
           <div className="modal-action">
-            <button onClick={onClose} className="btn">
+            <label htmlFor="modal-detalle-vacuna" onClick={onClose} className="btn btn-ghost">
               Cerrar
-            </button>
+            </label>
           </div>
         </div>
       </div>

@@ -12,6 +12,7 @@ export interface VacunaRequest {
   mascotaID: string;
   tipoVacunaID: number;
   fechaAplicacion: string;
+  diasParaProximaAplicacion?: number; // Por defecto 30 días en el backend
   empleadoID: string;
   observaciones?: string;
   estadoID: number;
@@ -23,15 +24,16 @@ export interface VacunaResponse {
   mascotaID: string;
   nombreMascota: string;
   tipoVacunaID: number;
-  tipoVacuna: string;
+  tipoVacunaNombre: string; // Cambiado de tipoVacuna a tipoVacunaNombre para coincidir con el backend
   fechaAplicacion: string;
   proximaAplicacion: string;
   empleadoID: string;
   nombreEmpleado: string;
   observaciones: string;
   estadoID: number;
-  estadoNombre: string;
-  estadoVacuna: 'Vigente' | 'Próxima a vencer' | 'Vencida';
+  estado: string; // Cambiado de estadoNombre a estado para coincidir con el backend
+  estaVencida: boolean;
+  diasParaVencer: number;
 }
 
 export interface VacunaPorMascotaResponse {

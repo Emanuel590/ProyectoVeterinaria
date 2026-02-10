@@ -1,12 +1,15 @@
 import { motion } from "framer-motion";
 import { memo, useMemo, useState, useEffect, useCallback } from "react";
 import type { Mascota, HistorialClinico, Vacuna } from "./types/mascota";
+import type { ClienteResponse } from "../moduloClientes/types/clientesinfo";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
 import PieChartBoard from "../../layouts/dashBoardLayout/charts/PieChartBoard";
 import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout";
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
 import { CirclePlus, Eye, ClipboardList, Syringe, PawPrint, Search, Edit, Power, PowerOff } from "lucide-react";
+import { useFetch } from "../../global/hooks/useFetch";
+import ComboBox from "./components/ComboBox";
 import ModalRegistrarMascota from "./components/ModalRegistrarMascota";
 import ModalHistorialClinico from "./components/ModalHistorialClinico";
 import ModalVacunas from "./components/ModalVacunas";
@@ -22,8 +25,11 @@ import ModalConfirmarEliminarHistorial from "./components/ModalConfirmarEliminar
 import { getTipoConfig } from "./utils/historialTipoHelper";
 import { useVacunas } from "../moduloVacunas/hooks/useVacunas";
 import { useMascotas } from "./hooks/useMascotas";
+import { useFiltrosEspecies, useFiltrosTiposHistorial, useFiltrosTiposVacunas } from "./hooks/useFiltrosDinamicos";
+import Pagination from "./components/Pagination";
 
 const CHART_COLORS = ["#3B82F6", "#8B5CF6", "#10B981"];
+const ITEMS_PER_PAGE = 5;
 
 const Mascotas = memo(() => {
   const [seleccionada, setSeleccionada] = useState<Mascota | null>(null);
@@ -32,57 +38,151 @@ const Mascotas = memo(() => {
   const [vacunaSeleccionada, setVacunaSeleccionada] = useState<Vacuna | null>(null);
   const [historialParaEditar, setHistorialParaEditar] = useState<HistorialClinico | null>(null);
   const [historialParaEliminar, setHistorialParaEliminar] = useState<HistorialClinico | null>(null);
-  const [filtroTipo, setFiltroTipo] = useState<'Todos' | 'Consulta' | 'Tratamiento' | 'Vacuna'>('Todos');
+  const [filtroTipo, setFiltroTipo] = useState<string>('Todos');
   const [tabActiva, setTabActiva] = useState<'mascotas' | 'historial' | 'vacunas'>('mascotas');
   const [busquedaMascota, setBusquedaMascota] = useState("");
+  const [busquedaHistorial, setBusquedaHistorial] = useState("");
+  const [busquedaVacuna, setBusquedaVacuna] = useState("");
+  const [filtroEspecie, setFiltroEspecie] = useState<string>('Todos');
+  const [filtroTipoVacuna, setFiltroTipoVacuna] = useState<string>('Todos');
   const [mostrarInactivas, setMostrarInactivas] = useState(false);
+  const [mostrarHistorialInactivo, setMostrarHistorialInactivo] = useState(false);
+  const [mostrarVacunasInactivas, setMostrarVacunasInactivas] = useState(false);
+  const [paginaMascotas, setPaginaMascotas] = useState(0);
+  const [paginaHistorial, setPaginaHistorial] = useState(0);
+  const [paginaVacunas, setPaginaVacunas] = useState(0);
   const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
   const [mascotaParaHistorial, setMascotaParaHistorial] = useState<{ id: string; nombre: string } | null>(null);
+  const [clienteSeleccionado, setClienteSeleccionado] = useState<string>("");
+  const [mascotaSeleccionada, setMascotaSeleccionada] = useState<string>("");
 
-  // Hook para obtener mascotas reales del backend
+  // Hook para obtener clientes
+  const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
+  
+  // Filtrar solo clientes activos
+  const clientesActivos = useMemo(() => {
+    if (!clientes) return [];
+    return clientes.filter(c => c.estado === 'Activo');
+  }, [clientes]);
+
+  // Resetear página cuando cambian los filtros
+  useEffect(() => {
+    setPaginaMascotas(0);
+  }, [busquedaMascota, filtroEspecie, mostrarInactivas]);
+
+  useEffect(() => {
+    setPaginaHistorial(0);
+  }, [busquedaHistorial, filtroTipo, mostrarHistorialInactivo]);
+
+  useEffect(() => {
+    setPaginaVacunas(0);
+  }, [busquedaVacuna, filtroTipoVacuna, mostrarVacunasInactivas]);
+
+  // Hook para obtener mascotas
   const { mascotas, loading: loadingMascotas, recargar: recargarMascotas } = useMascotas(mostrarInactivas);
 
-  // Hook para obtener historiales reales
+  // Hook para obtener historiales
   const { obtenerTodos, eliminar, loading: loadingHistorial } = useHistorialClinico();
   const [historiales, setHistoriales] = useState<HistorialClinico[]>([]);
 
-  // Hook para obtener vacunas reales
+  // Hook para obtener vacunas 
   const { vacunas, loading: loadingVacunas, refetch: recargarVacunas } = useVacunas();
 
-  // Métricas calculadas dinámicamente desde datos reales
+  // Charts de mascotas
   const metricasMascotas = useMetricasMascotas(
-    mascotas.length, // Total de mascotas desde el backend
+    mascotas.length,
     historiales,
     vacunas
   );
 
-  // Rol hardcodeado (en el futuro vendrá del contexto de autenticación)
+  // Rol hardcodeado
   const rolUsuario: "Veterinario" | "Recepcionista" = "Veterinario";
 
-  // Historiales filtrados - Memoizado para evitar re-renders
-  const historialesFiltrados = useMemo(() => {
-    return historiales.filter(h => 
-      filtroTipo === 'Todos' ? true : h.tipo === filtroTipo
-    );
-  }, [historiales, filtroTipo]);
+  
+  const especiesDisponibles = useFiltrosEspecies(mascotas);
+  const tiposHistorialDisponibles = useFiltrosTiposHistorial(historiales);
+  const tiposVacunasDisponibles = useFiltrosTiposVacunas(vacunas);
 
-  // Mascotas filtradas - Memoizado
+  // Mascotas del cliente seleccionado
+  const mascotasDelCliente = useMemo(() => {
+    if (!clienteSeleccionado) return [];
+    return mascotas.filter(m => m.clienteId === clienteSeleccionado && m.estado === "Activa");
+  }, [mascotas, clienteSeleccionado]);
+
+  // Resetear mascota seleccionada cuando cambia el cliente
+  useEffect(() => {
+    setMascotaSeleccionada("");
+  }, [clienteSeleccionado]);
+
+  // Historiales filtrados
+  const historialesFiltrados = useMemo(() => {
+    return historiales.filter(h => {
+      const cumpleMascota = !mascotaSeleccionada || h.mascotaId === mascotaSeleccionada;
+      const cumpleTipo = filtroTipo === 'Todos' || h.tipo === filtroTipo;
+      const cumpleBusqueda = !busquedaHistorial || 
+        h.diagnostico.toLowerCase().includes(busquedaHistorial.toLowerCase()) ||
+        h.veterinario.toLowerCase().includes(busquedaHistorial.toLowerCase()) ||
+        h.tipo.toLowerCase().includes(busquedaHistorial.toLowerCase());
+      return cumpleMascota && cumpleTipo && cumpleBusqueda;
+    });
+  }, [historiales, mascotaSeleccionada, filtroTipo, busquedaHistorial]);
+
+  // Mascotas filtradas
   const mascotasFiltradas = useMemo(() => {
     const termino = busquedaMascota.toLowerCase().trim();
-    if (!termino) return mascotas;
     
-    return mascotas.filter(m =>
-      m.nombre.toLowerCase().includes(termino) ||
-      m.especie.toLowerCase().includes(termino) ||
-      m.raza.toLowerCase().includes(termino) ||
-      m.clienteNombre.toLowerCase().includes(termino)
-    );
-  }, [busquedaMascota, mascotas]);
+    return mascotas.filter(m => {
+      const cumpleEspecie = filtroEspecie === 'Todos' || m.especie === filtroEspecie;
+      const cumpleBusqueda = !termino || 
+        m.nombre.toLowerCase().includes(termino) ||
+        m.especie.toLowerCase().includes(termino) ||
+        m.raza.toLowerCase().includes(termino) ||
+        m.clienteNombre.toLowerCase().includes(termino);
+      
+      return cumpleEspecie && cumpleBusqueda;
+    });
+  }, [busquedaMascota, mascotas, filtroEspecie]);
 
-  // Hook para estadísticas - Memoizado
+  // Vacunas filtradas
+  const vacunasFiltradas = useMemo(() => {
+    return vacunas.filter(v => {
+      const cumpleTipo = filtroTipoVacuna === 'Todos' || v.tipoVacunaNombre === filtroTipoVacuna;
+      const cumpleBusqueda = !busquedaVacuna || 
+        v.tipoVacunaNombre?.toLowerCase().includes(busquedaVacuna.toLowerCase()) ||
+        v.nombreMascota?.toLowerCase().includes(busquedaVacuna.toLowerCase()) ||
+        v.nombreEmpleado?.toLowerCase().includes(busquedaVacuna.toLowerCase());
+      return cumpleTipo && cumpleBusqueda;
+    });
+  }, [vacunas, filtroTipoVacuna, busquedaVacuna]);
+
+  // Paginación - Mascotas
+  const mascotasPaginadas = useMemo(() => {
+    const inicio = paginaMascotas * ITEMS_PER_PAGE;
+    return mascotasFiltradas.slice(inicio, inicio + ITEMS_PER_PAGE);
+  }, [mascotasFiltradas, paginaMascotas]);
+
+  const totalPaginasMascotas = Math.ceil(mascotasFiltradas.length / ITEMS_PER_PAGE);
+
+  // Paginación - Historial
+  const historialesPaginados = useMemo(() => {
+    const inicio = paginaHistorial * ITEMS_PER_PAGE;
+    return historialesFiltrados.slice(inicio, inicio + ITEMS_PER_PAGE);
+  }, [historialesFiltrados, paginaHistorial]);
+
+  const totalPaginasHistorial = Math.ceil(historialesFiltrados.length / ITEMS_PER_PAGE);
+
+  // Paginación - Vacunas
+  const vacunasPaginadas = useMemo(() => {
+    const inicio = paginaVacunas * ITEMS_PER_PAGE;
+    return vacunasFiltradas.slice(inicio, inicio + ITEMS_PER_PAGE);
+  }, [vacunasFiltradas, paginaVacunas]);
+
+  const totalPaginasVacunas = Math.ceil(vacunasFiltradas.length / ITEMS_PER_PAGE);
+
+  // Hook para estadísticas
   const { distribucionEspecies, consultasPorMes } = useEstadisticasHistorial(historiales);
 
-  // Cargar historiales de la mascota de prueba
+  // Cargar historiales
   const cargarHistoriales = useCallback(async () => {
     try {
       const data = await obtenerTodos();
@@ -102,7 +202,7 @@ const Mascotas = memo(() => {
       const data = await obtenerTodos();
       setHistoriales(data);
       
-      // Actualizar historialSeleccionado si existe, usando el ID actual
+      // Actualizar historialSeleccionado
       setHistorialSeleccionado(prev => {
         if (!prev) return null;
         const historialActualizado = data.find(h => h.id === prev.id);
@@ -166,7 +266,6 @@ const Mascotas = memo(() => {
   }, [historialParaEliminar, eliminar, recargarHistoriales]);
 
 
-
   return (
     <div className="flex-1 overflow-auto relative z-10">
       <Header title="Mascotas" />
@@ -181,7 +280,6 @@ const Mascotas = memo(() => {
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
             {(loadingMascotas || loadingHistorial || loadingVacunas) ? (
-              // Mostrar skeleton mientras cargan los datos
               [1, 2, 3, 4].map((i) => (
                 <div key={i} className="bg-white p-6 rounded-lg shadow-md animate-pulse">
                   <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
@@ -254,7 +352,7 @@ const Mascotas = memo(() => {
             </div>
           </div>
 
-          {/* Sección unificada con Tabs: Mascotas, Historial Clínico y Vacunas */}
+          {/* Tabs: Mascotas, Historial Clínico y Vacunas */}
           <div className="bg-white p-6 rounded-lg shadow-md mt-8">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-xl font-semibold text-[#263238]">
@@ -263,66 +361,106 @@ const Mascotas = memo(() => {
             </div>
 
             {/* Tabs Navigation */}
-            <div className="tabs tabs-boxed bg-gray-100 mb-6">
+            <div className="flex gap-2 mb-6 border-b-2 border-gray-200 pb-2">
               <button
-                className={`tab tab-lg ${tabActiva === 'mascotas' ? 'tab-active' : ''}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${
+                  tabActiva === 'mascotas' 
+                    ? 'bg-[#30618C] text-white border-2 border-[#30618C]' 
+                    : 'bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]'
+                }`}
                 onClick={() => setTabActiva('mascotas')}
               >
-                <PawPrint size={18} className="mr-2" />
-                Mascotas
+                <PawPrint size={18} />
+                <span>Mascotas</span>
               </button>
               <button
-                className={`tab tab-lg ${tabActiva === 'historial' ? 'tab-active' : ''}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${
+                  tabActiva === 'historial' 
+                    ? 'bg-[#30618C] text-white border-2 border-[#30618C]' 
+                    : 'bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]'
+                }`}
                 onClick={() => setTabActiva('historial')}
               >
-                <ClipboardList size={18} className="mr-2" />
-                Historial Clínico
+                <ClipboardList size={18} />
+                <span>Historial Clínico</span>
               </button>
               <button
-                className={`tab tab-lg ${tabActiva === 'vacunas' ? 'tab-active' : ''}`}
+                className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${
+                  tabActiva === 'vacunas' 
+                    ? 'bg-[#30618C] text-white border-2 border-[#30618C]' 
+                    : 'bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]'
+                }`}
                 onClick={() => setTabActiva('vacunas')}
               >
-                <Syringe size={18} className="mr-2" />
-                Vacunas Aplicadas
+                <Syringe size={18} />
+                <span>Vacunas Aplicadas</span>
               </button>
             </div>
 
             {/* Tab Content: Mascotas */}
             {tabActiva === 'mascotas' && (
               <div>
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
-                  <div className="flex-1 flex flex-col sm:flex-row items-start sm:items-center gap-3 w-full">
-                    <div className="relative flex-1 w-full">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                      <input
-                        type="text"
-                        placeholder="Buscar por nombre, especie, raza o dueño..."
-                        className="input input-bordered input-sm w-full pl-10"
-                        value={busquedaMascota}
-                        onChange={(e) => setBusquedaMascota(e.target.value)}
-                      />
-                    </div>
-                    <div className="form-control">
-                      <label className="label cursor-pointer gap-2">
-                        <input
-                          type="checkbox"
-                          className="checkbox checkbox-sm checkbox-primary"
-                          checked={mostrarInactivas}
-                          onChange={(e) => setMostrarInactivas(e.target.checked)}
-                        />
-                        <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
-                      </label>
-                    </div>
+                {/* Buscador, Checkbox y Botón en una línea */}
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por nombre, especie, raza o dueño..."
+                      className="input input-bordered input-sm w-full pl-10"
+                      value={busquedaMascota}
+                      onChange={(e) => setBusquedaMascota(e.target.value)}
+                    />
                   </div>
+                  
+                  <div className="form-control">
+                    <label className="label cursor-pointer gap-2 p-0">
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-sm checkbox-primary"
+                        checked={mostrarInactivas}
+                        onChange={(e) => setMostrarInactivas(e.target.checked)}
+                      />
+                      <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                    </label>
+                  </div>
+                  
                   <BtnAgregar 
                     icon={<CirclePlus />} 
                     title="Mascota" 
                     modalName="modal-registrar-mascota" 
                   />
                 </div>
+                
+                {/* Botones de filtro por especie */}
+                <div className="flex gap-2 flex-wrap mb-4">
+                  <button
+                    onClick={() => setFiltroEspecie('Todos')}
+                    className={`btn btn-xs ${
+                      filtroEspecie === 'Todos' 
+                        ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
+                        : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                    }`}
+                  >
+                    Todos
+                  </button>
+                  {especiesDisponibles.map((especie) => (
+                    <button
+                      key={especie}
+                      onClick={() => setFiltroEspecie(especie)}
+                      className={`btn btn-xs ${
+                        filtroEspecie === especie 
+                          ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
+                          : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                      }`}
+                    >
+                      {especie}
+                    </button>
+                  ))}
+                </div>
 
                 {loadingMascotas ? (
-                  <div className="flex justify-center items-center py-12">
+                  <div className="flex justify-center items-center py-8">
                     <div className="loading loading-spinner loading-lg text-blue-500"></div>
                     <span className="ml-3 text-gray-600">Cargando mascotas...</span>
                   </div>
@@ -340,7 +478,7 @@ const Mascotas = memo(() => {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    {mascotasFiltradas.slice(0, 5).map((m) => {
+                    {mascotasPaginadas.map((m) => {
                       const activa = m.estado === "Activa";
                       const colores: Record<string, string> = {
                         Activa: "badge-success",
@@ -418,69 +556,166 @@ const Mascotas = memo(() => {
                         </div>
                       );
                     })}
-                    
-                    {mascotasFiltradas.length > 5 && (
-                      <div className="text-center pt-2">
-                        <p className="text-xs text-gray-500">
-                          Mostrando 5 de {mascotasFiltradas.length} mascotas
-                          {busquedaMascota && ` para "${busquedaMascota}"`}
-                        </p>
-                      </div>
-                    )}
                   </div>
                 )}
+                
+                {/* Paginación */}
+                <Pagination
+                  currentPage={paginaMascotas}
+                  totalPages={totalPaginasMascotas}
+                  onPageChange={setPaginaMascotas}
+                  canPreviousPage={paginaMascotas > 0}
+                  canNextPage={paginaMascotas < totalPaginasMascotas - 1}
+                />
               </div>
             )}
 
             {/* Tab Content: Historial Clínico */}
             {tabActiva === 'historial' && (
               <div>
-                <div className="flex justify-between items-center mb-4">
-                  <div className="flex gap-2 flex-wrap">
-                    {(['Todos', 'Consulta', 'Tratamiento', 'Vacuna'] as const).map((tipo) => (
-                      <button
-                        key={tipo}
-                        onClick={() => setFiltroTipo(tipo)}
-                        className={`btn btn-xs ${
-                          filtroTipo === tipo ? 'btn-primary' : 'btn-ghost'
-                        }`}
-                      >
-                        {tipo}
-                      </button>
-                    ))}
+                {/* Selección de Cliente y Mascota */}
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <ComboBox
+                      value={clientesActivos.find(c => c.userID === clienteSeleccionado)?.nombreCompleto || ""}
+                      onChange={(nombreCompleto) => {
+                        const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                        setClienteSeleccionado(cliente?.userID || "");
+                      }}
+                      options={clientesActivos.map(c => c.nombreCompleto)}
+                      placeholder="Seleccionar cliente..."
+                      label="Cliente (Dueño)"
+                      allowCustom={false}
+                    />
+                    
+                    <ComboBox
+                      value={mascotasDelCliente.find(m => m.id === mascotaSeleccionada)?.nombre || ""}
+                      onChange={(nombre) => {
+                        const mascota = mascotasDelCliente.find(m => m.nombre === nombre);
+                        setMascotaSeleccionada(mascota?.id || "");
+                      }}
+                      options={mascotasDelCliente.map(m => m.nombre)}
+                      placeholder={clienteSeleccionado ? "Seleccionar mascota..." : "Primero seleccione un cliente"}
+                      label="Mascota"
+                      allowCustom={false}
+                      className={!clienteSeleccionado ? "opacity-50" : ""}
+                    />
                   </div>
-                  <button
-                    onClick={() => {
-                      // En el futuro esto se basará en la mascota seleccionada
-                      setMascotaParaHistorial({ 
-                        id: "6399AD92-356B-48CA-9438-6A4B337A87F2", 
-                        nombre: "Max" 
-                      });
-                      setModalHistorialAbierto(true);
-                    }}
-                    className="btn rounded-2xl cursor-pointer"
-                  >
-                    <CirclePlus /> Historial Clínico
-                  </button>
+                  
+                  {mascotaSeleccionada && (
+                    <div className="flex items-center justify-between bg-white rounded-lg p-3 border border-blue-300">
+                      <div className="flex items-center gap-2">
+                        <PawPrint className="text-blue-600" size={20} />
+                        <span className="text-sm font-medium text-gray-700">
+                          Mostrando historiales de: <span className="text-blue-600 font-semibold">{mascotasDelCliente.find(m => m.id === mascotaSeleccionada)?.nombre}</span>
+                        </span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const mascota = mascotasDelCliente.find(m => m.id === mascotaSeleccionada);
+                          if (mascota) {
+                            setMascotaParaHistorial({ 
+                              id: mascota.id, 
+                              nombre: mascota.nombre 
+                            });
+                            setModalHistorialAbierto(true);
+                          }
+                        }}
+                        className="btn btn-sm bg-[#73B2D9] hover:bg-[#5a94b8] text-white border-none"
+                      >
+                        <CirclePlus size={16} /> Nuevo Historial
+                      </button>
+                    </div>
+                  )}
                 </div>
 
-                {loadingHistorial ? (
+                {/* Buscador y filtros - solo se muestran si hay mascota seleccionada */}
+                {mascotaSeleccionada && (
+                  <>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="relative flex-1">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <input
+                          type="text"
+                          placeholder="Buscar por diagnóstico, veterinario o tipo..."
+                          className="input input-bordered input-sm w-full pl-10"
+                          value={busquedaHistorial}
+                          onChange={(e) => setBusquedaHistorial(e.target.value)}
+                        />
+                      </div>
+                      
+                      <div className="form-control">
+                        <label className="label cursor-pointer gap-2 p-0">
+                          <input
+                            type="checkbox"
+                            className="checkbox checkbox-sm checkbox-primary"
+                            checked={mostrarHistorialInactivo}
+                            onChange={(e) => setMostrarHistorialInactivo(e.target.checked)}
+                          />
+                          <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                        </label>
+                      </div>
+                    </div>
+                
+                    {/* Botones de filtro */}
+                    <div className="flex gap-2 flex-wrap mb-4">
+                      <button
+                        onClick={() => setFiltroTipo('Todos')}
+                        className={`btn btn-xs ${
+                          filtroTipo === 'Todos' 
+                            ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
+                            : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                        }`}
+                      >
+                        Todos
+                      </button>
+                      {tiposHistorialDisponibles.map((tipo) => (
+                        <button
+                          key={tipo}
+                          onClick={() => setFiltroTipo(tipo)}
+                          className={`btn btn-xs ${
+                            filtroTipo === tipo 
+                              ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
+                              : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                          }`}
+                        >
+                          {tipo}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+
+                {!mascotaSeleccionada ? (
+                  <div className="text-center py-12 text-gray-500">
+                    <ClipboardList className="mx-auto mb-4 text-gray-300" size={64} />
+                    <p className="text-lg font-semibold mb-2">Seleccione un Cliente y Mascota</p>
+                    <p className="text-sm">Para ver o gestionar el historial clínico, primero debe seleccionar un cliente y una de sus mascotas</p>
+                  </div>
+                ) : loadingHistorial ? (
                   <div className="flex justify-center items-center py-8">
-                    <span className="loading loading-spinner loading-lg"></span>
+                    <span className="loading loading-spinner loading-lg text-blue-500"></span>
+                    <span className="ml-3 text-gray-600">Cargando historial...</span>
                   </div>
                 ) : historialesFiltrados.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <ClipboardList className="mx-auto mb-3 text-gray-400" size={48} />
-                    <p className="text-lg font-semibold">Historial Clínico vacío</p>
+                    <p className="text-lg font-semibold">
+                      {busquedaHistorial || filtroTipo !== 'Todos' 
+                        ? 'No se encontraron registros' 
+                        : 'Sin historial clínico'}
+                    </p>
                     <p className="text-sm mt-2">
-                      {filtroTipo === 'Todos' 
-                        ? 'No hay registros para mostrar' 
-                        : `No hay registros de tipo "${filtroTipo}"`}
+                      {busquedaHistorial 
+                        ? `No hay resultados para "${busquedaHistorial}"` 
+                        : filtroTipo !== 'Todos' 
+                          ? `No hay registros de tipo "${filtroTipo}"` 
+                          : 'Esta mascota aún no tiene registros en su historial clínico'}
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {historialesFiltrados.slice(0, 5).map((h) => (
+                    {historialesPaginados.map((h) => (
                       <div
                         key={h.id}
                         className="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer rounded-r"
@@ -523,42 +758,106 @@ const Mascotas = memo(() => {
                         </div>
                       </div>
                     ))}
-                    
-                    {historialesFiltrados.length > 5 && (
-                      <div className="text-center pt-2">
-                        <p className="text-xs text-gray-500">
-                          Mostrando 5 de {historialesFiltrados.length} registros
-                        </p>
-                      </div>
-                    )}
                   </div>
                 )}
+                
+                {/* Paginación */}
+                <Pagination
+                  currentPage={paginaHistorial}
+                  totalPages={totalPaginasHistorial}
+                  onPageChange={setPaginaHistorial}
+                  canPreviousPage={paginaHistorial > 0}
+                  canNextPage={paginaHistorial < totalPaginasHistorial - 1}
+                />
               </div>
             )}
 
             {/* Tab Content: Vacunas */}
             {tabActiva === 'vacunas' && (
               <div>
-                <div className="flex justify-end mb-4">
+                {/* Buscador, Checkbox y Botón en una línea */}
+                <div className="flex items-center gap-3 mb-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por tipo de vacuna, mascota o veterinario..."
+                      className="input input-bordered input-sm w-full pl-10"
+                      value={busquedaVacuna}
+                      onChange={(e) => setBusquedaVacuna(e.target.value)}
+                    />
+                  </div>
+                  
+                  <div className="form-control">
+                    <label className="label cursor-pointer gap-2 p-0">
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-sm checkbox-primary"
+                        checked={mostrarVacunasInactivas}
+                        onChange={(e) => setMostrarVacunasInactivas(e.target.checked)}
+                      />
+                      <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                    </label>
+                  </div>
+                  
                   <BtnAgregar 
                     icon={<CirclePlus />} 
                     title="Vacuna" 
                     modalName="modal-vacunas" 
                   />
                 </div>
+                
+                {/* Botones de filtro */}
+                <div className="flex gap-2 flex-wrap mb-4">
+                  <button
+                    onClick={() => setFiltroTipoVacuna('Todos')}
+                    className={`btn btn-xs ${
+                      filtroTipoVacuna === 'Todos' 
+                        ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
+                        : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                    }`}
+                  >
+                    Todos
+                  </button>
+                  {tiposVacunasDisponibles.map((tipo) => (
+                    <button
+                      key={tipo}
+                      onClick={() => setFiltroTipoVacuna(tipo)}
+                      className={`btn btn-xs ${
+                        filtroTipoVacuna === tipo 
+                          ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
+                          : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                      }`}
+                    >
+                      {tipo}
+                    </button>
+                  ))}
+                </div>
 
                 {loadingVacunas ? (
                   <div className="flex justify-center items-center py-8">
-                    <span className="loading loading-spinner loading-lg text-purple-600"></span>
+                    <span className="loading loading-spinner loading-lg text-blue-500"></span>
+                    <span className="ml-3 text-gray-600">Cargando vacunas...</span>
                   </div>
-                ) : vacunas.length === 0 ? (
-                  <div className="flex flex-col justify-center items-center py-8 text-gray-400">
-                    <Syringe size={48} className="mb-2" />
-                    <p>No hay vacunas registradas</p>
+                ) : vacunasFiltradas.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <Syringe className="mx-auto mb-3 text-gray-400" size={48} />
+                    <p className="text-lg font-semibold">
+                      {busquedaVacuna || filtroTipoVacuna !== 'Todos' 
+                        ? 'No se encontraron vacunas' 
+                        : 'No hay vacunas registradas'}
+                    </p>
+                    <p className="text-sm mt-2">
+                      {busquedaVacuna 
+                        ? `No hay resultados para "${busquedaVacuna}"` 
+                        : filtroTipoVacuna !== 'Todos' 
+                          ? `No hay vacunas de tipo "${filtroTipoVacuna}"` 
+                          : 'No hay vacunas para mostrar'}
+                    </p>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {vacunas.slice(0, 5).map((v) => (
+                    {vacunasPaginadas.map((v) => (
                       <div
                         key={v.vacunaMascotaID}
                         className="border-l-4 border-purple-500 pl-4 py-2 hover:bg-gray-50 transition-colors rounded-r"
@@ -566,7 +865,7 @@ const Mascotas = memo(() => {
                         <div className="flex justify-between items-start">
                           <div className="flex-1">
                             <p className="font-semibold text-[#263238]">
-                              {v.tipoVacuna}
+                              {v.tipoVacunaNombre}
                             </p>
                             <p className="text-sm text-gray-600">
                               Mascota: {v.nombreMascota}
@@ -585,10 +884,10 @@ const Mascotas = memo(() => {
                               handleVerVacuna({
                                 id: v.vacunaMascotaID,
                                 mascotaId: v.mascotaID,
-                                tipoVacuna: v.tipoVacuna,
+                                tipoVacuna: v.tipoVacunaNombre || '',
                                 fechaAplicacion: new Date(v.fechaAplicacion).toLocaleDateString('es-CR'),
                                 proximaDosis: new Date(v.proximaAplicacion).toLocaleDateString('es-CR'),
-                                veterinario: v.nombreEmpleado
+                                veterinario: v.nombreEmpleado || ''
                               });
                             }}
                             className="btn btn-xs btn-ghost text-purple-600 hover:text-purple-800"
@@ -600,16 +899,17 @@ const Mascotas = memo(() => {
                         </div>
                       </div>
                     ))}
-                    
-                    {vacunas.length > 5 && (
-                      <div className="text-center pt-2">
-                        <p className="text-xs text-gray-500">
-                          Mostrando 5 de {vacunas.length} registros
-                        </p>
-                      </div>
-                    )}
                   </div>
                 )}
+                
+                {/* Paginación */}
+                <Pagination
+                  currentPage={paginaVacunas}
+                  totalPages={totalPaginasVacunas}
+                  onPageChange={setPaginaVacunas}
+                  canPreviousPage={paginaVacunas > 0}
+                  canNextPage={paginaVacunas < totalPaginasVacunas - 1}
+                />
               </div>
             )}
           </div>

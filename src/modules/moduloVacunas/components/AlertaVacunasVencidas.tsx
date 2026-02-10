@@ -26,8 +26,8 @@ const AlertaVacunasVencidas = memo(({ vacunas, className = '' }: AlertaVacunasVe
               <h3 className="font-bold">Vacunas Vencidas</h3>
               <div className="text-xs">
                 {vacunasVencidas.map((v) => (
-                  <div key={v.vacunaID}>
-                    • {v.tipoVacuna} - Vencida hace {Math.abs(v.diasParaVencer)} días
+                  <div key={v.vacunaMascotaID}>
+                    • {v.tipoVacunaNombre} - Vencida hace {Math.abs(v.diasParaVencer)} días
                   </div>
                 ))}
               </div>
@@ -45,8 +45,8 @@ const AlertaVacunasVencidas = memo(({ vacunas, className = '' }: AlertaVacunasVe
               <h3 className="font-bold">Vacunas Próximas a Vencer</h3>
               <div className="text-xs">
                 {vacunasPorVencer.map((v) => (
-                  <div key={v.vacunaID}>
-                    • {v.tipoVacuna} - Vence en {v.diasParaVencer} días
+                  <div key={v.vacunaMascotaID}>
+                    • {v.tipoVacunaNombre} - Vence en {v.diasParaVencer} días
                   </div>
                 ))}
               </div>

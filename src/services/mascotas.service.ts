@@ -27,4 +27,14 @@ export const mascotasService = {
       throw error;
     }
   },
+
+  obtenerTodasLasMascotas: async (): Promise<Mascota[]> => {
+    try {
+      const response = await axios.get<Mascota[]>(`${API_URL}/Mascotas`);
+      return response.data;
+    } catch (error) {
+      console.error('Error al obtener todas las mascotas:', error);
+      throw error;
+    }
+  },
 };

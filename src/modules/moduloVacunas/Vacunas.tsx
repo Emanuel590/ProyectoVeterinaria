@@ -30,7 +30,7 @@ const Vacunas = memo(() => {
     if (busqueda) {
       const searchLower = busqueda.toLowerCase();
       return (
-        vacuna.tipoVacuna.toLowerCase().includes(searchLower) ||
+        vacuna.tipoVacunaNombre?.toLowerCase().includes(searchLower) ||
         vacuna.nombreMascota?.toLowerCase().includes(searchLower)
       );
     }
@@ -209,7 +209,7 @@ const Vacunas = memo(() => {
       <ModalConfirmarEliminar
         vacunaID={vacunaParaEliminar}
         nombreVacuna={
-          vacunas.find((v) => v.vacunaID === vacunaParaEliminar)?.tipoVacuna
+          vacunas.find((v) => v.vacunaMascotaID === vacunaParaEliminar)?.tipoVacunaNombre
         }
         onConfirm={handleConfirmarEliminar}
         onCancel={handleCancelarEliminar}

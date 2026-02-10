@@ -1,7 +1,34 @@
-import { memo } from "react";
+import { memo, useState, useMemo } from "react";
 import { X } from "lucide-react";
+import { useFetch } from "../../../global/hooks/useFetch";
+import type { ClienteResponse } from "../../moduloClientes/types/clientesinfo";
+import { useMascotas } from "../hooks/useMascotas";
+import ComboBox from "./ComboBox";
 
-const ModalRegistrarMascota = memo(() => (
+const ModalRegistrarMascota = memo(() => {
+  const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
+  const { mascotas } = useMascotas(false);
+  
+  const [especie, setEspecie] = useState("");
+  const [raza, setRaza] = useState("");
+  const [clienteId, setClienteId] = useState("");
+  
+  // Filtrar solo clientes activos
+  const clientesActivos = (clientes ?? []).filter(c => c.estado === "Activo");
+
+  // Obtener especies únicas de mascotas existentes
+  const especiesDisponibles = useMemo(() => {
+    const especies = new Set(mascotas.map(m => m.especie));
+    return Array.from(especies).sort();
+  }, [mascotas]);
+
+  // Obtener razas únicas de mascotas existentes
+  const razasDisponibles = useMemo(() => {
+    const razas = new Set(mascotas.map(m => m.raza));
+    return Array.from(razas).sort();
+  }, [mascotas]);
+
+  return (
   <>
     <input
       type="checkbox"
@@ -30,30 +57,20 @@ const ModalRegistrarMascota = memo(() => (
                 placeholder="Ej: Max"
               />
             </div>
-            <div>
-              <label className="label">
-                <span className="label-text">Especie</span>
-              </label>
-              <select
-                className="select select-bordered w-full"
-                aria-label="Especie"
-              >
-                <option>Perro</option>
-                <option>Gato</option>
-                <option>Ave</option>
-                <option>Otro</option>
-              </select>
-            </div>
-            <div>
-              <label className="label">
-                <span className="label-text">Raza</span>
-              </label>
-              <input
-                type="text"
-                className="input input-bordered w-full"
-                placeholder="Ej: Labrador"
-              />
-            </div>
+            <ComboBox
+              value={especie}
+              onChange={setEspecie}
+              options={especiesDisponibles}
+              placeholder="Seleccionar o escribir especie..."
+              label="Especie"
+            />
+            <ComboBox
+              value={raza}
+              onChange={setRaza}
+              options={razasDisponibles}
+              placeholder="Seleccionar o escribir raza..."
+              label="Raza"
+            />
             <div>
               <label className="label">
                 <span className="label-text">Edad (años)</span>
@@ -65,18 +82,17 @@ const ModalRegistrarMascota = memo(() => (
               />
             </div>
             <div className="col-span-2">
-              <label className="label">
-                <span className="label-text">Cliente (Dueño)</span>
-              </label>
-              <select
-                className="select select-bordered w-full"
-                aria-label="Cliente"
-              >
-                <option>Seleccionar cliente...</option>
-                <option>Juan Pérez</option>
-                <option>María González</option>
-                <option>Carlos Ramírez</option>
-              </select>
+              <ComboBox
+                value={clientesActivos.find(c => c.userID === clienteId)?.nombreCompleto || ""}
+                onChange={(nombreCompleto) => {
+                  const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                  setClienteId(cliente?.userID || "");
+                }}
+                options={clientesActivos.map(c => c.nombreCompleto)}
+                placeholder="Seleccionar o buscar cliente..."
+                label="Cliente (Dueño)"
+                allowCustom={false}
+              />
             </div>
           </div>
           <div className="modal-action">
@@ -91,7 +107,7 @@ const ModalRegistrarMascota = memo(() => (
       </div>
     </div>
   </>
-));
+)});
 
 ModalRegistrarMascota.displayName = "ModalRegistrarMascota";
 

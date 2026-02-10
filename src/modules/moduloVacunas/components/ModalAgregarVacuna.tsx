@@ -2,6 +2,8 @@ import { memo, useState, useEffect } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { vacunasService } from '../services/vacunas.service';
 import { useTiposVacunas } from '../hooks/useVacunas';
+import { clientesService, type ClienteResponse } from '../../../services/clientes.service';
+import { mascotasService, type Mascota } from '../../../services/mascotas.service';
 import type { VacunaRequest } from '../types/vacunas';
 
 interface ModalAgregarVacunaProps {
@@ -12,11 +14,6 @@ interface ModalAgregarVacunaProps {
   modalId?: string; // ID personalizado del modal (default: 'modal-agregar-vacuna')
 }
 
-interface Mascota {
-  mascotaID: string;
-  nombre: string;
-}
-
 const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSuccess, modalId = 'modal-agregar-vacuna' }: ModalAgregarVacunaProps) => {
   // Hook para obtener tipos de vacunas del backend
   const { tiposVacunas, loading: loadingTipos } = useTiposVacunas();
@@ -25,7 +22,7 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
     mascotaID: mascotaID || '',
     tipoVacunaID: 0,
     fechaAplicacion: new Date().toISOString().split('T')[0],
-    empleadoID: empleadoID || '', // TODO: Obtener del contexto de usuario actual
+    empleadoID: empleadoID || '00000000-0000-0000-0000-000000000000', // ID temporal
     observaciones: '',
     estadoID: 1, // 1 = Activo
   });
@@ -33,24 +30,55 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  
+  // Estados para el flujo: Cliente -> Mascota
+  const [clientes, setClientes] = useState<ClienteResponse[]>([]);
+  const [clienteSeleccionado, setClienteSeleccionado] = useState<string>('');
   const [mascotas, setMascotas] = useState<Mascota[]>([]);
+  const [mascotasDelCliente, setMascotasDelCliente] = useState<Mascota[]>([]);
+  const [loadingClientes, setLoadingClientes] = useState(false);
+  const [loadingMascotas, setLoadingMascotas] = useState(false);
 
-  // Cargar mascotas si no se proporciona mascotaID
+  // Cargar clientes al montar el componente (solo si no se proporciona mascotaID)
   useEffect(() => {
-    const cargarMascotas = async () => {
+    const cargarClientes = async () => {
       if (!mascotaID) {
         try {
-          // TODO: Implementar servicio para obtener mascotas
-          // Por ahora, dejamos vacío
-          setMascotas([]);
+          setLoadingClientes(true);
+          const clientesData = await clientesService.obtenerClientes();
+          setClientes(clientesData);
         } catch (err) {
-          console.error('Error al cargar mascotas:', err);
+          console.error('Error al cargar clientes:', err);
+          setError('Error al cargar los clientes');
+        } finally {
+          setLoadingClientes(false);
         }
       }
     };
-    cargarMascotas();
+    cargarClientes();
   }, [mascotaID]);
 
+  // Cargar mascotas cuando se selecciona un cliente
+  useEffect(() => {
+    const cargarMascotasDelCliente = async () => {
+      if (clienteSeleccionado && !mascotaID) {
+        try {
+          setLoadingMascotas(true);
+          const mascotasData = await mascotasService.obtenerMascotasPorUsuario(clienteSeleccionado);
+          setMascotasDelCliente(mascotasData);
+          // Limpiar mascota seleccionada cuando cambia el cliente
+          setFormData(prev => ({ ...prev, mascotaID: '' }));
+        } catch (err) {
+          console.error('Error al cargar mascotas del cliente:', err);
+          setError('Error al cargar las mascotas del cliente');
+          setMascotasDelCliente([]);
+        } finally {
+          setLoadingMascotas(false);
+        }
+      }
+    };
+    cargarMascotasDelCliente();
+  }, [clienteSeleccionado, mascotaID]);
 
   // Actualizar empleadoID si se pasa como prop
   useEffect(() => {
@@ -58,6 +86,7 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
       setFormData(prev => ({ ...prev, empleadoID }));
     }
   }, [empleadoID]);
+
   // Actualizar mascotaID si se pasa como prop
   useEffect(() => {
     if (mascotaID) {
@@ -74,23 +103,29 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
     try {
       await vacunasService.agregar(formData);
       setSuccess(true);
+      
+      // Resetear formulario
       setFormData({
         mascotaID: mascotaID || '',
         tipoVacunaID: 0,
         fechaAplicacion: new Date().toISOString().split('T')[0],
-        empleadoID: empleadoID || '',
+        empleadoID: empleadoID || '00000000-0000-0000-0000-000000000000',
         observaciones: '',
         estadoID: 1,
       });
+      setClienteSeleccionado('');
+      setMascotasDelCliente([]);
       
       // Cerrar modal después de 1.5 segundos
       setTimeout(() => {
         const checkbox = document.getElementById(modalId) as HTMLInputElement;
         if (checkbox) checkbox.checked = false;
         if (onSuccess) onSuccess();
+        setSuccess(false);
       }, 1500);
-    } catch (err) {
-      setError('Error al agregar la vacuna. Por favor, intente nuevamente.');
+    } catch (err: any) {
+      const errorMsg = err?.response?.data?.message || 'Error al agregar la vacuna. Por favor, intente nuevamente.';
+      setError(errorMsg);
       console.error(err);
     } finally {
       setLoading(false);
@@ -126,26 +161,66 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              {/* Selector de mascota (solo si no se pasa mascotaID) */}
+              {/* Flujo: Primero seleccionar Cliente, luego Mascota */}
               {!mascotaID && (
-                <div className="col-span-2">
-                  <label className="label">
-                    <span className="label-text">Mascota *</span>
-                  </label>
-                  <select
-                    className="select select-bordered w-full"
-                    value={formData.mascotaID}
-                    onChange={(e) => setFormData({ ...formData, mascotaID: e.target.value })}
-                    required
-                  >
-                    <option value="">Seleccione una mascota</option>
-                    {mascotas.map((m) => (
-                      <option key={m.mascotaID} value={m.mascotaID}>
-                        {m.nombre}
+                <>
+                  {/* Selector de Cliente */}
+                  <div className="col-span-2">
+                    <label className="label">
+                      <span className="label-text">1. Seleccionar Dueño *</span>
+                    </label>
+                    <select
+                      className="select select-bordered w-full"
+                      value={clienteSeleccionado}
+                      onChange={(e) => setClienteSeleccionado(e.target.value)}
+                      disabled={loadingClientes}
+                      required
+                    >
+                      <option value="">
+                        {loadingClientes ? 'Cargando clientes...' : 'Seleccione un dueño'}
                       </option>
-                    ))}
-                  </select>
-                </div>
+                      {clientes.map((cliente) => (
+                        <option key={cliente.userID} value={cliente.userID}>
+                          {cliente.nombreCompleto || `${cliente.nombre} ${cliente.primerApellido} ${cliente.segundoApellido}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Selector de Mascota (aparece después de seleccionar cliente) */}
+                  <div className="col-span-2">
+                    <label className="label">
+                      <span className="label-text">2. Seleccionar Mascota *</span>
+                    </label>
+                    <select
+                      className="select select-bordered w-full"
+                      value={formData.mascotaID}
+                      onChange={(e) => setFormData({ ...formData, mascotaID: e.target.value })}
+                      disabled={!clienteSeleccionado || loadingMascotas}
+                      required
+                    >
+                      <option value="">
+                        {!clienteSeleccionado 
+                          ? 'Primero seleccione un dueño' 
+                          : loadingMascotas 
+                            ? 'Cargando mascotas...' 
+                            : 'Seleccione una mascota'}
+                      </option>
+                      {mascotasDelCliente.map((m) => (
+                        <option key={m.mascotaID} value={m.mascotaID}>
+                          {m.nombre} - {m.nombreEspecie} ({m.nombreRaza})
+                        </option>
+                      ))}
+                    </select>
+                    {clienteSeleccionado && mascotasDelCliente.length === 0 && !loadingMascotas && (
+                      <label className="label">
+                        <span className="label-text-alt text-warning">
+                          Este cliente no tiene mascotas registradas
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                </>
               )}
 
               {/* Mostrar nombre de mascota si se pasa como prop */}
@@ -201,6 +276,20 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
                 />
               </div>
 
+              {/* Días para próxima dosis */}
+              <div>
+                <label className="label">
+                  <span className="label-text">Días para próxima dosis</span>
+                </label>
+                <input
+                  type="number"
+                  className="input input-bordered w-full"
+                  value={30}
+                  disabled
+                  title="Se calcula automáticamente en 30 días"
+                />
+              </div>
+
               {/* Observaciones */}
               <div className="col-span-2">
                 <label className="label">
@@ -225,7 +314,7 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
               <button
                 type="submit"
                 className={`btn btn-primary ${loading ? 'loading' : ''}`}
-                disabled={loading}
+                disabled={loading || !formData.mascotaID || !formData.tipoVacunaID}
               >
                 {loading ? 'Registrando...' : 'Registrar Vacuna'}
               </button>
