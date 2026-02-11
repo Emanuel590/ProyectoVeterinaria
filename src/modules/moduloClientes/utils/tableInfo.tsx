@@ -59,7 +59,6 @@ export const columnsCliente = (
 
         return (
           <div className="flex items-center gap-3">
-            {/* ✅ Estado */}
             <button
               type="button"
               onClick={() => onEstado(id)}
