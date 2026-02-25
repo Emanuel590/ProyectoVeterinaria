@@ -76,6 +76,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
 
     try {
       await EditarCliente(cliente, form);
+      console.log(form)
 
       toast.success("Usuario editado con éxito");
       onSuccess();
@@ -142,18 +143,6 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
                   value={form.correo}
                   onChange={handleChange}
                   
-                />
-              </fieldset>
-
-              <fieldset className="fieldset">
-                <legend className="fieldset-legend">Fecha</legend>
-                <input
-                  className="input w-full rounded-2xl"
-                  type="datetime-local"
-                  name="fecha"
-                  value={form.fecha}
-                  onChange={handleChange}
-                  required
                 />
               </fieldset>
 

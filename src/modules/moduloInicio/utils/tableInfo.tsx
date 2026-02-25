@@ -1,67 +1,32 @@
 import type { ColumnDef } from "@tanstack/react-table"
 import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/helper"
-import type { CitasDia } from "../types/citasInfoType"
 import { BadgeCheck, NotebookPen } from "lucide-react"
-
-columnHelper<CitasDia>()
-
-export const citasDia: CitasDia[] = [
-    {
-        id: 1,
-        nombre: "Alvaro Villalobos",
-        mascota: "Perro",
-        razon: "Cita con el veterinario",
-        fecha: new Date(2025, 11, 4, 10, 30),
-        hora: '9:00 AM',
-        estado: "Pendiente"
-    },
-    {
-        id: 2,
-        nombre: "Maria Garcia",
-        mascota: "Perro",
-        razon: "Cita con el veterinario",
-        fecha: new Date(2025, 11, 4, 10, 30),
-        hora: '10:30 AM',
-        estado: "Pendiente"
-    },
-    {
-        id: 3,
-        nombre: "Juan Perez",
-        mascota: "Perro",
-        razon: "Cita con el veterinario",
-        fecha: new Date(2025, 11, 4, 10, 30),
-        hora: '8:35 AM',
-        estado: "Pendiente"
-    },
-]
+import type { CitasResponse } from "../../moduloCitas/types/citasInfo"
 
 
-export const columnsCitasDia: ColumnDef<CitasDia, any>[] = [
-    columnHelper<CitasDia>().accessor("id", {
-        header: "ID",
-        cell: (info) => info.getValue(),
-    }),
-    columnHelper<CitasDia>().accessor("nombre", {
+
+
+
+export const columnsCitasDia: ColumnDef<CitasResponse, any>[] = [
+    columnHelper<CitasResponse>().accessor("usuario", {
         header: "Nombre",
         cell: (info) => info.getValue(),
     }),
-    columnHelper<CitasDia>().accessor("mascota", {
+    columnHelper<CitasResponse>().accessor("tipo", {
         header: "Mascota",
         cell: (info) => info.getValue(),
     }),
-    columnHelper<CitasDia>().accessor("razon", {
+    columnHelper<CitasResponse>().accessor("nMascotas", {
+        header: "Cantidad de Mascotas",
+    }),
+    columnHelper<CitasResponse>().accessor("servicio", {
         header: "Razón",
         cell: (info) => info.getValue(),
     }),
-    columnHelper<CitasDia>().accessor("fecha", {
+    columnHelper<CitasResponse>().accessor("fecha", {
         header: "Fecha",
-
     }),
-    columnHelper<CitasDia>().accessor("hora", {
-        header: "Hora",
-        cell: (info) => info.getValue(),
-    }),
-    columnHelper<CitasDia>().accessor("estado", {
+    columnHelper<CitasResponse>().accessor("estado", {
         header: "Estado",
         cell: ({ getValue }) => {
             const value = getValue()
@@ -84,7 +49,7 @@ export const columnsCitasDia: ColumnDef<CitasDia, any>[] = [
         },
 
     }),
-    columnHelper<CitasDia>().display({
+    columnHelper<CitasResponse>().display({
         id: "acciones",
         header: "Acciones",
         cell: () => {
