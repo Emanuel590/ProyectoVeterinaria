@@ -29,6 +29,7 @@ export const useFetch = <T = unknown>(url: string) => {
 
   useEffect(() => {
     refetch();
+    
     return () => controllerRef.current?.abort();
   }, [fullUrl]);
 

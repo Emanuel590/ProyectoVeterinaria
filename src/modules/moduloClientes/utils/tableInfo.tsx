@@ -2,6 +2,11 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/helper";
 import { BadgeCheck, CircleX, Edit } from "lucide-react";
 import type { ClienteResponse } from "../types/clientesinfo";
+import { formatFecha } from "../../../global/utils/formatFecha";
+
+
+
+
 
 export const columnsCliente = (
   onEdit: (id: string) => void,
@@ -27,7 +32,11 @@ export const columnsCliente = (
     }),
 
     columnHelper<ClienteResponse>().accessor("fecha", {
-      header: "Fecha",
+      header: "Fecha de nacimiento",
+      cell: ({ getValue }) => {
+        const value = getValue();
+        return formatFecha(value);
+      },
     }),
 
     columnHelper<ClienteResponse>().accessor("telefono", {
