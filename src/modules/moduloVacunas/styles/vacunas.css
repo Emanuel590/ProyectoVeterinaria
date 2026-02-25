@@ -1,0 +1,89 @@
+/* Estilos específicos para el módulo de Vacunas */
+
+.vacunas-container {
+  min-height: 100vh;
+  background-color: #f9fafb;
+}
+
+.vacuna-badge-vencida {
+  @apply badge badge-error;
+}
+
+.vacuna-badge-vigente {
+  @apply badge badge-success;
+}
+
+.vacuna-badge-por-vencer {
+  @apply badge badge-warning;
+}
+
+.vacuna-alerta-vencida {
+  @apply alert alert-error shadow-lg;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.vacuna-alerta-por-vencer {
+  @apply alert alert-warning shadow-lg;
+}
+
+/* Animación para alertas */
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+/* Animación de entrada para la tabla */
+.tabla-vacunas-row {
+  animation: fadeInUp 0.3s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Filtros */
+.filtro-vacunas {
+  @apply flex gap-2 flex-wrap;
+}
+
+.filtro-btn-active {
+  @apply btn btn-sm btn-primary;
+}
+
+.filtro-btn-inactive {
+  @apply btn btn-sm btn-ghost;
+}
+
+/* Cards de estadísticas */
+.stat-card {
+  @apply bg-white p-6 rounded-lg shadow-md transition-all duration-300;
+}
+
+.stat-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .vacunas-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .filtro-vacunas {
+    flex-direction: column;
+  }
+}

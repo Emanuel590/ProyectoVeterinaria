@@ -15,7 +15,7 @@ const Dashboard = () => {
       <div className="flex h-screen overflow-hidden">
         <Sidebar />
         <Routes>
-          <Route path="/inicio" element={<Inicio />} />
+          <Route path="/" element={<Inicio />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/empleados" element={<Empleados />} />
           <Route path="/mascotas" element={<Mascotas />} />

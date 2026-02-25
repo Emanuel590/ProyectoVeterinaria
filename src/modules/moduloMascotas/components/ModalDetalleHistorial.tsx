@@ -1,246 +1,173 @@
-import { memo, useState, useEffect } from "react";
-import { Edit, Paperclip, Save } from "lucide-react";
+import { memo, useState, useMemo } from "react";
+import { Calendar, FileText, Weight, Thermometer, User, Stethoscope, Edit, Trash2 } from "lucide-react";
 import type { HistorialClinico } from "../types/mascota";
+import { useHistorialClinico } from "../hooks/useHistorialClinico";
 
-const ModalDetalleHistorial = memo(
-  ({ historial }: { historial: HistorialClinico | null }) => {
-    const [editando, setEditando] = useState(false);
-    const [datos, setDatos] = useState<Partial<HistorialClinico>>({});
+interface ModalDetalleHistorialProps {
+  historial: HistorialClinico | null;
+  historialesTodos?: HistorialClinico[];
+  onActualizado?: () => void;
+  onEditar?: (historial: HistorialClinico) => void;
+  onEliminar?: (historial: HistorialClinico) => void;
+  rolUsuario?: "Veterinario" | "Recepcionista"; // Hardcodeado por ahora
+}
 
-    useEffect(() => {
-      if (historial) {
-        setDatos({
-          diagnostico: historial.diagnostico,
-          peso: historial.peso,
-          temperatura: historial.temperatura,
-          observaciones: historial.observaciones,
-          archivos: historial.archivos || [],
-        });
-      }
-      setEditando(false);
-    }, [historial]);
+const ModalDetalleHistorial = memo(({ 
+  historial, 
+  historialesTodos = [],
+  onActualizado,
+  onEditar,
+  onEliminar,
+  rolUsuario = "Veterinario" // Por defecto es Veterinario
+}: ModalDetalleHistorialProps) => {
+  
+  // Buscar el historial actualizado del array en lugar de usar la referencia vieja
+  const historialActualizado = useMemo(() => {
+    if (!historial) return null;
+    if (historialesTodos.length === 0) {
+      return historial;
+    }
+    
+    const encontrado = historialesTodos.find(h => h.id === historial.id);
+    return encontrado || historial;
+  }, [historial, historialesTodos]);
 
-    const handleGuardar = () => {
-      if (!historial) return;
-      alert(
-        `Historial ${historial.id} actualizado:\nPeso: ${
-          datos.peso || "N/A"
-        } kg\nTemp: ${datos.temperatura || "N/A"}°C`
-      );
-      setEditando(false);
-    };
+  if (!historialActualizado) return null;
 
-    return (
-      <div>
-        <input
-          type="checkbox"
-          id="modal-detalle-historial"
-          className="modal-toggle"
-        />
-        <div className="modal modal-bottom sm:modal-middle">
-          <div className="modal-box max-w-2xl">
-            <h3 className="text-lg font-bold text-[#263238] flex items-center gap-2">
-              Detalle de Historial Clínico
-              {!editando && (
-                <button
-                  onClick={() => setEditando(true)}
-                  className="btn btn-xs btn-ghost text-blue-600"
-                  title="Editar historial"
-                >
-                  <Edit size={14} />
-                </button>
-              )}
-            </h3>
-            <label
-              htmlFor="modal-detalle-historial"
-              className="btn btn-sm btn-circle absolute right-2 top-2"
-            >
-              ✕
-            </label>
-            {historial && (
-              <div className="py-4 space-y-3">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500">Tipo</p>
-                    <p className="text-base text-[#263238]">{historial.tipo}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500">Fecha</p>
-                    <p className="text-base text-[#263238]">
-                      {historial.fecha}
-                    </p>
-                  </div>
-                </div>
+  // Permisos según rol
+  const puedeEditar = rolUsuario === "Veterinario";
+  const puedeEliminar = rolUsuario === "Veterinario";
 
+  const handleEditar = () => {
+    const checkbox = document.getElementById("modal-detalle-historial") as HTMLInputElement;
+    if (checkbox) checkbox.checked = false;
+    onEditar?.(historialActualizado);
+  };
+
+  const handleEliminar = () => {
+    const checkbox = document.getElementById("modal-detalle-historial") as HTMLInputElement;
+    if (checkbox) checkbox.checked = false;
+    onEliminar?.(historialActualizado);
+  };
+
+  return (
+    <>
+      <input type="checkbox" id="modal-detalle-historial" className="modal-toggle" />
+      <div className="modal modal-bottom sm:modal-middle">
+        <div className="modal-box max-w-3xl">
+          <h3 className="text-2xl font-bold text-[#263238] mb-4">
+            Detalle del Historial Clínico
+          </h3>
+          <label
+            htmlFor="modal-detalle-historial"
+            className="btn btn-sm btn-circle absolute right-2 top-2"
+          >
+            ✕
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+            {/* Información General */}
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <Calendar className="text-blue-600 mt-1" size={20} />
                 <div>
-                  <p className="text-sm font-semibold text-gray-500">
-                    Diagnóstico
-                  </p>
-                  {editando ? (
-                    <input
-                      type="text"
-                      className="input input-bordered input-sm w-full mt-1"
-                      value={datos.diagnostico || ""}
-                      onChange={(e) =>
-                        setDatos((prev) => ({
-                          ...prev,
-                          diagnostico: e.target.value,
-                        }))
-                      }
-                    />
-                  ) : (
-                    <p className="text-base text-[#263238]">
-                      {historial.diagnostico}
-                    </p>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500">
-                      Peso (kg)
-                    </p>
-                    {editando ? (
-                      <input
-                        type="number"
-                        step="0.1"
-                        className="input input-bordered input-sm w-full mt-1"
-                        value={datos.peso || ""}
-                        onChange={(e) =>
-                          setDatos((prev) => ({
-                            ...prev,
-                            peso: parseFloat(e.target.value),
-                          }))
-                        }
-                        placeholder="Ej: 5.5"
-                      />
-                    ) : (
-                      <p className="text-base text-[#263238]">
-                        {historial.peso ? `${historial.peso} kg` : "N/A"}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-gray-500">
-                      Temperatura (°C)
-                    </p>
-                    {editando ? (
-                      <input
-                        type="number"
-                        step="0.1"
-                        className="input input-bordered input-sm w-full mt-1"
-                        value={datos.temperatura || ""}
-                        onChange={(e) =>
-                          setDatos((prev) => ({
-                            ...prev,
-                            temperatura: parseFloat(e.target.value),
-                          }))
-                        }
-                        placeholder="Ej: 38.5"
-                      />
-                    ) : (
-                      <p className="text-base text-[#263238]">
-                        {historial.temperatura
-                          ? `${historial.temperatura}°C`
-                          : "N/A"}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-gray-500">
-                    Observaciones
-                  </p>
-                  {editando ? (
-                    <textarea
-                      className="textarea textarea-bordered w-full mt-1"
-                      rows={3}
-                      value={datos.observaciones || ""}
-                      onChange={(e) =>
-                        setDatos((prev) => ({
-                          ...prev,
-                          observaciones: e.target.value,
-                        }))
-                      }
-                      placeholder="Observaciones adicionales..."
-                    />
-                  ) : (
-                    <p className="text-base text-[#263238]">
-                      {historial.observaciones || "Sin observaciones"}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <p className="text-sm font-semibold text-gray-500">
-                      Archivos Adjuntos
-                    </p>
-                    <button
-                      disabled
-                      className="btn btn-xs btn-disabled gap-1"
-                      title="Función disponible en versión completa"
-                    >
-                      <Paperclip size={14} /> Adjuntar
-                    </button>
-                  </div>
-                  {datos.archivos && datos.archivos.length > 0 ? (
-                    <ul className="list-disc list-inside space-y-1">
-                      {datos.archivos.map((archivo, idx) => (
-                        <li
-                          key={idx}
-                          className="text-sm text-blue-600 hover:underline cursor-pointer"
-                        >
-                          {archivo}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-gray-400 italic">
-                      Sin archivos adjuntos
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <p className="text-sm font-semibold text-gray-500">
-                    Veterinario
-                  </p>
-                  <p className="text-base text-[#263238]">
-                    {historial.veterinario}
-                  </p>
+                  <p className="text-sm text-gray-500">Fecha de Consulta</p>
+                  <p className="font-semibold">{historialActualizado.fecha}</p>
                 </div>
               </div>
-            )}
-            <div className="modal-action">
-              {editando ? (
-                <>
-                  <button
-                    onClick={() => setEditando(false)}
-                    className="btn btn-ghost"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    onClick={handleGuardar}
-                    className="btn btn-primary gap-2"
-                  >
-                    <Save size={16} /> Guardar Cambios
-                  </button>
-                </>
-              ) : (
-                <label htmlFor="modal-detalle-historial" className="btn">
-                  Cerrar
-                </label>
-              )}
+
+              <div className="flex items-start gap-3">
+                <FileText className="text-purple-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Tipo de Consulta</p>
+                  <p className="font-semibold">{historialActualizado.tipo}</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <User className="text-green-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Veterinario</p>
+                  <p className="font-semibold">{historialActualizado.veterinario}</p>
+                </div>
+              </div>
             </div>
+
+            {/* Signos Vitales */}
+            <div className="space-y-4">
+              <div className="flex items-start gap-3">
+                <Weight className="text-blue-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Peso</p>
+                  <p className="font-semibold">{historialActualizado.peso} kg</p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Thermometer className="text-red-600 mt-1" size={20} />
+                <div>
+                  <p className="text-sm text-gray-500">Temperatura</p>
+                  <p className="font-semibold">{historialActualizado.temperatura}°C</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Diagnóstico */}
+          <div className="mt-6">
+            <div className="flex items-start gap-3">
+              <Stethoscope className="text-indigo-600 mt-1" size={20} />
+              <div className="flex-1">
+                <p className="text-sm text-gray-500 mb-2">Diagnóstico</p>
+                <div className="bg-gray-50 p-4 rounded-lg">
+                  <p className="text-gray-800">{historialActualizado.diagnostico}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Acciones */}
+          <div className="modal-action">
+            <label htmlFor="modal-detalle-historial" className="btn btn-ghost">
+              Cerrar
+            </label>
+            
+            {puedeEditar && (
+              <button
+                onClick={handleEditar}
+                className="btn btn-primary"
+                title="Editar historial"
+              >
+                <Edit size={16} />
+                Editar
+              </button>
+            )}
+
+            {puedeEliminar ? (
+              <button
+                onClick={handleEliminar}
+                className="btn btn-error"
+                title="Eliminar historial"
+              >
+                <Trash2 size={16} />
+                Eliminar
+              </button>
+            ) : (
+              <button
+                className="btn btn-error btn-disabled"
+                title="No tiene permisos para eliminar"
+                disabled
+              >
+                <Trash2 size={16} />
+                Eliminar
+              </button>
+            )}
           </div>
         </div>
       </div>
-    );
-  }
-);
+    </>
+  );
+});
 
 ModalDetalleHistorial.displayName = "ModalDetalleHistorial";
 
