@@ -23,7 +23,6 @@ const Clientes = () => {
     const [clienteEditar, setClienteEditar] = useState<string>("");
     const [clienteDetalle, setClienteDetalle] = useState<string>("");
 
-
     const onEdit = (id: string) => {
         setClienteEditar(id);
         setTimeout(() => {
@@ -94,7 +93,7 @@ const Clientes = () => {
                     <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                         <div className='flex justify-between items-center'>
                             <h1 className='text-2xl font-bold py-4'>Usuarios</h1>
-                            <BtnAgregar title='Agregar Usuario' icon={<CirclePlus />} color='#73B2D9' modalName='AgregarUsuario' />
+                            <BtnAgregar title='Nuevo Usuario' icon={<CirclePlus />} color='#73B2D9' modalName='AgregarUsuario' />
                         </div>
                         <TableLayout<ClienteResponse> data={data ?? []} columns={columnsCliente(onEdit, onDetalle, onEstado)} pageSizeInicial={10} />
                     </div>

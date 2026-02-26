@@ -16,7 +16,7 @@ import { useFetch } from '../../global/hooks/useFetch'
 
 const Citas = () => {
 
-    const { data } = useFetch<CitasResponse[]>('Citas')
+    const { data, refetch } = useFetch<CitasResponse[]>('Citas')
     
 
 
@@ -76,7 +76,7 @@ const Citas = () => {
 
                 </motion.div>
 
-                <ModalCita idModal='AgregarCitas' />
+                <ModalCita idModal='AgregarCitas' onSuccess={refetch} />
                 <ModalCitaEditar idModal='EditarCitas' />
 
 
