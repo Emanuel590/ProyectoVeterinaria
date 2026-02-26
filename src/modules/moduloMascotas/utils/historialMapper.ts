@@ -23,15 +23,18 @@ export const historialMapper = {
     const pesoNumerico = typeof historial.peso === 'number' && !isNaN(historial.peso) ? historial.peso : 0;
     const temperaturaNumerico = typeof historial.temperatura === 'number' && !isNaN(historial.temperatura) ? historial.temperatura : 0;
     
+    // Para registros nuevos generar un UUID (el SP requiere @HistorialID no nulo)
+    const historialID = historial.id || crypto.randomUUID();
+
     return {
-      historialID: historial.id,
+      historialID,
       mascotasID: historial.mascotaId!,
       fechaConsulta: historial.fecha ? new Date(historial.fecha).toISOString() : new Date().toISOString(),
       empleadoID: empleadoID,
       peso: pesoNumerico,
       temperatura: temperaturaNumerico,
       servicioID: servicioID,
-      archivos: historial.archivos?.[0] || null,
+      archivos: historial.archivos?.[0] || undefined,
       observaciones: historial.observaciones || historial.diagnostico || '',
       estadoID: 1, // 1 = Activo
     };

@@ -17,7 +17,6 @@ export const useMascotas = (incluirInactivas: boolean = false) => {
       const data = await mascotasService.obtenerTodas(incluirInactivas);
       setMascotas(data);
     } catch (err) {
-      console.error('Error al cargar mascotas:', err);
       setError('Error al cargar las mascotas');
       setMascotas([]);
     } finally {
@@ -60,7 +59,6 @@ export const useMascota = (mascotaID: string | null) => {
         const data = await mascotasService.obtenerPorID(mascotaID);
         setMascota(data);
       } catch (err) {
-        console.error('Error al cargar mascota:', err);
         setError('Error al cargar la mascota');
         setMascota(null);
       } finally {
@@ -95,7 +93,6 @@ export const useMascotasPorUsuario = (userID: string | null) => {
       const data = await mascotasService.obtenerPorUsuario(userID);
       setMascotas(data);
     } catch (err) {
-      console.error('Error al cargar mascotas del usuario:', err);
       setError('Error al cargar las mascotas del usuario');
       setMascotas([]);
     } finally {

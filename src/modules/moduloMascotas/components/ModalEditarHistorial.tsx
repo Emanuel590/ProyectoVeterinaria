@@ -3,7 +3,6 @@ import { X, FileText, Weight, Thermometer } from "lucide-react";
 import { toast } from "react-toastify";
 import type { HistorialClinico } from "../types/mascota";
 import { useHistorialClinico } from "../hooks/useHistorialClinico";
-import { getTipoConfig } from "../utils/historialTipoHelper";
 
 interface Props {
   historial: HistorialClinico | null;
@@ -11,7 +10,7 @@ interface Props {
 }
 
 const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
-  const { editar } = useHistorialClinico();
+  const { actualizar } = useHistorialClinico();
   
   const [formData, setFormData] = useState({
     tipo: "",
@@ -27,8 +26,8 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
         tipo: historial.tipo || "",
         fecha: historial.fecha || "",
         diagnostico: historial.diagnostico || "",
-        peso: historial.peso || "",
-        temperatura: historial.temperatura || "",
+        peso: historial.peso?.toString() || "",
+        temperatura: historial.temperatura?.toString() || "",
       });
     }
   }, [historial]);
@@ -61,17 +60,16 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
       temperatura: temperaturaNumerico,
     };
     
-    const empleadoID = "BC7EAB42-8CAF-41FB-8046-6D9882230FEC";
+    const empleadoID = "89F54DD8-86EF-4064-873A-0D14564D83FD"; // Admin Sistema
     const servicioID = formData.tipo === "Vacuna" ? 2 : formData.tipo === "Tratamiento" ? 3 : 1;
 
-    const exito = await editar(historial.id, historialActualizado, empleadoID, servicioID);
+    const exito = await actualizar(historial.id, historialActualizado, empleadoID, servicioID);
 
     if (exito) {
-      // Esperar a que se recarguen los datos
-      await onActualizado();
-      // Solo cerrar el modal de edición, dejar el detail modal abierto para ver cambios
       const checkboxEditar = document.getElementById("modal-editar-historial") as HTMLInputElement;
       if (checkboxEditar) checkboxEditar.checked = false;
+      onActualizado();
+      setTimeout(() => toast.success('Historial actualizado exitosamente'), 200);
     }
   };
 

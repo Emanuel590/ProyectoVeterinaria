@@ -71,7 +71,7 @@ export const ordenarPorFecha = (vacunas: VacunaResponse[]): VacunaResponse[] => 
  * Filtra vacunas por tipo
  */
 export const filtrarPorTipo = (vacunas: VacunaResponse[], tipo: string): VacunaResponse[] => {
-  return vacunas.filter((v) => v.tipoVacuna.toLowerCase().includes(tipo.toLowerCase()));
+  return vacunas.filter((v) => v.tipoVacunaNombre.toLowerCase().includes(tipo.toLowerCase()));
 };
 
 /**
