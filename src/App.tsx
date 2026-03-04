@@ -5,6 +5,8 @@ import { Route, Routes } from "react-router-dom";
 import Login from "./modules/moduloLogin/Login";
 import ClienteWeb from "./layouts/clienteLayout/ClienteWeb";
 import Registro from "./modules/moduloRegistro/Registro";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function App() {
 
@@ -15,6 +17,18 @@ function App() {
   return (
     <div className="">
       <Chatbot />
+      <ToastContainer
+        position="top-right"
+        autoClose={3500}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnFocusLoss={false}
+        draggable
+        pauseOnHover
+        theme="colored"
+        style={{ zIndex: 99999 }}
+      />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />

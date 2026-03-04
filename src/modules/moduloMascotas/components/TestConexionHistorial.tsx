@@ -3,7 +3,7 @@ import { useHistorialClinico } from '../hooks/useHistorialClinico';
 import type { HistorialClinico } from '../types/mascota';
 
 const TestConexionHistorial = () => {
-  const { obtenerPorMascota, crear, actualizar, eliminar, loading, error } = useHistorialClinico();
+  const { obtenerPorMascota, crear, eliminar, loading, error } = useHistorialClinico();
   const [resultado, setResultado] = useState<string>('');
   const [historiales, setHistoriales] = useState<HistorialClinico[]>([]);
 

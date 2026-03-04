@@ -1,13 +1,15 @@
 import { motion } from "framer-motion";
 import { memo, useMemo, useState, useEffect, useCallback } from "react";
-import type { Mascota, HistorialClinico, Vacuna } from "./types/mascota";
+import type { Mascota, HistorialClinico } from "./types/mascota";
+import type { VacunaResponse } from "../moduloVacunas/types/vacunas";
 import type { ClienteResponse } from "../moduloClientes/types/clientesinfo";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
 import PieChartBoard from "../../layouts/dashBoardLayout/charts/PieChartBoard";
 import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout";
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
-import { CirclePlus, Eye, ClipboardList, Syringe, PawPrint, Search, Edit, Power, PowerOff } from "lucide-react";
+import { CirclePlus, Eye, ClipboardList, Syringe, PawPrint, Search, Edit, Power, PowerOff, Bell, AlertTriangle } from "lucide-react";
+import { toast } from "react-toastify";
 import { useFetch } from "../../global/hooks/useFetch";
 import ComboBox from "./components/ComboBox";
 import ModalRegistrarMascota from "./components/ModalRegistrarMascota";
@@ -17,6 +19,7 @@ import ModalEditarMascota from "./components/ModalEditarMascota";
 import ModalConfirmarEstado from "./components/ModalConfirmarEstado";
 import ModalDetalleHistorial from "./components/ModalDetalleHistorial";
 import ModalDetalleVacuna from "./components/ModalDetalleVacuna";
+import ModalEditarVacuna from "../moduloVacunas/components/ModalEditarVacuna";
 import { useHistorialClinico } from "./hooks/useHistorialClinico";
 import { useEstadisticasHistorial } from "./hooks/useEstadisticasHistorial";
 import { useMetricasMascotas } from "./hooks/useMetricasMascotas";
@@ -35,11 +38,12 @@ const Mascotas = memo(() => {
   const [seleccionada, setSeleccionada] = useState<Mascota | null>(null);
   const [accionEstado, setAccionEstado] = useState<"Activar" | "Inactivar" | null>(null);
   const [historialSeleccionado, setHistorialSeleccionado] = useState<HistorialClinico | null>(null);
-  const [vacunaSeleccionada, setVacunaSeleccionada] = useState<Vacuna | null>(null);
+  const [vacunaSeleccionada, setVacunaSeleccionada] = useState<VacunaResponse | null>(null);
+  const [vacunaParaEditar, setVacunaParaEditar] = useState<VacunaResponse | null>(null);
   const [historialParaEditar, setHistorialParaEditar] = useState<HistorialClinico | null>(null);
   const [historialParaEliminar, setHistorialParaEliminar] = useState<HistorialClinico | null>(null);
   const [filtroTipo, setFiltroTipo] = useState<string>('Todos');
-  const [tabActiva, setTabActiva] = useState<'mascotas' | 'historial' | 'vacunas'>('mascotas');
+  const [tabActiva, setTabActiva] = useState<'mascotas' | 'historial' | 'vacunas' | 'alertas'>('mascotas');
   const [busquedaMascota, setBusquedaMascota] = useState("");
   const [busquedaHistorial, setBusquedaHistorial] = useState("");
   const [busquedaVacuna, setBusquedaVacuna] = useState("");
@@ -51,10 +55,17 @@ const Mascotas = memo(() => {
   const [paginaMascotas, setPaginaMascotas] = useState(0);
   const [paginaHistorial, setPaginaHistorial] = useState(0);
   const [paginaVacunas, setPaginaVacunas] = useState(0);
+  const [paginaAlertas, setPaginaAlertas] = useState(0);
+  const [clienteAlertaSeleccionado, setClienteAlertaSeleccionado] = useState<string>("");
+  const [mascotaAlertaSeleccionada, setMascotaAlertaSeleccionada] = useState<string>("");
+  const [mostrarAlertasVencidas, setMostrarAlertasVencidas] = useState(false);
+  const [busquedaAlerta, setBusquedaAlerta] = useState("");
   const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
   const [mascotaParaHistorial, setMascotaParaHistorial] = useState<{ id: string; nombre: string } | null>(null);
   const [clienteSeleccionado, setClienteSeleccionado] = useState<string>("");
   const [mascotaSeleccionada, setMascotaSeleccionada] = useState<string>("");
+  const [clienteVacunaSeleccionado, setClienteVacunaSeleccionado] = useState<string>("");
+  const [mascotaVacunaSeleccionada, setMascotaVacunaSeleccionada] = useState<string>("");
 
   // Hook para obtener clientes
   const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
@@ -76,7 +87,7 @@ const Mascotas = memo(() => {
 
   useEffect(() => {
     setPaginaVacunas(0);
-  }, [busquedaVacuna, filtroTipoVacuna, mostrarVacunasInactivas]);
+  }, [busquedaVacuna, filtroTipoVacuna, mostrarVacunasInactivas, mascotaVacunaSeleccionada]);
 
   // Hook para obtener mascotas
   const { mascotas, loading: loadingMascotas, recargar: recargarMascotas } = useMascotas(mostrarInactivas);
@@ -103,16 +114,38 @@ const Mascotas = memo(() => {
   const tiposHistorialDisponibles = useFiltrosTiposHistorial(historiales);
   const tiposVacunasDisponibles = useFiltrosTiposVacunas(vacunas);
 
-  // Mascotas del cliente seleccionado
+  // Mascotas del cliente seleccionado (para tab Historial)
   const mascotasDelCliente = useMemo(() => {
     if (!clienteSeleccionado) return [];
     return mascotas.filter(m => m.clienteId === clienteSeleccionado && m.estado === "Activa");
   }, [mascotas, clienteSeleccionado]);
 
-  // Resetear mascota seleccionada cuando cambia el cliente
+  // Mascotas del cliente seleccionado (para tab Vacunas)
+  const mascotasDelClienteVacuna = useMemo(() => {
+    if (!clienteVacunaSeleccionado) return [];
+    return mascotas.filter(m => m.clienteId === clienteVacunaSeleccionado && m.estado === "Activa");
+  }, [mascotas, clienteVacunaSeleccionado]);
+
+  // Mascotas del cliente seleccionado (para tab Alertas)
+  const mascotasDelClienteAlerta = useMemo(() => {
+    if (!clienteAlertaSeleccionado) return [];
+    return mascotas.filter(m => m.clienteId === clienteAlertaSeleccionado);
+  }, [mascotas, clienteAlertaSeleccionado]);
+
+  // Resetear mascota seleccionada cuando cambia el cliente (historial)
   useEffect(() => {
     setMascotaSeleccionada("");
   }, [clienteSeleccionado]);
+
+  // Resetear mascota alerta cuando cambia el cliente alerta
+  useEffect(() => {
+    setMascotaAlertaSeleccionada("");
+  }, [clienteAlertaSeleccionado]);
+
+  // Resetear mascota vacuna cuando cambia el cliente vacuna
+  useEffect(() => {
+    setMascotaVacunaSeleccionada("");
+  }, [clienteVacunaSeleccionado]);
 
   // Historiales filtrados
   const historialesFiltrados = useMemo(() => {
@@ -146,14 +179,60 @@ const Mascotas = memo(() => {
   // Vacunas filtradas
   const vacunasFiltradas = useMemo(() => {
     return vacunas.filter(v => {
+      const cumpleMascota = !mascotaVacunaSeleccionada || v.mascotaID === mascotaVacunaSeleccionada;
       const cumpleTipo = filtroTipoVacuna === 'Todos' || v.tipoVacunaNombre === filtroTipoVacuna;
       const cumpleBusqueda = !busquedaVacuna || 
         v.tipoVacunaNombre?.toLowerCase().includes(busquedaVacuna.toLowerCase()) ||
         v.nombreMascota?.toLowerCase().includes(busquedaVacuna.toLowerCase()) ||
         v.nombreEmpleado?.toLowerCase().includes(busquedaVacuna.toLowerCase());
-      return cumpleTipo && cumpleBusqueda;
+      return cumpleMascota && cumpleTipo && cumpleBusqueda;
     });
-  }, [vacunas, filtroTipoVacuna, busquedaVacuna]);
+  }, [vacunas, filtroTipoVacuna, busquedaVacuna, mascotaVacunaSeleccionada]);
+
+  // Total de alertas activas (badge en el tab)
+  const totalAlertasActivas = useMemo(() => {
+    return vacunas.filter(v => v.estaVencida || (!v.estaVencida && v.diasParaVencer <= 60)).length;
+  }, [vacunas]);
+
+  // Alertas filtradas
+  const alertasFiltradas = useMemo(() => {
+    const resultado = vacunas.filter(v => {
+      const esVigente = !v.estaVencida && v.diasParaVencer <= 60;
+      const esVencida = v.estaVencida;
+
+      // Filtrar según checkbox
+      if (!mostrarAlertasVencidas && !esVigente) return false;
+      if (!esVigente && !esVencida) return false;
+
+      // Filtro por mascota seleccionada para alertas
+      if (mascotaAlertaSeleccionada && v.mascotaID !== mascotaAlertaSeleccionada) return false;
+
+      // Filtro por cliente (vía mascota)
+      if (clienteAlertaSeleccionado) {
+        const mascota = mascotas.find(m => m.id === v.mascotaID);
+        if (!mascota || mascota.clienteId !== clienteAlertaSeleccionado) return false;
+      }
+
+      // Búsqueda de texto
+      if (busquedaAlerta) {
+        const termino = busquedaAlerta.toLowerCase();
+        const coincide =
+          v.tipoVacunaNombre?.toLowerCase().includes(termino) ||
+          v.nombreMascota?.toLowerCase().includes(termino) ||
+          v.nombreEmpleado?.toLowerCase().includes(termino);
+        if (!coincide) return false;
+      }
+
+      return true;
+    });
+
+    // Vigentes primero (menos días = más urgente), luego vencidas
+    return resultado.sort((a, b) => {
+      if (!a.estaVencida && b.estaVencida) return -1;
+      if (a.estaVencida && !b.estaVencida) return 1;
+      return a.diasParaVencer - b.diasParaVencer;
+    });
+  }, [vacunas, mostrarAlertasVencidas, mascotaAlertaSeleccionada, clienteAlertaSeleccionado, busquedaAlerta, mascotas]);
 
   // Paginación - Mascotas
   const mascotasPaginadas = useMemo(() => {
@@ -179,6 +258,19 @@ const Mascotas = memo(() => {
 
   const totalPaginasVacunas = Math.ceil(vacunasFiltradas.length / ITEMS_PER_PAGE);
 
+  // Paginación - Alertas
+  const alertasPaginadas = useMemo(() => {
+    const inicio = paginaAlertas * ITEMS_PER_PAGE;
+    return alertasFiltradas.slice(inicio, inicio + ITEMS_PER_PAGE);
+  }, [alertasFiltradas, paginaAlertas]);
+
+  const totalPaginasAlertas = Math.ceil(alertasFiltradas.length / ITEMS_PER_PAGE);
+
+  // Resetear página de alertas cuando cambian filtros
+  useEffect(() => {
+    setPaginaAlertas(0);
+  }, [busquedaAlerta, mostrarAlertasVencidas, clienteAlertaSeleccionado, mascotaAlertaSeleccionada]);
+
   // Hook para estadísticas
   const { distribucionEspecies, consultasPorMes } = useEstadisticasHistorial(historiales);
 
@@ -188,7 +280,6 @@ const Mascotas = memo(() => {
       const data = await obtenerTodos();
       setHistoriales(data);
     } catch (error) {
-      console.error('Error al cargar historiales:', error);
       setHistoriales([]);
     }
   }, [obtenerTodos]);
@@ -209,9 +300,13 @@ const Mascotas = memo(() => {
         return historialActualizado || prev;
       });
     } catch (error) {
-      console.error('Error al recargar historiales:', error);
+      // silencioso
     }
   }, [obtenerTodos]);
+
+  const handleHistorialActualizado = useCallback(() => {
+    recargarHistoriales();
+  }, [recargarHistoriales]);
 
   const abrirModal = useCallback((id: string) => {
     const el = document.getElementById(id) as HTMLInputElement | null;
@@ -234,9 +329,14 @@ const Mascotas = memo(() => {
     abrirModal("modal-detalle-historial");
   }, [abrirModal]);
 
-  const handleVerVacuna = useCallback((v: Vacuna) => {
+  const handleVerVacuna = useCallback((v: VacunaResponse) => {
     setVacunaSeleccionada(v);
     abrirModal("modal-detalle-vacuna");
+  }, [abrirModal]);
+
+  const handleEditarVacuna = useCallback((v: VacunaResponse) => {
+    setVacunaParaEditar(v);
+    abrirModal("modal-editar-vacuna");
   }, [abrirModal]);
 
   const handleEditarHistorial = useCallback((h: HistorialClinico) => {
@@ -255,15 +355,24 @@ const Mascotas = memo(() => {
     const exito = await eliminar(historialParaEliminar.id);
     
     if (exito) {
-      alert('Historial eliminado exitosamente');
+      toast.success('Historial eliminado exitosamente');
       const checkbox = document.getElementById("modal-confirmar-eliminar-historial") as HTMLInputElement;
       if (checkbox) checkbox.checked = false;
       setHistorialParaEliminar(null);
       await recargarHistoriales();
     } else {
-      alert('Error al eliminar el historial');
+      toast.error('Error al eliminar el historial');
     }
   }, [historialParaEliminar, eliminar, recargarHistoriales]);
+
+  // Al confirmar cambio de estado: si se inactivó, activar mostrarInactivas para ver el badge de cambio
+  const handleConfirmarEstado = useCallback(() => {
+    if (accionEstado === "Inactivar") {
+      setMostrarInactivas(true);  // esto recarga las mascotas incluyendo la recién inactivada
+    } else {
+      recargarMascotas();
+    }
+  }, [accionEstado, recargarMascotas]);
 
 
   return (
@@ -394,6 +503,22 @@ const Mascotas = memo(() => {
               >
                 <Syringe size={18} />
                 <span>Vacunas Aplicadas</span>
+              </button>
+              <button
+                className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors relative ${
+                  tabActiva === 'alertas'
+                    ? 'bg-[#C0392B] text-white border-2 border-[#C0392B]'
+                    : 'bg-white text-[#C0392B] border-2 border-gray-300 hover:border-[#C0392B] hover:bg-red-50'
+                }`}
+                onClick={() => setTabActiva('alertas')}
+              >
+                <Bell size={18} />
+                <span>Alertas</span>
+                {totalAlertasActivas > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                    {totalAlertasActivas > 9 ? '9+' : totalAlertasActivas}
+                  </span>
+                )}
               </button>
             </div>
 
@@ -775,6 +900,55 @@ const Mascotas = memo(() => {
             {/* Tab Content: Vacunas */}
             {tabActiva === 'vacunas' && (
               <div>
+                {/* Selección de Cliente y Mascota */}
+                <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <ComboBox
+                      value={clientesActivos.find(c => c.userID === clienteVacunaSeleccionado)?.nombreCompleto || ""}
+                      onChange={(nombreCompleto) => {
+                        const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                        setClienteVacunaSeleccionado(cliente?.userID || "");
+                      }}
+                      options={clientesActivos.map(c => c.nombreCompleto)}
+                      placeholder="Seleccionar cliente..."
+                      label="Cliente (Dueño)"
+                      allowCustom={false}
+                    />
+                    <ComboBox
+                      value={mascotasDelClienteVacuna.find(m => m.id === mascotaVacunaSeleccionada)?.nombre || ""}
+                      onChange={(nombre) => {
+                        const mascota = mascotasDelClienteVacuna.find(m => m.nombre === nombre);
+                        setMascotaVacunaSeleccionada(mascota?.id || "");
+                      }}
+                      options={mascotasDelClienteVacuna.map(m => m.nombre)}
+                      placeholder={clienteVacunaSeleccionado ? "Seleccionar mascota..." : "Primero seleccione un cliente"}
+                      label="Mascota"
+                      allowCustom={false}
+                      className={!clienteVacunaSeleccionado ? "opacity-50" : ""}
+                    />
+                  </div>
+
+                  {mascotaVacunaSeleccionada && (
+                    <div className="flex items-center justify-between bg-white rounded-lg p-3 border border-purple-300">
+                      <div className="flex items-center gap-2">
+                        <Syringe className="text-purple-600" size={20} />
+                        <span className="text-sm font-medium text-gray-700">
+                          Mostrando vacunas de:{" "}
+                          <span className="text-purple-600 font-semibold">
+                            {mascotasDelClienteVacuna.find(m => m.id === mascotaVacunaSeleccionada)?.nombre}
+                          </span>
+                        </span>
+                      </div>
+                      <label
+                        htmlFor="modal-vacunas"
+                        className="btn btn-sm bg-[#73B2D9] hover:bg-[#5a94b8] text-white border-none cursor-pointer"
+                      >
+                        <CirclePlus size={16} /> Agregar Vacuna
+                      </label>
+                    </div>
+                  )}
+                </div>
+
                 {/* Buscador, Checkbox y Botón en una línea */}
                 <div className="flex items-center gap-3 mb-3">
                   <div className="relative flex-1">
@@ -800,11 +974,13 @@ const Mascotas = memo(() => {
                     </label>
                   </div>
                   
-                  <BtnAgregar 
-                    icon={<CirclePlus />} 
-                    title="Vacuna" 
-                    modalName="modal-vacunas" 
-                  />
+                  {!mascotaVacunaSeleccionada && (
+                    <BtnAgregar 
+                      icon={<CirclePlus />} 
+                      title="Vacuna" 
+                      modalName="modal-vacunas" 
+                    />
+                  )}
                 </div>
                 
                 {/* Botones de filtro */}
@@ -878,24 +1054,30 @@ const Mascotas = memo(() => {
                             </p>
                             <p className="text-xs text-gray-500">{v.nombreEmpleado}</p>
                           </div>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleVerVacuna({
-                                id: v.vacunaMascotaID,
-                                mascotaId: v.mascotaID,
-                                tipoVacuna: v.tipoVacunaNombre || '',
-                                fechaAplicacion: new Date(v.fechaAplicacion).toLocaleDateString('es-CR'),
-                                proximaDosis: new Date(v.proximaAplicacion).toLocaleDateString('es-CR'),
-                                veterinario: v.nombreEmpleado || ''
-                              });
-                            }}
-                            className="btn btn-xs btn-ghost text-purple-600 hover:text-purple-800"
-                            title="Ver detalle"
-                            type="button"
-                          >
-                            <Eye size={16} />
-                          </button>
+                          <div className="flex gap-1 flex-shrink-0">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleVerVacuna(v);
+                              }}
+                              className="btn btn-xs btn-ghost text-purple-600 hover:text-purple-800"
+                              title="Ver detalle"
+                              type="button"
+                            >
+                              <Eye size={16} />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleEditarVacuna(v);
+                              }}
+                              className="btn btn-xs btn-ghost text-blue-600 hover:text-blue-800"
+                              title="Editar vacuna"
+                              type="button"
+                            >
+                              <Edit size={16} />
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -912,17 +1094,203 @@ const Mascotas = memo(() => {
                 />
               </div>
             )}
+
+            {/* Tab Content: Alertas Generales */}
+            {tabActiva === 'alertas' && (
+              <div>
+                {/* Filtros de cliente y mascota */}
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                  <div className="flex items-center gap-2 mb-3">
+                    <AlertTriangle size={18} className="text-red-600" />
+                    <span className="text-sm font-semibold text-red-700">
+                      Alertas de vacunas próximas a vencer o ya vencidas
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <ComboBox
+                      value={clientesActivos.find(c => c.userID === clienteAlertaSeleccionado)?.nombreCompleto || ""}
+                      onChange={(nombreCompleto) => {
+                        const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                        setClienteAlertaSeleccionado(cliente?.userID || "");
+                      }}
+                      options={clientesActivos.map(c => c.nombreCompleto)}
+                      placeholder="Filtrar por cliente..."
+                      label="Cliente (Dueño)"
+                      allowCustom={false}
+                    />
+                    <ComboBox
+                      value={mascotasDelClienteAlerta.find(m => m.id === mascotaAlertaSeleccionada)?.nombre || ""}
+                      onChange={(nombre) => {
+                        const mascota = mascotasDelClienteAlerta.find(m => m.nombre === nombre);
+                        setMascotaAlertaSeleccionada(mascota?.id || "");
+                      }}
+                      options={mascotasDelClienteAlerta.map(m => m.nombre)}
+                      placeholder={clienteAlertaSeleccionado ? "Filtrar por mascota..." : "Primero seleccione un cliente"}
+                      label="Mascota"
+                      allowCustom={false}
+                      className={!clienteAlertaSeleccionado ? "opacity-50" : ""}
+                    />
+                  </div>
+                </div>
+
+                {/* Buscador y checkbox */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por vacuna, mascota o veterinario..."
+                      className="input input-bordered input-sm w-full pl-10"
+                      value={busquedaAlerta}
+                      onChange={(e) => setBusquedaAlerta(e.target.value)}
+                    />
+                  </div>
+                  <div className="form-control">
+                    <label className="label cursor-pointer gap-2 p-0">
+                      <input
+                        type="checkbox"
+                        className="checkbox checkbox-sm checkbox-error"
+                        checked={mostrarAlertasVencidas}
+                        onChange={(e) => setMostrarAlertasVencidas(e.target.checked)}
+                      />
+                      <span className="label-text whitespace-nowrap text-red-700 font-medium">Mostrar Vencidas</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Lista de alertas */}
+                {loadingVacunas ? (
+                  <div className="flex justify-center items-center py-8">
+                    <span className="loading loading-spinner loading-lg text-red-500"></span>
+                    <span className="ml-3 text-gray-600">Cargando alertas...</span>
+                  </div>
+                ) : alertasFiltradas.length === 0 ? (
+                  <div className="text-center py-12 text-gray-500">
+                    <Bell className="mx-auto mb-4 text-gray-300" size={64} />
+                    <p className="text-lg font-semibold mb-2">
+                      {!mostrarAlertasVencidas
+                        ? "No hay alertas vigentes"
+                        : "No se encontraron alertas"}
+                    </p>
+                    <p className="text-sm">
+                      {!mostrarAlertasVencidas
+                        ? 'Todas las vacunas están al día. Active "Mostrar Vencidas" para ver el historial.'
+                        : busquedaAlerta
+                          ? `No hay resultados para "${busquedaAlerta}"`
+                          : "No hay alertas que coincidan con los filtros seleccionados"}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {alertasPaginadas.map((v) => {
+                      const mascota = mascotas.find(m => m.id === v.mascotaID);
+                      const diasAbs = Math.abs(v.diasParaVencer);
+                      const esUrgente = !v.estaVencida && v.diasParaVencer <= 7;
+                      const esModerada = !v.estaVencida && v.diasParaVencer > 7 && v.diasParaVencer <= 30;
+
+                      const borderColor = v.estaVencida
+                        ? 'border-red-600'
+                        : esUrgente
+                          ? 'border-orange-500'
+                          : esModerada
+                            ? 'border-yellow-500'
+                            : 'border-blue-400';
+
+                      const badgeClass = v.estaVencida
+                        ? 'badge-error'
+                        : esUrgente
+                          ? 'bg-orange-500 text-white border-orange-500'
+                          : esModerada
+                            ? 'badge-warning'
+                            : 'badge-info';
+
+                      const badgeText = v.estaVencida
+                        ? `Vencida hace ${diasAbs} día${diasAbs !== 1 ? 's' : ''}`
+                        : esUrgente
+                          ? `Vence en ${v.diasParaVencer} día${v.diasParaVencer !== 1 ? 's' : ''}`
+                          : esModerada
+                            ? `Vence en ${v.diasParaVencer} días`
+                            : `Próxima: ${v.diasParaVencer} días`;
+
+                      return (
+                        <div
+                          key={v.vacunaMascotaID}
+                          className={`border-l-4 ${borderColor} pl-4 py-3 hover:bg-gray-50 transition-colors rounded-r shadow-sm`}
+                        >
+                          <div className="flex justify-between items-start gap-4">
+                            <div className="flex-1">
+                              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                <span className="font-bold text-[#263238]">{v.nombreMascota}</span>
+                                {mascota && (
+                                  <span className="text-xs text-gray-500">({mascota.clienteNombre})</span>
+                                )}
+                                <span className={`badge badge-sm ${badgeClass} font-semibold`}>
+                                  {badgeText}
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-700">
+                                <span className="font-semibold">Vacuna:</span> {v.tipoVacunaNombre}
+                              </p>
+                              <p className="text-sm text-gray-600">
+                                <span className="font-semibold">Próxima aplicación:</span>{" "}
+                                {new Date(v.proximaAplicacion).toLocaleDateString('es-CR')}
+                              </p>
+                              <p className="text-xs text-gray-500 mt-1">
+                                Aplicada: {new Date(v.fechaAplicacion).toLocaleDateString('es-CR')} — Dr. {v.nombreEmpleado}
+                              </p>
+                            </div>
+                            <div className="flex gap-1 flex-shrink-0">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleVerVacuna(v);
+                                }}
+                                className="btn btn-xs btn-ghost text-purple-600 hover:text-purple-800"
+                                title="Ver detalle"
+                                type="button"
+                              >
+                                <Eye size={16} />
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditarVacuna(v);
+                                }}
+                                className="btn btn-xs btn-ghost text-blue-600 hover:text-blue-800"
+                                title="Editar vacuna"
+                                type="button"
+                              >
+                                <Edit size={16} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Paginación */}
+                <Pagination
+                  currentPage={paginaAlertas}
+                  totalPages={totalPaginasAlertas}
+                  onPageChange={setPaginaAlertas}
+                  canPreviousPage={paginaAlertas > 0}
+                  canNextPage={paginaAlertas < totalPaginasAlertas - 1}
+                />
+              </div>
+            )}
           </div>
         </motion.div>
       </main>
 
       {/* Modales */}
-      <ModalRegistrarMascota />
-      <ModalEditarMascota mascota={seleccionada} />
+      <ModalRegistrarMascota onGuardado={recargarMascotas} />
+      <ModalEditarMascota mascota={seleccionada} onGuardado={recargarMascotas} />
       <ModalConfirmarEstado 
         mascota={seleccionada} 
         accion={accionEstado} 
-        onConfirmar={recargarMascotas}
+        onConfirmar={handleConfirmarEstado}
       />
       <ModalHistorialClinico 
         mascotaId={mascotaParaHistorial?.id || ""} 
@@ -934,10 +1302,14 @@ const Mascotas = memo(() => {
           setMascotaParaHistorial(null);
         }}
       />
-      <ModalVacunas onSuccess={recargarVacunas} />
+      <ModalVacunas 
+        onSuccess={recargarVacunas} 
+        mascotaID={mascotaVacunaSeleccionada || undefined}
+        nombreMascota={mascotasDelClienteVacuna.find(m => m.id === mascotaVacunaSeleccionada)?.nombre}
+      />
       <ModalEditarHistorial 
         historial={historialParaEditar} 
-        onActualizado={recargarHistoriales}
+        onActualizado={handleHistorialActualizado}
       />
       <ModalConfirmarEliminarHistorial
         historial={historialParaEliminar}
@@ -952,6 +1324,7 @@ const Mascotas = memo(() => {
         rolUsuario={rolUsuario}
       />
       <ModalDetalleVacuna vacuna={vacunaSeleccionada} />
+      <ModalEditarVacuna vacuna={vacunaParaEditar} onGuardado={recargarVacunas} />
     </div>
   );
 });

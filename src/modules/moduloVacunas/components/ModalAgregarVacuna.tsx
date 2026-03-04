@@ -2,8 +2,10 @@ import { memo, useState, useEffect } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { vacunasService } from '../services/vacunas.service';
 import { useTiposVacunas } from '../hooks/useVacunas';
-import { clientesService, type ClienteResponse } from '../../../services/clientes.service';
-import { mascotasService, type Mascota } from '../../../services/mascotas.service';
+import { useFetch } from '../../../global/hooks/useFetch';
+import { mascotasService } from '../../moduloMascotas/services/mascotas.service';
+import type { Mascota } from '../../moduloMascotas/types/mascota';
+import type { ClienteResponse } from '../../moduloClientes/types/clientesinfo';
 import type { VacunaRequest } from '../types/vacunas';
 
 interface ModalAgregarVacunaProps {
@@ -18,11 +20,15 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
   // Hook para obtener tipos de vacunas del backend
   const { tiposVacunas, loading: loadingTipos } = useTiposVacunas();
 
+  // Clientes desde la API
+  const { data: clientesData, loading: loadingClientes } = useFetch<ClienteResponse[]>('Clientes');
+  const clientes = clientesData ?? [];
+
   const [formData, setFormData] = useState<VacunaRequest>({
     mascotaID: mascotaID || '',
     tipoVacunaID: 0,
     fechaAplicacion: new Date().toISOString().split('T')[0],
-    empleadoID: empleadoID || '00000000-0000-0000-0000-000000000000', // ID temporal
+    empleadoID: empleadoID || '89F54DD8-86EF-4064-873A-0D14564D83FD', // Admin Sistema (temporal hasta tener auth)
     observaciones: '',
     estadoID: 1, // 1 = Activo
   });
@@ -32,31 +38,9 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
   const [success, setSuccess] = useState(false);
   
   // Estados para el flujo: Cliente -> Mascota
-  const [clientes, setClientes] = useState<ClienteResponse[]>([]);
   const [clienteSeleccionado, setClienteSeleccionado] = useState<string>('');
-  const [mascotas, setMascotas] = useState<Mascota[]>([]);
   const [mascotasDelCliente, setMascotasDelCliente] = useState<Mascota[]>([]);
-  const [loadingClientes, setLoadingClientes] = useState(false);
   const [loadingMascotas, setLoadingMascotas] = useState(false);
-
-  // Cargar clientes al montar el componente (solo si no se proporciona mascotaID)
-  useEffect(() => {
-    const cargarClientes = async () => {
-      if (!mascotaID) {
-        try {
-          setLoadingClientes(true);
-          const clientesData = await clientesService.obtenerClientes();
-          setClientes(clientesData);
-        } catch (err) {
-          console.error('Error al cargar clientes:', err);
-          setError('Error al cargar los clientes');
-        } finally {
-          setLoadingClientes(false);
-        }
-      }
-    };
-    cargarClientes();
-  }, [mascotaID]);
 
   // Cargar mascotas cuando se selecciona un cliente
   useEffect(() => {
@@ -64,12 +48,11 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
       if (clienteSeleccionado && !mascotaID) {
         try {
           setLoadingMascotas(true);
-          const mascotasData = await mascotasService.obtenerMascotasPorUsuario(clienteSeleccionado);
+          const mascotasData = await mascotasService.obtenerPorUsuario(clienteSeleccionado);
           setMascotasDelCliente(mascotasData);
           // Limpiar mascota seleccionada cuando cambia el cliente
           setFormData(prev => ({ ...prev, mascotaID: '' }));
         } catch (err) {
-          console.error('Error al cargar mascotas del cliente:', err);
           setError('Error al cargar las mascotas del cliente');
           setMascotasDelCliente([]);
         } finally {
@@ -79,6 +62,13 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
     };
     cargarMascotasDelCliente();
   }, [clienteSeleccionado, mascotaID]);
+
+  // Actualizar mascotaID en el form cuando cambia el prop (pre-selección desde el tab)
+  useEffect(() => {
+    if (mascotaID) {
+      setFormData(prev => ({ ...prev, mascotaID }));
+    }
+  }, [mascotaID]);
 
   // Actualizar empleadoID si se pasa como prop
   useEffect(() => {
@@ -109,7 +99,7 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
         mascotaID: mascotaID || '',
         tipoVacunaID: 0,
         fechaAplicacion: new Date().toISOString().split('T')[0],
-        empleadoID: empleadoID || '00000000-0000-0000-0000-000000000000',
+        empleadoID: empleadoID || '89F54DD8-86EF-4064-873A-0D14564D83FD',
         observaciones: '',
         estadoID: 1,
       });
@@ -126,7 +116,6 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
     } catch (err: any) {
       const errorMsg = err?.response?.data?.message || 'Error al agregar la vacuna. Por favor, intente nuevamente.';
       setError(errorMsg);
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -207,8 +196,8 @@ const ModalAgregarVacuna = memo(({ mascotaID, nombreMascota, empleadoID, onSucce
                             : 'Seleccione una mascota'}
                       </option>
                       {mascotasDelCliente.map((m) => (
-                        <option key={m.mascotaID} value={m.mascotaID}>
-                          {m.nombre} - {m.nombreEspecie} ({m.nombreRaza})
+                        <option key={m.id} value={m.id}>
+                          {m.nombre} - {m.especie} ({m.raza})
                         </option>
                       ))}
                     </select>

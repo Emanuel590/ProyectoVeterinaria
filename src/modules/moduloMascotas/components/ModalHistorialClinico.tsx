@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { FileText, Calendar, Activity, Thermometer, Weight, Stethoscope, Syringe } from "lucide-react";
+import { FileText, Activity, Thermometer, Weight, Stethoscope, Syringe } from "lucide-react";
 import { toast } from "react-toastify";
 import { useHistorialClinico } from "../hooks/useHistorialClinico";
 import { serviciosService, type Servicio } from "../services/servicios.service";
@@ -38,8 +38,9 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   
-  // Detectar si el servicio seleccionado es Vacunación
-  const esServicioVacunacion = formData.servicioID === "9";
+  // Detectar si el servicio seleccionado es Vacunación (por nombre, no por ID hardcodeado)
+  const servicioSeleccionado = servicios.find(s => s.servicioID === parseInt(formData.servicioID));
+  const esServicioVacunacion = servicioSeleccionado?.nombre?.toLowerCase().includes('vacun') ?? false;
 
   // Cargar servicios al montar el componente
   useEffect(() => {
@@ -49,7 +50,6 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
         const data = await serviciosService.obtenerActivos();
         setServicios(data);
       } catch (error) {
-        console.error('Error al cargar servicios:', error);
         toast.error('Error al cargar los servicios');
       } finally {
         setLoadingServicios(false);
@@ -68,7 +68,6 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
           const data = await vacunasService.obtenerTiposVacunas();
           setTiposVacunas(data);
         } catch (error) {
-          console.error('Error al cargar tipos de vacunas:', error);
           toast.error('Error al cargar los tipos de vacunas');
         } finally {
           setLoadingTiposVacunas(false);
@@ -128,7 +127,7 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
     }
 
     // ID del empleado (en el futuro vendrá del contexto de autenticación)
-    const empleadoID = "550E8400-E29B-41D4-A716-446655440000";
+    const empleadoID = "89F54DD8-86EF-4064-873A-0D14564D83FD"; // Admin Sistema
 
     // Preparar datos para el hook (usa el formato esperado por historialMapper)
     const historialData = {
@@ -138,8 +137,6 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
       temperatura: formData.temperatura ? parseFloat(formData.temperatura) : undefined,
       observaciones: formData.diagnostico, // Mapeamos diagnóstico a observaciones
     };
-
-    console.log('Enviando historial:', historialData);
 
     const exito = await crear(historialData, empleadoID, parseInt(formData.servicioID));
 
@@ -157,11 +154,9 @@ const ModalHistorialClinico = ({ mascotaId, mascotaNombre, onGuardado, isOpen, o
             estadoID: 1, // Activo
           };
           
-          console.log('Registrando vacuna:', vacunaData);
           await vacunasService.agregar(vacunaData);
           toast.success('Historial clínico y vacuna registrados exitosamente');
         } catch (error) {
-          console.error('Error al registrar vacuna:', error);
           toast.warning('Historial registrado pero hubo un error al registrar la vacuna');
         }
       }

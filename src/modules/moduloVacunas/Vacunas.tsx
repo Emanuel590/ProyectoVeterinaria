@@ -74,7 +74,7 @@ const Vacunas = memo(() => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Header />
+      <Header title="Vacunas" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}
