@@ -1,7 +1,7 @@
 type Servicio =
 {
     nombre : string 
-
+    precio : number
     
 }
 
@@ -14,6 +14,6 @@ interface ServicioResponse extends Servicio
 
 interface ServicioRequest extends Servicio
 {
-    EstadoID : number
+    estadoID : number
 
 }

@@ -14,9 +14,11 @@ import type { CitasResponse } from '../moduloCitas/types/citasInfo'
 import { useFetch } from '../../global/hooks/useFetch'
 import { useEffect, useState } from 'react'
 import { CalendarOff } from 'lucide-react'
+import { EditarCitaEstado } from '../moduloCitas/services/citas.service'
+import { toast } from 'react-toastify'
 
 const Inicio = () => {
-    const { data } = useFetch<CitasResponse[]>('Citas/citasDiarias')
+    const { data, refetch } = useFetch<CitasResponse[]>('Citas/citasDiarias')
     const [dataDiaria, setDataDiaria] = useState<CitasResponse[]>([])
 
     const info = (data: CitasResponse[]) => {
@@ -28,6 +30,30 @@ const Inicio = () => {
             info(data)
         }
     }, [data])
+
+    const onEstado = async (id: string) => {
+        const cita = (dataDiaria ?? []).find(x => x.citaID === id);
+        if (!cita) return toast.error("No se encontró la cita");
+
+
+        let nuevoEstadoID = 4;
+
+        if (cita.estado === "Pendiente") nuevoEstadoID = 5;
+        else if (cita.estado === "Completada") nuevoEstadoID = 6;
+        else if (cita.estado === "Cancelada") nuevoEstadoID = 4;
+
+        try {
+            await EditarCitaEstado(id, { estadoID: nuevoEstadoID });
+            toast.success("Estado actualizado");
+            refetch();
+        } catch (e: any) {
+            toast.error(e?.message ?? "No se pudo actualizar el estado");
+        }
+    };
+
+    const onEdit = (id: string) => {
+        console.log("Editar cita:", id);
+    };
 
 
 
@@ -67,7 +93,7 @@ const Inicio = () => {
                                     (
                                         <TableLayout<CitasResponse>
                                             data={dataDiaria}
-                                            columns={columnsCitasDia}
+                                            columns={columnsCitasDia(onEstado, onEdit)}
                                             pageSizeInicial={5} />
                                     )
                                     : (

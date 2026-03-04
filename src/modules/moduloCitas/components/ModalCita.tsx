@@ -62,7 +62,7 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
             fecha: '',
             userID: '',
             servicioID: 0,
-            estadoID: 2,
+            estadoID: 4,
         })
     }
 
@@ -93,7 +93,6 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                     <form onSubmit={handleSubmit}>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
-                            {/* CLIENTE */}
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Cliente</legend>
 
@@ -117,7 +116,6 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                                 <span className="label">Requerido</span>
                             </fieldset>
 
-                            {/* TIPO MASCOTA */}
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Tipo de mascota</legend>
 
@@ -135,7 +133,6 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                                 <span className="label">Requerido</span>
                             </fieldset>
 
-                            {/* CANTIDAD */}
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Cantidad de Mascotas</legend>
 
@@ -152,7 +149,6 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                                 <span className="label">Requerido</span>
                             </fieldset>
 
-                            {/* SERVICIO */}
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Servicio</legend>
 
@@ -176,7 +172,6 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                                 <span className="label">Requerido</span>
                             </fieldset>
 
-                            {/* FECHA */}
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Fecha de la cita</legend>
 
