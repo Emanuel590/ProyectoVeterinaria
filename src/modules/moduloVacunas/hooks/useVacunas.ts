@@ -18,7 +18,6 @@ export const useVacunas = () => {
       setVacunas(data);
     } catch (err) {
       setError('Error al cargar las vacunas');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -52,7 +51,6 @@ export const useVacunasPorMascota = (mascotaID: string | null) => {
       setVacunas(data);
     } catch (err) {
       setError('Error al cargar las vacunas de la mascota');
-      console.error(err);
       setVacunas([]);
     } finally {
       setLoading(false);
@@ -82,7 +80,6 @@ export const useVacunasVencidas = () => {
       setVacunas(data);
     } catch (err) {
       setError('Error al cargar las vacunas vencidas');
-      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -116,7 +113,6 @@ export const useVacunasPorCliente = (clienteID: string | null) => {
       setVacunas(data);
     } catch (err) {
       setError('Error al cargar las vacunas del cliente');
-      console.error(err);
       setVacunas([]);
     } finally {
       setLoading(false);
@@ -146,7 +142,6 @@ export const useTiposVacunas = () => {
       setTiposVacunas(data);
     } catch (err) {
       setError('Error al cargar los tipos de vacunas');
-      console.error(err);
     } finally {
       setLoading(false);
     }

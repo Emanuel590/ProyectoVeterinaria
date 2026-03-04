@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { VacunaRequest, VacunaResponse, TipoVacunaResponse } from '../types/vacunas';
+import type { VacunaRequest, VacunaResponse, TipoVacunaResponse, VacunaUpdateRequest } from '../types/vacunas';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -9,12 +9,9 @@ export const vacunasService = {
    */
   obtenerTiposVacunas: async (): Promise<TipoVacunaResponse[]> => {
     try {
-      console.log('Obteniendo tipos de vacunas');
       const response = await axios.get<TipoVacunaResponse[]>(`${API_URL}/Vacunas/tipos`);
-      console.log('Tipos de vacunas:', response.data);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Error en vacunasService.obtenerTiposVacunas:', error);
       throw error;
     }
   },
@@ -24,12 +21,9 @@ export const vacunasService = {
    */
   agregar: async (request: VacunaRequest): Promise<{ vacunaMascotaID: string }> => {
     try {
-      console.log('Agregando vacuna:', request);
       const response = await axios.post<{ vacunaMascotaID: string }>(`${API_URL}/Vacunas`, request);
-      console.log('Vacuna agregada:', response.data);
       return response.data;
     } catch (error) {
-      console.error('Error en vacunasService.agregar:', error);
       throw error;
     }
   },
@@ -39,12 +33,9 @@ export const vacunasService = {
    */
   obtenerTodas: async (): Promise<VacunaResponse[]> => {
     try {
-      console.log('Obteniendo todas las vacunas');
       const response = await axios.get<VacunaResponse[]>(`${API_URL}/Vacunas`);
-      console.log('Respuesta del servidor:', response.data);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Error en vacunasService.obtenerTodas:', error);
       throw error;
     }
   },
@@ -54,12 +45,9 @@ export const vacunasService = {
    */
   obtenerPorMascota: async (mascotaID: string): Promise<VacunaResponse[]> => {
     try {
-      const url = `${API_URL}/Vacunas/mascota/${mascotaID}`;
-      console.log('Obteniendo vacunas por mascota:', url);
-      const response = await axios.get<VacunaResponse[]>(url);
+      const response = await axios.get<VacunaResponse[]>(`${API_URL}/Vacunas/mascota/${mascotaID}`);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Error en vacunasService.obtenerPorMascota:', error);
       throw error;
     }
   },
@@ -69,12 +57,9 @@ export const vacunasService = {
    */
   obtenerPorID: async (vacunaMascotaID: string): Promise<VacunaResponse> => {
     try {
-      const url = `${API_URL}/Vacunas/${vacunaMascotaID}`;
-      console.log('Obteniendo vacuna por ID:', url);
-      const response = await axios.get<VacunaResponse>(url);
+      const response = await axios.get<VacunaResponse>(`${API_URL}/Vacunas/${vacunaMascotaID}`);
       return response.data;
     } catch (error) {
-      console.error('Error en vacunasService.obtenerPorID:', error);
       throw error;
     }
   },
@@ -84,11 +69,9 @@ export const vacunasService = {
    */
   obtenerVencidas: async (): Promise<VacunaResponse[]> => {
     try {
-      console.log('Obteniendo vacunas vencidas');
       const response = await axios.get<VacunaResponse[]>(`${API_URL}/Vacunas/vencidas`);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Error en vacunasService.obtenerVencidas:', error);
       throw error;
     }
   },
@@ -98,12 +81,20 @@ export const vacunasService = {
    */
   obtenerPorCliente: async (clienteID: string): Promise<VacunaResponse[]> => {
     try {
-      const url = `${API_URL}/Vacunas/cliente/${clienteID}`;
-      console.log('Obteniendo vacunas por cliente:', url);
-      const response = await axios.get<VacunaResponse[]>(url);
+      const response = await axios.get<VacunaResponse[]>(`${API_URL}/Vacunas/cliente/${clienteID}`);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Error en vacunasService.obtenerPorCliente:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * Actualizar datos de una vacuna
+   */
+  actualizar: async (vacunaMascotaID: string, request: VacunaUpdateRequest): Promise<void> => {
+    try {
+      await axios.put(`${API_URL}/Vacunas/${vacunaMascotaID}`, request);
+    } catch (error) {
       throw error;
     }
   },
@@ -113,12 +104,9 @@ export const vacunasService = {
    */
   eliminar: async (vacunaMascotaID: string): Promise<boolean> => {
     try {
-      console.log('Eliminando vacuna:', vacunaMascotaID);
-      const response = await axios.delete(`${API_URL}/Vacunas/${vacunaMascotaID}`);
-      console.log('Vacuna eliminada:', response.data);
+      await axios.delete(`${API_URL}/Vacunas/${vacunaMascotaID}`);
       return true;
     } catch (error) {
-      console.error('Error en vacunasService.eliminar:', error);
       return false;
     }
   },

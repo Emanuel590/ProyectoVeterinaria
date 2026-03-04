@@ -11,21 +11,22 @@ export interface Servicio {
 export const serviciosService = {
   obtenerActivos: async (): Promise<Servicio[]> => {
     try {
-      // Por ahora usamos servicios hardcodeados hasta crear el endpoint en el backend
-      // En el futuro esto se obtendrá de: axios.get(`${API_URL}/Servicios`)
-      return [
-        { servicioID: 4, nombre: 'Consulta General', estadoID: 1 },
-        { servicioID: 5, nombre: 'Control Rutinario', estadoID: 1 },
-        { servicioID: 6, nombre: 'Emergencia', estadoID: 1 },
-        { servicioID: 7, nombre: 'Seguimiento', estadoID: 1 },
-        { servicioID: 8, nombre: 'Cirugía', estadoID: 1 },
-        { servicioID: 9, nombre: 'Vacunación', estadoID: 1 },
-        { servicioID: 10, nombre: 'Desparasitación', estadoID: 1 },
-        { servicioID: 11, nombre: 'Tratamiento', estadoID: 1 },
-      ];
+      const response = await axios.get<Servicio[]>(`${API_URL}/Servicios/activos`);
+      return response.data;
     } catch (error) {
-      console.error('Error al obtener servicios:', error);
-      throw error;
+      // Fallback con IDs reales de la BD en caso de error de conexión
+      return [
+        { servicioID: 1, nombre: 'Consulta General', estadoID: 1 },
+        { servicioID: 2, nombre: 'Vacunación', estadoID: 1 },
+        { servicioID: 3, nombre: 'Castración / Esterilización', estadoID: 1 },
+        { servicioID: 4, nombre: 'Baño y Peluquería', estadoID: 1 },
+        { servicioID: 5, nombre: 'Desparasitación', estadoID: 1 },
+        { servicioID: 6, nombre: 'Cirugía', estadoID: 1 },
+        { servicioID: 7, nombre: 'Odontología', estadoID: 1 },
+        { servicioID: 8, nombre: 'Hospitalización', estadoID: 1 },
+        { servicioID: 9, nombre: 'Emergencias', estadoID: 1 },
+        { servicioID: 10, nombre: 'Control de Peso', estadoID: 1 },
+      ];
     }
   },
 };

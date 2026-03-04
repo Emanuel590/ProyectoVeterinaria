@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useHistorialClinico } from './useHistorialClinico';
-import type { HistorialClinico } from '../types/mascota';
+import { useHistorialClinico } from '../../modules/moduloMascotas/hooks/useHistorialClinico';
+import type { HistorialClinico } from '../../modules/moduloMascotas/types/mascota';
 
 export const useHistorialPorMascota = (mascotaId: string | null) => {
   const { obtenerPorMascota, loading, error } = useHistorialClinico();

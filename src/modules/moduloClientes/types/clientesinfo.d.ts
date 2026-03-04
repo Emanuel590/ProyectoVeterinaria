@@ -17,7 +17,11 @@ export interface ClienteRequest extends Cliente
 export interface ClienteResponse extends Cliente  
 {
     userID : string,
-    estado : string
+    estado : string,
+    estadoID : number,
+    primerApellido : string,
+    segundoApellido : string,
+    nombreCompleto : string,
 }
 
 export interface ClienteEditAdmin extends Cliente  

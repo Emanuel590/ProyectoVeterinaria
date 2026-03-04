@@ -1,5 +1,4 @@
 import { Stethoscope, Pill, Syringe } from 'lucide-react';
-import type { HistorialClinico } from '../types/mascota';
 
 export interface TipoConfig {
   color: string;
