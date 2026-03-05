@@ -26,8 +26,6 @@ export const useMetricasMascotas = (
 ) => {
   const metricas: MetricaMascota[] = useMemo(() => {
     const now = new Date();
-    const mesActual = now.getMonth();
-    const anioActual = now.getFullYear();
 
     // 1. Total Mascotas
     // Muestra el número total de mascotas registradas en el sistema
@@ -39,17 +37,13 @@ export const useMetricasMascotas = (
       color: "#10B981",
     };
 
-    // 2. Consultas del Mes
-    // Cuenta solo los historiales clínicos del mes actual
-    const consultasDelMes = historiales.filter(h => {
-      const fechaHistorial = new Date(h.fecha);
-      return fechaHistorial.getMonth() === mesActual && 
-             fechaHistorial.getFullYear() === anioActual;
-    }).length;
+    // 2. Total Consultas
+    // Cuenta todos los historiales clínicos registrados en el sistema
+    const totalConsultas = historiales.length;
 
     const consultasMetrica = {
-      titulo: "Consultas del Mes",
-      valor: consultasDelMes,
+      titulo: "Total Consultas",
+      valor: totalConsultas,
       cambio: 0, // TODO: Comparar con mes anterior
       icono: Stethoscope,
       color: "#3B82F6",

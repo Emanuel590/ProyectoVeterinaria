@@ -70,10 +70,10 @@ const Mascotas = memo(() => {
   // Hook para obtener clientes
   const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
   
-  // Filtrar solo clientes activos
+  // Todos los clientes (activos e inactivos) para poder ver historial/vacunas de cualquiera
   const clientesActivos = useMemo(() => {
     if (!clientes) return [];
-    return clientes.filter(c => c.estado === 'Activo');
+    return clientes;
   }, [clientes]);
 
   // Resetear página cuando cambian los filtros
@@ -553,7 +553,8 @@ const Mascotas = memo(() => {
                   <BtnAgregar 
                     icon={<CirclePlus />} 
                     title="Mascota" 
-                    modalName="modal-registrar-mascota" 
+                    modalName="modal-registrar-mascota"
+                    color="#30618C"
                   />
                 </div>
                 
@@ -978,7 +979,8 @@ const Mascotas = memo(() => {
                     <BtnAgregar 
                       icon={<CirclePlus />} 
                       title="Vacuna" 
-                      modalName="modal-vacunas" 
+                      modalName="modal-vacunas"
+                      color="#30618C"
                     />
                   )}
                 </div>
