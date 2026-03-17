@@ -3,7 +3,7 @@ import { X } from "lucide-react";
 import { useFetch } from "../../../global/hooks/useFetch";
 import type { ClienteResponse } from "../../moduloClientes/types/clientesinfo";
 import { useMascotas } from "../hooks/useMascotas";
-import ComboBox from "./ComboBox";
+import ComboBox from "../../../global/components/ComboBox";
 
 const ModalRegistrarMascota = memo(() => {
   const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
@@ -83,12 +83,12 @@ const ModalRegistrarMascota = memo(() => {
             </div>
             <div className="col-span-2">
               <ComboBox
-                value={clientesActivos.find(c => c.userID === clienteId)?.nombreCompleto || ""}
+                value={clientesActivos.find(c => c.userID === clienteId)?.nombre || ""}
                 onChange={(nombreCompleto) => {
-                  const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                  const cliente = clientesActivos.find(c => c.nombre === nombreCompleto);
                   setClienteId(cliente?.userID || "");
                 }}
-                options={clientesActivos.map(c => c.nombreCompleto)}
+                options={clientesActivos.map(c => c.nombre)}
                 placeholder="Seleccionar o buscar cliente..."
                 label="Cliente (Dueño)"
                 allowCustom={false}

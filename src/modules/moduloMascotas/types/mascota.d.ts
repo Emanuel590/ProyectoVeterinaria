@@ -39,3 +39,19 @@ export interface MetricaMascota {
   icono: any;
   color: string;
 }
+
+
+export interface MascotaID {
+  mascotaID: string;
+  userID: string;
+  nombreCliente: string;
+  nombre: string;
+  razaID: number;
+  nombreRaza: string;
+  especieID: number;
+  nombreEspecie: string;
+  edad: number;
+  fechaRegistro: string;
+  estadoID: number;
+  estado: string;
+}

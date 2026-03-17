@@ -9,7 +9,7 @@ import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout"
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
 import { CirclePlus, Eye, ClipboardList, Syringe, PawPrint, Search, Edit, Power, PowerOff } from "lucide-react";
 import { useFetch } from "../../global/hooks/useFetch";
-import ComboBox from "./components/ComboBox";
+import ComboBox from "../../global/components/ComboBox";
 import ModalRegistrarMascota from "./components/ModalRegistrarMascota";
 import ModalHistorialClinico from "./components/ModalHistorialClinico";
 import ModalVacunas from "./components/ModalVacunas";

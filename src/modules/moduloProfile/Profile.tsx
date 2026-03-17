@@ -1,6 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail, Phone, MapPin, Lock, User, LogOut } from "lucide-react";
+import { useFetchID } from "../../global/hooks/useFetchID";
+import type { ClienteResponse } from "../../services/clientes.service";
+import { useAuth } from "../moduloLogin/components/AuthContext";
 
 type Cliente = {
   nombre: string;
@@ -19,9 +22,16 @@ const Profile = () => {
     direccion: "San José, Costa Rica",
   });
 
+  const {logout, usuario} = useAuth();
+
   const [correo, setCorreo] = useState(cliente.correo);
   const [telefono, setTelefono] = useState(cliente.telefono);
   const [direccion, setDireccion] = useState(cliente.direccion);
+
+  const {dataID: clienteInfo} = useFetchID<ClienteResponse>(
+    "Clientes",
+    usuario?.userID ?? ""
+  )
 
   const [passActual, setPassActual] = useState("");
   const [passNueva, setPassNueva] = useState("");
@@ -74,9 +84,12 @@ const Profile = () => {
   };
 
   const handleLogout = () => {
-
-    navigate("/login", { replace: true });
+    logout();
+    navigate("/");  
   };
+
+    const nombreCompleto = clienteInfo?.nombre + " " + clienteInfo?.primerApellido + " " + clienteInfo?.segundoApellido;
+
 
   return (
     <main className="bg-[#F5F7FB] min-h-screen pt-6 pb-12">
@@ -88,7 +101,7 @@ const Profile = () => {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-semibold text-[#123553]">
-                Mi perfil
+                {nombreCompleto ?? "Mi Perfil"}
               </h1>
               <p className="text-xs sm:text-sm text-[#4C5A6D]">
                 Visualiza y actualiza tu información personal registrada en la veterinaria.
@@ -120,7 +133,7 @@ const Profile = () => {
                 Nombre completo
               </p>
               <p className="text-sm sm:text-base font-semibold text-[#123553]">
-                {cliente.nombre}
+                {nombreCompleto ?? "Mi Perfil"}
               </p>
             </div>
 

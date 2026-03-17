@@ -12,6 +12,7 @@ type Props = {
     data: ClienteResponse[];
 };
 
+
 const ModalUser = ({ idModal, onSuccess, data }: Props) => {
     const [tabs, setTabs] = useState<string>("usuario")
     const [form, setForm] = useState<ClienteRequest>({
@@ -22,7 +23,7 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
         telefono: 0,
         contrasenaHASH: '',
         fecha: '',
-        estadoID: 2,
+        estadoID: 1,
     })
 
 
@@ -30,7 +31,6 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
         const correo = form.correo.trim().toLowerCase()
         return data.some(c => c.correo.trim().toLowerCase() === correo)
     }
-
 
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -82,10 +82,10 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
             }
 
             const empleadoPayload: EmpleadosRequest = {
-                userID : userId,
+                userID: userId,
                 diasLibres: 0,
                 diasConTurno: 0,
-                estadoID: 2,     
+                estadoID: 1,
             };
 
             await agregarEmpleado(empleadoPayload);
@@ -107,7 +107,7 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
             telefono: 0,
             contrasenaHASH: '',
             fecha: '',
-            estadoID: 2,
+            estadoID: 1,
         })
     }
 
@@ -116,6 +116,11 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
             <input type="checkbox" id={idModal} className="modal-toggle" />
             <div className="modal" role="dialog">
                 <div className="modal-box">
+                    <div className="flex justify-end m-0 p-0">
+                        <label htmlFor={idModal} className="text-black cursor-pointer" onClick={limpiarFormulario}>
+                            <X />
+                        </label>
+                    </div>
                     <div className="text-center flex justify-around mt-8">
                         <button
                             type="button"
@@ -250,11 +255,7 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
 
 
 
-                    <div className="modal-action">
-                        <label htmlFor={idModal} className="btn rounded-2xl bg-red-500 text-white" onClick={limpiarFormulario}>
-                            <X />
-                        </label>
-                    </div>
+
                 </div>
             </div>
         </div>

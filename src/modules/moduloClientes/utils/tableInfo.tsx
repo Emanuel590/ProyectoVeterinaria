@@ -3,6 +3,7 @@ import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/h
 import { BadgeCheck, CircleX, Edit } from "lucide-react";
 import type { ClienteResponse } from "../types/clientesinfo";
 import { formatFecha } from "../../../global/utils/formatFecha";
+import { formatTelefono } from "../../../global/utils/formatTelefono";
 
 
 
@@ -41,7 +42,10 @@ export const columnsCliente = (
 
     columnHelper<ClienteResponse>().accessor("telefono", {
       header: "Telefono",
-      cell: (info) => info.getValue(),
+      cell: ({ getValue }) => {
+        const value= getValue();
+        return formatTelefono(value);
+      },
     }),
 
     columnHelper<ClienteResponse>().accessor("estado", {

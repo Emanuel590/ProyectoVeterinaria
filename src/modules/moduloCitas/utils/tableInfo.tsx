@@ -31,7 +31,7 @@ export const columnsCita = (
                 const value = getValue();
                 if (value === "Pendiente") return <span className="px-3 py-1 bg-yellow-200 rounded-3xl">{value}</span>;
                 if (value === "Cancelada") return <span className="px-3 py-1 bg-red-200 rounded-3xl">{value}</span>;
-                return <span className="px-3 py-1 bg-green-200 rounded">{value}</span>;
+                return <span className="px-3 py-1 bg-green-200 rounded-3xl">{value}</span>;
             },
         }),
 
