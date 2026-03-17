@@ -73,11 +73,14 @@ const mapearMascotaAPI = (apiResponse: MascotaAPIResponse): Mascota => {
     id: apiResponse.mascotaID,
     nombre: apiResponse.nombre,
     especie: apiResponse.nombreEspecie,
+    especieID: apiResponse.especieID,
     raza: apiResponse.nombreRaza,
+    razaID: apiResponse.razaID,
     edad: apiResponse.edad,
     clienteId: apiResponse.userID,
     clienteNombre: apiResponse.nombreCliente,
     estado: estadoMascota,
+    estadoID: apiResponse.estadoID,
     fechaRegistro: apiResponse.fechaRegistro,
   };
 };
@@ -88,20 +91,12 @@ export const mascotasService = {
    */
   obtenerTodas: async (incluirInactivas: boolean = false): Promise<Mascota[]> => {
     try {
-      console.log('🐾 Obteniendo todas las mascotas', { incluirInactivas });
       const response = await axios.get<MascotaAPIResponse[]>(`${API_URL}/Mascotas`, {
         params: { incluirInactivas }
       });
-      console.log('✅ Respuesta del servidor:', response.data);
-      
-      if (!Array.isArray(response.data)) {
-        console.warn('⚠️ La respuesta no es un array, devolviendo array vacío');
-        return [];
-      }
-      
+      if (!Array.isArray(response.data)) return [];
       return response.data.map(mapearMascotaAPI);
     } catch (error) {
-      console.error('❌ Error en mascotasService.obtenerTodas:', error);
       throw error;
     }
   },
@@ -111,12 +106,9 @@ export const mascotasService = {
    */
   obtenerPorID: async (mascotaID: string): Promise<Mascota | null> => {
     try {
-      console.log('🐾 Obteniendo mascota por ID:', mascotaID);
       const response = await axios.get<MascotaAPIResponse>(`${API_URL}/Mascotas/${mascotaID}`);
-      console.log('✅ Mascota obtenida:', response.data);
       return mapearMascotaAPI(response.data);
     } catch (error) {
-      console.error('❌ Error en mascotasService.obtenerPorID:', error);
       return null;
     }
   },
@@ -126,18 +118,10 @@ export const mascotasService = {
    */
   obtenerPorUsuario: async (userID: string): Promise<Mascota[]> => {
     try {
-      console.log('🐾 Obteniendo mascotas por usuario:', userID);
       const response = await axios.get<MascotaAPIResponse[]>(`${API_URL}/Mascotas/usuario/${userID}`);
-      console.log('✅ Mascotas del usuario:', response.data);
-      
-      if (!Array.isArray(response.data)) {
-        console.warn('⚠️ La respuesta no es un array, devolviendo array vacío');
-        return [];
-      }
-      
+      if (!Array.isArray(response.data)) return [];
       return response.data.map(mapearMascotaAPI);
     } catch (error) {
-      console.error('❌ Error en mascotasService.obtenerPorUsuario:', error);
       throw error;
     }
   },
@@ -147,12 +131,9 @@ export const mascotasService = {
    */
   crear: async (request: MascotaRequest): Promise<{ mascotaID: string }> => {
     try {
-      console.log('🐾 Creando mascota:', request);
       const response = await axios.post<{ mascotaID: string }>(`${API_URL}/Mascotas`, request);
-      console.log('✅ Mascota creada:', response.data);
       return response.data;
     } catch (error) {
-      console.error('❌ Error en mascotasService.crear:', error);
       throw error;
     }
   },
@@ -162,11 +143,8 @@ export const mascotasService = {
    */
   actualizar: async (mascotaID: string, request: MascotaUpdateRequest): Promise<void> => {
     try {
-      console.log('🐾 Actualizando mascota:', mascotaID, request);
       await axios.put(`${API_URL}/Mascotas/${mascotaID}`, request);
-      console.log('✅ Mascota actualizada');
     } catch (error) {
-      console.error('❌ Error en mascotasService.actualizar:', error);
       throw error;
     }
   },
@@ -176,11 +154,8 @@ export const mascotasService = {
    */
   eliminar: async (mascotaID: string): Promise<void> => {
     try {
-      console.log('🐾 Eliminando mascota:', mascotaID);
       await axios.delete(`${API_URL}/Mascotas/${mascotaID}`);
-      console.log('✅ Mascota eliminada');
     } catch (error) {
-      console.error('❌ Error en mascotasService.eliminar:', error);
       throw error;
     }
   },
@@ -190,12 +165,9 @@ export const mascotasService = {
    */
   verificarCitasAntesDeBaja: async (userID: string): Promise<VerificarCitasResponse> => {
     try {
-      console.log('📅 Verificando citas activas del usuario:', userID);
       const response = await axios.get<VerificarCitasResponse>(`${API_URL}/Mascotas/verificar-citas/${userID}`);
-      console.log('✅ Resultado verificación:', response.data);
       return response.data;
     } catch (error) {
-      console.error('❌ Error en mascotasService.verificarCitasAntesDeBaja:', error);
       throw error;
     }
   },

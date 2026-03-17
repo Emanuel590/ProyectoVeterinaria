@@ -7,6 +7,8 @@ import ClienteWeb from "./layouts/clienteLayout/ClienteWeb";
 import Registro from "./modules/moduloRegistro/Registro";
 import { role } from "./layouts/clienteLayout/Header/utils/isActive";
 import { useAuth } from "./modules/moduloLogin/components/AuthContext";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 function App() {
   const { usuario } = useAuth();
@@ -17,6 +19,18 @@ function App() {
   return (
     <div className="">
       <Chatbot />
+      <ToastContainer
+        position="top-right"
+        autoClose={3500}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnFocusLoss={false}
+        draggable
+        pauseOnHover
+        theme="colored"
+        style={{ zIndex: 99999 }}
+      />
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />

@@ -1,7 +1,6 @@
-import { memo, useState, useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Calendar, FileText, Weight, Thermometer, User, Stethoscope, Edit, Trash2 } from "lucide-react";
 import type { HistorialClinico } from "../types/mascota";
-import { useHistorialClinico } from "../hooks/useHistorialClinico";
 
 interface ModalDetalleHistorialProps {
   historial: HistorialClinico | null;
@@ -15,7 +14,7 @@ interface ModalDetalleHistorialProps {
 const ModalDetalleHistorial = memo(({ 
   historial, 
   historialesTodos = [],
-  onActualizado,
+  onActualizado: _onActualizado,
   onEditar,
   onEliminar,
   rolUsuario = "Veterinario" // Por defecto es Veterinario

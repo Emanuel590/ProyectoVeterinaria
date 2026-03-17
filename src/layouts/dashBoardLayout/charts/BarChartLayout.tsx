@@ -3,12 +3,14 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
+  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
   type TooltipContentProps,
 } from "recharts";
 import type { TooltipIndex } from "recharts/types/state/tooltipSlice";
+import { ChartErrorBoundary } from "./ChartErrorBoundary";
 
 // #region Sample data
 
@@ -79,25 +81,20 @@ const BarChartLayout = ({
   bar2Color?: string;
 }) => {
   return (
-    <BarChart
-      style={{
-        width: "auto",
-        maxWidth: "auto",
-        maxHeight: "70vh",
-        aspectRatio: 1.618,
-      }}
-      responsive
-      data={data}
-      margin={{
-        top: 5,
-        right: 0,
-        left: 0,
-        bottom: 0,
-      }}
-    >
+    <ChartErrorBoundary>
+    <ResponsiveContainer width="100%" height={280} minWidth={0} minHeight={200}>
+      <BarChart
+        data={data}
+        margin={{
+          top: 5,
+          right: 0,
+          left: 0,
+          bottom: 0,
+        }}
+      >
       <CartesianGrid strokeDasharray="3 3" />
       <XAxis dataKey="name" />
-      <YAxis width="auto" />
+      <YAxis width={40} />
       <Tooltip
         content={CustomTooltip}
         isAnimationActive={isAnimationActive}
@@ -120,6 +117,8 @@ const BarChartLayout = ({
         isAnimationActive={isAnimationActive}
       />
     </BarChart>
+    </ResponsiveContainer>
+    </ChartErrorBoundary>
   );
 };
 

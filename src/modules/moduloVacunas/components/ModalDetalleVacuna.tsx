@@ -6,7 +6,7 @@ import type { VacunaResponse } from '../types/vacunas';
 
 interface ModalDetalleVacunaProps {
   vacuna: VacunaResponse | null;
-  onClose: () => void;
+  onClose?: () => void;
 }
 
 const ModalDetalleVacuna = memo(({ vacuna, onClose }: ModalDetalleVacunaProps) => {

@@ -14,6 +14,8 @@ export const useFetchID = <T = unknown>(url: string, id: string | number) => {
     );
 
     const refetchID = useCallback(async () => {
+        if (!id && id !== 0) return;
+
         controllerRef.current?.abort();
         const controller = new AbortController();
         controllerRef.current = controller;
@@ -28,7 +30,7 @@ export const useFetchID = <T = unknown>(url: string, id: string | number) => {
         } finally {
             setLoading(false);
         }
-    }, [fullUrl]);
+    }, [fullUrl, id]);
 
     useEffect(() => {
         refetchID();
