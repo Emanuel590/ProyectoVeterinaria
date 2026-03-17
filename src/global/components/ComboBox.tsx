@@ -28,9 +28,9 @@ const ComboBox = ({
     setInputValue(value);
   }, [value]);
 
-  const filteredOptions = options.filter(option =>
-    option.toLowerCase().includes(inputValue.toLowerCase())
-  );
+const filteredOptions = options.filter(option =>
+  option != null && option.toLowerCase().includes((inputValue ?? '').toLowerCase())
+);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {

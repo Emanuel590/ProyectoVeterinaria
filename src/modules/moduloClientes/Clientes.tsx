@@ -43,7 +43,7 @@ const Clientes = () => {
         const cliente = (data ?? []).find(x => x.userID === id);
         if (!cliente) return toast.error("No se encontró el cliente");
 
-        const nuevoEstadoID = cliente.estado === "Activo" ? 3 : 2;
+        const nuevoEstadoID = cliente.estado === "Activo" ? 2 : 1;
 
         try {
             await EditarClienteEstado(id, { EstadoID: nuevoEstadoID });

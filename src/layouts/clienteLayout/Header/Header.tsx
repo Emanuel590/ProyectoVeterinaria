@@ -3,20 +3,17 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, User } from "lucide-react";
 import { navItems } from "./utils/HeaderItems";
-import { isActive } from "./utils/isActive";
-
-
+import { useAuth } from "../../../modules/moduloLogin/components/AuthContext";
 
 const Header = () => {
     const [open, setOpen] = useState(false);
-
     const navigate = useNavigate();
+    const { isAuthenticated } = useAuth();
 
     const toggleMenu = () => setOpen((prev) => !prev);
 
-    // 🔹 Si está activo, ocultamos el botón "Iniciar Sesión"
     const visibleNavItems = navItems.filter((item) => {
-        if (isActive && item.path === "/login") return false;
+        if (isAuthenticated && item.path === "/login") return false;
         return true;
     });
 
@@ -43,13 +40,7 @@ const Header = () => {
                         <img
                             src="/images/Logo.png"
                             alt="Veterinaria Villalobos"
-                            className="
-                h-20 sm:h-20
-                w-auto
-                transform scale-[1.4] origin-left
-                drop-shadow-md
-                select-none
-              "
+                            className="h-20 sm:h-20 w-auto transform scale-[1.4] origin-left drop-shadow-md select-none"
                         />
                     </Link>
                 </div>
@@ -73,13 +64,11 @@ const Header = () => {
                         ))}
                     </nav>
 
-                    {/* bolita de perfil si está logueado */}
-                    {isActive && <ProfileBubble />}
+                    {isAuthenticated && <ProfileBubble />}
                 </div>
 
-                {/* Mobile: perfil + botón menú */}
                 <div className="md:hidden flex items-center gap-3">
-                    {isActive && <ProfileBubble />}
+                    {isAuthenticated && <ProfileBubble />}
                     <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.85 }}

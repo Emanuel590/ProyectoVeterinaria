@@ -21,7 +21,7 @@ const ModalAgregarServicio = ({ idModal, onSuccess }: Props) => {
     const [form, setForm] = useState<ServicioRequest>({
         nombre: "",
         precio: 0,
-        estadoID: 2,
+        estadoID: 1,
     });
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -37,7 +37,7 @@ const ModalAgregarServicio = ({ idModal, onSuccess }: Props) => {
         setForm({
             nombre: "",
             precio: 0,
-            estadoID: 2, 
+            estadoID: 1, 
         });
     };
 

@@ -36,11 +36,11 @@ const Inicio = () => {
         if (!cita) return toast.error("No se encontró la cita");
 
 
-        let nuevoEstadoID = 4;
+        let nuevoEstadoID = 3;
 
-        if (cita.estado === "Pendiente") nuevoEstadoID = 5;
-        else if (cita.estado === "Completada") nuevoEstadoID = 6;
-        else if (cita.estado === "Cancelada") nuevoEstadoID = 4;
+        if (cita.estado === "Pendiente") nuevoEstadoID = 4;
+        else if (cita.estado === "Completada") nuevoEstadoID = 5;
+        else if (cita.estado === "Cancelada") nuevoEstadoID = 3;
 
         try {
             await EditarCitaEstado(id, { estadoID: nuevoEstadoID });
