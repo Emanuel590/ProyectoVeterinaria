@@ -5,7 +5,6 @@ import { Route, Routes } from "react-router-dom";
 import Login from "./modules/moduloLogin/Login";
 import ClienteWeb from "./layouts/clienteLayout/ClienteWeb";
 import Registro from "./modules/moduloRegistro/Registro";
-import { role } from "./layouts/clienteLayout/Header/utils/isActive";
 import { useAuth } from "./modules/moduloLogin/components/AuthContext";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
