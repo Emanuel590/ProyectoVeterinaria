@@ -3,8 +3,8 @@ import { X } from "lucide-react";
 import { toast } from "react-toastify";
 import { useFetch } from "../../../global/hooks/useFetch";
 import type { Mascota } from "../types/mascota";
-import ComboBox from "../../../global/components/ComboBox";
 import { mascotasService } from "../services/mascotas.service";
+import ComboBox from "../../../global/components/ComboBox";
 
 
 interface EspecieResponse {
