@@ -1,6 +1,6 @@
-import { Calendar, Clock, Key, X } from "lucide-react";
+import { Calendar, Clock, X } from "lucide-react";
 import { useState } from "react";
-import ModalHistorialIncapacidades from "./ModalHistorialIncapacidades";
+import ModalDetalleIncapacidades from "./ModalDetalleIncapacidades";
 
 type Props = {
   idModal: string;
@@ -13,23 +13,17 @@ export const ModalAcciones = ({
   idModal,
   empleadoId,
   empleadoNombre,
-  onExitoIncapacidad,
 }: Props) => {
-  const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
+  const [modalDetalleAbierto, setModalDetalleAbierto] = useState(false);
 
   const cerrarDialogo = () => {
     const dialog = document.getElementById(idModal) as HTMLDialogElement | null;
     dialog?.close();
   };
 
-  const handleAbrirHistorial = () => {
+  const handleAbrirDetalle = () => {
     cerrarDialogo();
-    setModalHistorialAbierto(true);
-  };
-
-  const handleExitoRegistro = () => {
-    setModalHistorialAbierto(false);
-    onExitoIncapacidad();
+    setModalDetalleAbierto(true);
   };
 
   return (
@@ -44,7 +38,7 @@ export const ModalAcciones = ({
               </button>
             </form>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className="flex justify-center gap-4">
             <button className="btn rounded-2xl border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white">
               <Calendar className="w-4 h-4" />
               <span>Ver Horario</span>
@@ -52,28 +46,21 @@ export const ModalAcciones = ({
 
             <button
               className="btn rounded-2xl border-green-500 text-green-500 hover:bg-green-500 hover:text-white"
-              onClick={handleAbrirHistorial}
+              onClick={handleAbrirDetalle}
             >
               <Clock className="w-4 h-4" />
               <span>Incapacidad</span>
-            </button>
-
-            <button className="btn rounded-2xl border-red-500 text-red-500 hover:bg-red-500 hover:text-white">
-              <Key className="w-4 h-4" />
-              <span>Cambio Contraseña</span>
             </button>
           </div>
           <div className="modal-action"></div>
         </div>
       </dialog>
 
-      {/* Modal de historial con opción de registrar */}
-      <ModalHistorialIncapacidades
-        isOpen={modalHistorialAbierto}
-        onClose={() => setModalHistorialAbierto(false)}
+      <ModalDetalleIncapacidades
+        isOpen={modalDetalleAbierto}
+        onClose={() => setModalDetalleAbierto(false)}
         empleadoId={empleadoId}
         empleadoNombre={empleadoNombre}
-        onExitoRegistro={handleExitoRegistro}
       />
     </>
   );

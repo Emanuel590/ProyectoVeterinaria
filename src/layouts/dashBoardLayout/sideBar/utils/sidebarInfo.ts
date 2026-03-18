@@ -1,6 +1,7 @@
 import {
   Box,
   CalendarDaysIcon,
+  ClockArrowDown,
   Dog,
   HomeIcon,
   IdCardLanyard,

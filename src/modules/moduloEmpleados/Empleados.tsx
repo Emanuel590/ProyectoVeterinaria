@@ -10,10 +10,14 @@ import { useFetch } from "../../global/hooks/useFetch";
 import { columnsEmpleado } from "./components/TablaEmpleados";
 import ModalEditar from "../moduloClientes/components/ModalEditar";
 import { obtenerUserID } from "./services/empleado.Service";
+import { useAuth } from "../moduloLogin/components/AuthContext";
+import ProfileEmp from "./components/ProfileEmp";
 
 const Empleados = () => {
   const { data, refetch } = useFetch<EmpleadosResponse[]>("Empleados");
 
+  const {usuario} = useAuth();
+  const rol=usuario?.roleID ?? 0;
   const [filtros, setFiltros] = useState<FiltrosEmpleado>({
     busqueda: "",
     rol: "Todos",
@@ -22,6 +26,7 @@ const Empleados = () => {
 
   const [clienteEditar, setClienteEditar] = useState<string>("");
 
+  console.log("ROL DEL USUARIO:", rol);
   // Estado para saber qué empleado se seleccionó en la tabla (para el ModalAcciones)
   const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState<{
     id: string;
@@ -58,7 +63,9 @@ const Empleados = () => {
           </h1>
         </div>
 
-        <motion.div
+        {
+          rol===1 && (<>
+            <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1 }}
@@ -91,6 +98,12 @@ const Empleados = () => {
           onSuccess={refetch}
           cliente={clienteEditar}
         />
+          </>)
+          
+        }
+        {
+          rol===2 && (<ProfileEmp />)
+        }
       </main>
     </div>
   );

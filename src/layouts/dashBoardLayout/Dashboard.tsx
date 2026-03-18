@@ -7,6 +7,7 @@ import Citas from "../../modules/moduloCitas/Citas";
 import Clientes from "../../modules/moduloClientes/Clientes";
 import Inventario from "../../modules/moduloInventario/Inventario";
 import Mascotas from "../../modules/moduloMascotas/Mascotas";
+import Profile from "../../modules/moduloProfile/Profile";
 import { Bounce, ToastContainer } from "react-toastify";
 
 const Dashboard = () => {
@@ -22,8 +23,8 @@ const Dashboard = () => {
           <Route path="/citas" element={<Citas />} />
           <Route path="/inventario" element={<Inventario />} />
           <Route path="/finanzas" element={<Finanzas />} />
+          <Route path="/perfil" element={<Profile />} />
         </Routes>
-
       </div>
       <ToastContainer
         position="top-right"
