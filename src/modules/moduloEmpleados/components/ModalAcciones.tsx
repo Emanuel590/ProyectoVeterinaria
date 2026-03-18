@@ -1,6 +1,6 @@
-import { Calendar, ClockArrowDown, Key, X } from "lucide-react";
-import { ModalIncapacidad } from "./ModalIncapacidad";
+import { Calendar, Clock, Key, X } from "lucide-react";
 import { useState } from "react";
+import ModalHistorialIncapacidades from "./ModalHistorialIncapacidades";
 
 type Props = {
   idModal: string;
@@ -15,20 +15,20 @@ export const ModalAcciones = ({
   empleadoNombre,
   onExitoIncapacidad,
 }: Props) => {
-  const [modalIncapacidadAbierto, setModalIncapacidadAbierto] = useState(false);
+  const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
 
   const cerrarDialogo = () => {
     const dialog = document.getElementById(idModal) as HTMLDialogElement | null;
     dialog?.close();
   };
 
-  const handleAbrirIncapacidad = () => {
+  const handleAbrirHistorial = () => {
     cerrarDialogo();
-    setModalIncapacidadAbierto(true);
+    setModalHistorialAbierto(true);
   };
 
-  const handleExitoIncapacidad = () => {
-    setModalIncapacidadAbierto(false);
+  const handleExitoRegistro = () => {
+    setModalHistorialAbierto(false);
     onExitoIncapacidad();
   };
 
@@ -50,12 +50,11 @@ export const ModalAcciones = ({
               <span>Ver Horario</span>
             </button>
 
-            {/* CA-1: Abrir modal de incapacidad con el empleado seleccionado */}
             <button
               className="btn rounded-2xl border-green-500 text-green-500 hover:bg-green-500 hover:text-white"
-              onClick={handleAbrirIncapacidad}
+              onClick={handleAbrirHistorial}
             >
-              <ClockArrowDown className="w-4 h-4" />
+              <Clock className="w-4 h-4" />
               <span>Incapacidad</span>
             </button>
 
@@ -68,13 +67,13 @@ export const ModalAcciones = ({
         </div>
       </dialog>
 
-      {/* Modal de incapacidad — se abre al hacer clic en el botón */}
-      <ModalIncapacidad
-        isOpen={modalIncapacidadAbierto}
-        onClose={() => setModalIncapacidadAbierto(false)}
+      {/* Modal de historial con opción de registrar */}
+      <ModalHistorialIncapacidades
+        isOpen={modalHistorialAbierto}
+        onClose={() => setModalHistorialAbierto(false)}
         empleadoId={empleadoId}
         empleadoNombre={empleadoNombre}
-        onExito={handleExitoIncapacidad}
+        onExitoRegistro={handleExitoRegistro}
       />
     </>
   );
