@@ -1,95 +1,75 @@
-import { memo } from "react";
+import { memo, useMemo } from "react";
+import { useFetch } from "../../../global/hooks/useFetch";
+import type { ProveedorResponse } from "../types/proveedorInfo";
 
-// FIN-004: Cuentas por Cobrar
 const CuentasPorCobrar = memo(() => {
-  const cuentasPendientes = [
-    {
-      cliente: "Juan Pérez",
-      mascota: "Max",
-      monto: 15000,
-      fechaVencimiento: "2025-12-10",
-      diasMora: 0,
-      estado: "Pendiente",
-    },
-    {
-      cliente: "María González",
-      mascota: "Luna",
-      monto: 8500,
-      fechaVencimiento: "2025-12-05",
-      diasMora: 0,
-      estado: "Pendiente",
-    },
-    {
-      cliente: "Carlos Ramírez",
-      mascota: "Rocky",
-      monto: 12000,
-      fechaVencimiento: "2025-11-15",
-      diasMora: 18,
-      estado: "En Mora",
-    },
-    {
-      cliente: "Ana López",
-      mascota: "Bella",
-      monto: 9500,
-      fechaVencimiento: "2025-12-20",
-      diasMora: 0,
-      estado: "Pendiente",
-    },
-  ];
+  const { data, loading, error } = useFetch<ProveedorResponse[]>("Proveedor");
+
+  const proveedoresConMonto = useMemo(() => {
+    const arr = data ?? [];
+    return arr.map((p) => ({
+      ...p,
+      monto: (Number(p.precio ?? 0) * Number(p.cantidad ?? 0)) || 0,
+    }));
+  }, [data]);
+
+  if (loading) return <p className="text-sm text-gray-600">Cargando proveedores...</p>;
+  if (error) return <p className="text-sm text-red-600">No se pudieron cargar los proveedores.</p>;
 
   return (
     <div className="overflow-x-auto">
+      <p className="text-xs text-gray-500 mb-2">
+        Proveedores cargados: <b>{proveedoresConMonto.length}</b>
+      </p>
+
       <table className="w-full">
         <thead className="bg-gray-50 border-b">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Cliente
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Mascota
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Monto
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Vencimiento
-            </th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-              Estado
-            </th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Producto</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Precio</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cantidad</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Número</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha Compra</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha Pago</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pagado</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
           </tr>
         </thead>
+
         <tbody className="divide-y">
-          {cuentasPendientes.map((c, i) => (
-            <tr key={i} className="hover:bg-gray-50">
-              <td className="px-4 py-3 text-sm font-medium text-gray-900">
-                {c.cliente}
-              </td>
-              <td className="px-4 py-3 text-sm text-gray-600">{c.mascota}</td>
-              <td className="px-4 py-3 text-sm font-semibold text-blue-600">
-                ₡{c.monto.toLocaleString()}
-              </td>
-              <td className="px-4 py-3 text-sm text-gray-600">
-                {new Date(c.fechaVencimiento).toLocaleDateString("es-ES")}
-              </td>
-              <td className="px-4 py-3 text-sm">
-                <span
-                  className={`px-2 py-1 rounded text-xs font-medium ${
-                    c.estado === "En Mora"
-                      ? "bg-red-100 text-red-700"
-                      : "bg-yellow-100 text-yellow-700"
-                  }`}
-                >
-                  {c.estado} {c.diasMora > 0 && `(${c.diasMora}d)`}
-                </span>
+          {proveedoresConMonto.length === 0 ? (
+            <tr>
+              <td className="px-4 py-3 text-sm text-gray-600" colSpan={9}>
+                No hay proveedores registrados.
               </td>
             </tr>
-          ))}
+          ) : (
+            proveedoresConMonto.map((p) => (
+              <tr key={p.proveedorID} className="hover:bg-gray-50">
+                <td className="px-4 py-3 text-sm font-medium text-gray-900">{p.producto ?? "-"}</td>
+                <td className="px-4 py-3 text-sm text-gray-700">₡{Number(p.precio ?? 0).toLocaleString()}</td>
+                <td className="px-4 py-3 text-sm text-gray-700">{Number(p.cantidad ?? 0)}</td>
+                <td className="px-4 py-3 text-sm text-gray-700">{p.numero ?? "-"}</td>
+                <td className="px-4 py-3 text-sm text-gray-700">{p.email ?? "-"}</td>
+                <td className="px-4 py-3 text-sm text-gray-600">
+                  {p.fechaCompra ? new Date(p.fechaCompra).toLocaleDateString("es-CR") : "-"}
+                </td>
+                <td className="px-4 py-3 text-sm text-gray-600">
+                  {p.fechaPago ? new Date(p.fechaPago).toLocaleDateString("es-CR") : "-"}
+                </td>
+                <td className="px-4 py-3 text-sm text-gray-700">
+                  ₡{Number(p.pagado ?? 0).toLocaleString("es-CR")}
+                </td>
+                <td className="px-4 py-3 text-sm text-gray-700">{p.estado ?? "-"}</td>
+              </tr>
+            ))
+          )}
         </tbody>
       </table>
     </div>
   );
 });
-CuentasPorCobrar.displayName = "CuentasPorCobrar";
 
+CuentasPorCobrar.displayName = "CuentasPorCobrar";
 export default CuentasPorCobrar;
