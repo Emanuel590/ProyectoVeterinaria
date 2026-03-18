@@ -1,44 +1,78 @@
 import { X } from "lucide-react";
+import { useState } from "react";
+import { toast } from "react-toastify";
+import type { CategoriaRequest } from "../types/categoriaType";
+import { AgregarCategoria } from "../services/inventario.service";
 
-const ModalAgregarCategoria = ({ idModal }: { idModal: string }) => {
+type Props = {
+  idModal: string;
+  onSuccess: () => void;
+};
 
+const ModalAgregarCategoria = ({ idModal, onSuccess }: Props) => {
+  const [nombre, setNombre] = useState("");
 
-    return (
-        <div>
-            <input type="checkbox" id={idModal} className="modal-toggle" />
-            <div className="modal" role="dialog">
-                <div className="modal-box">
-                    <div className="text-center mb-4">
-                        <h2 className="font-bold text-lg">Agregar Categoria</h2>
-                    </div>
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!nombre.trim()) return toast.error("Complete los datos");
 
-                    <form >
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <fieldset className="fieldset">
-                                <legend className="fieldset-legend">Nombre</legend>
-                                <input className="input w-full rounded-2xl" type="text" name="nombre" required />
-                                <span className="label">Requerido</span>
-                            </fieldset>
-                        </div>
+    const payload: CategoriaRequest = { nombre: nombre.trim(), estadoID: 1 };
+    try {
+      await AgregarCategoria(payload);
+      toast.success("Categoría agregada con éxito");
+      onSuccess();
+      setNombre("");
+      const modal = document.getElementById(idModal) as HTMLInputElement | null;
+      if (modal) modal.checked = false;
+    } catch (err: any) {
+      const data = err?.response?.data;
+      const msg =
+        data?.message ??
+        data?.title ??
+        (data?.errors
+          ? Object.values(data.errors as Record<string, string[]>)
+              .flat()
+              .join(", ")
+          : null) ??
+        "Error al agregar la categoría";
+      toast.error(msg);
+    }
+  };
 
-
-
-                        <div className="text-center mt-6">
-                            <button type="submit" className="btn bg-[#73B2D9] rounded-2xl">
-                                Agregar
-                            </button>
-                        </div>
-                    </form>
-
-                    <div className="modal-action">
-                        <label htmlFor={idModal} className="btn rounded-2xl bg-red-500 text-white">
-                            <X />
-                        </label>
-                    </div>
-                </div>
+  return (
+    <div>
+      <input type="checkbox" id={idModal} className="modal-toggle" />
+      <div className="modal" role="dialog">
+        <div className="modal-box">
+          <div className="flex justify-end">
+            <label htmlFor={idModal} className="text-black cursor-pointer">
+              <X />
+            </label>
+          </div>
+          <div className="text-center mb-4">
+            <h2 className="font-bold text-lg">Agregar Categoría</h2>
+          </div>
+          <form onSubmit={handleSubmit}>
+            <fieldset className="fieldset">
+              <legend className="fieldset-legend">Nombre</legend>
+              <input
+                className="input w-full rounded-2xl"
+                type="text"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                required
+              />
+            </fieldset>
+            <div className="text-center mt-6">
+              <button type="submit" className="btn bg-[#73B2D9] rounded-2xl">
+                Guardar
+              </button>
             </div>
+          </form>
         </div>
-    );
+      </div>
+    </div>
+  );
 };
 
 export default ModalAgregarCategoria;

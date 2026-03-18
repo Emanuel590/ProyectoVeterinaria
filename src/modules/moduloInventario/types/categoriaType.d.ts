@@ -1,5 +1,15 @@
 export type CategoriaInfo = {
-    id: number,
-    nombre: string,
-    estado: string,
-}
+  categoriaID: number;
+  nombre: string;
+  estadoID: number;
+  estado: string;
+};
+
+export type CategoriaRequest = {
+  nombre: string;
+  estadoID: number;
+};
+
+export type EditarEstadoCategoria = {
+  estadoID: number;
+};

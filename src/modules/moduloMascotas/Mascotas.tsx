@@ -3,12 +3,25 @@ import { memo, useMemo, useState, useEffect, useCallback } from "react";
 import type { Mascota, HistorialClinico } from "./types/mascota";
 import type { VacunaResponse } from "../moduloVacunas/types/vacunas";
 import type { ClienteResponse } from "../moduloClientes/types/clientesinfo";
+import type { CitasResponse } from "../moduloCitas/types/citasInfo";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
 import PieChartBoard from "../../layouts/dashBoardLayout/charts/PieChartBoard";
 import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout";
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
-import { CirclePlus, Eye, ClipboardList, Syringe, PawPrint, Search, Edit, Power, PowerOff, Bell, AlertTriangle } from "lucide-react";
+import {
+  CirclePlus,
+  Eye,
+  ClipboardList,
+  Syringe,
+  PawPrint,
+  Search,
+  Edit,
+  Power,
+  PowerOff,
+  Bell,
+  AlertTriangle,
+} from "lucide-react";
 import { toast } from "react-toastify";
 import { useFetch } from "../../global/hooks/useFetch";
 import ComboBox from "../../global/components/ComboBox";
@@ -28,7 +41,11 @@ import ModalConfirmarEliminarHistorial from "./components/ModalConfirmarEliminar
 import { getTipoConfig } from "./utils/historialTipoHelper";
 import { useVacunas } from "../moduloVacunas/hooks/useVacunas";
 import { useMascotas } from "./hooks/useMascotas";
-import { useFiltrosEspecies, useFiltrosTiposHistorial, useFiltrosTiposVacunas } from "./hooks/useFiltrosDinamicos";
+import {
+  useFiltrosEspecies,
+  useFiltrosTiposHistorial,
+  useFiltrosTiposVacunas,
+} from "./hooks/useFiltrosDinamicos";
 import Pagination from "./components/Pagination";
 
 const CHART_COLORS = ["#3B82F6", "#8B5CF6", "#10B981"];
@@ -36,44 +53,65 @@ const ITEMS_PER_PAGE = 5;
 
 const Mascotas = memo(() => {
   const [seleccionada, setSeleccionada] = useState<Mascota | null>(null);
-  const [accionEstado, setAccionEstado] = useState<"Activar" | "Inactivar" | null>(null);
-  const [historialSeleccionado, setHistorialSeleccionado] = useState<HistorialClinico | null>(null);
-  const [vacunaSeleccionada, setVacunaSeleccionada] = useState<VacunaResponse | null>(null);
-  const [vacunaParaEditar, setVacunaParaEditar] = useState<VacunaResponse | null>(null);
-  const [historialParaEditar, setHistorialParaEditar] = useState<HistorialClinico | null>(null);
-  const [historialParaEliminar, setHistorialParaEliminar] = useState<HistorialClinico | null>(null);
-  const [filtroTipo, setFiltroTipo] = useState<string>('Todos');
-  const [tabActiva, setTabActiva] = useState<'mascotas' | 'historial' | 'vacunas' | 'alertas'>('mascotas');
+  const [accionEstado, setAccionEstado] = useState<
+    "Activar" | "Inactivar" | null
+  >(null);
+  const [historialSeleccionado, setHistorialSeleccionado] =
+    useState<HistorialClinico | null>(null);
+  const [vacunaSeleccionada, setVacunaSeleccionada] =
+    useState<VacunaResponse | null>(null);
+  const [vacunaParaEditar, setVacunaParaEditar] =
+    useState<VacunaResponse | null>(null);
+  const [historialParaEditar, setHistorialParaEditar] =
+    useState<HistorialClinico | null>(null);
+  const [historialParaEliminar, setHistorialParaEliminar] =
+    useState<HistorialClinico | null>(null);
+  const [filtroTipo, setFiltroTipo] = useState<string>("Todos");
+  const [tabActiva, setTabActiva] = useState<
+    "mascotas" | "historial" | "vacunas" | "alertas"
+  >("mascotas");
   const [busquedaMascota, setBusquedaMascota] = useState("");
   const [busquedaHistorial, setBusquedaHistorial] = useState("");
   const [busquedaVacuna, setBusquedaVacuna] = useState("");
-  const [filtroEspecie, setFiltroEspecie] = useState<string>('Todos');
-  const [filtroTipoVacuna, setFiltroTipoVacuna] = useState<string>('Todos');
+  const [filtroEspecie, setFiltroEspecie] = useState<string>("Todos");
+  const [filtroTipoVacuna, setFiltroTipoVacuna] = useState<string>("Todos");
   const [mostrarInactivas, setMostrarInactivas] = useState(false);
-  const [mostrarHistorialInactivo, setMostrarHistorialInactivo] = useState(false);
+  const [mostrarHistorialInactivo, setMostrarHistorialInactivo] =
+    useState(false);
   const [mostrarVacunasInactivas, setMostrarVacunasInactivas] = useState(false);
   const [paginaMascotas, setPaginaMascotas] = useState(0);
   const [paginaHistorial, setPaginaHistorial] = useState(0);
   const [paginaVacunas, setPaginaVacunas] = useState(0);
   const [paginaAlertas, setPaginaAlertas] = useState(0);
-  const [clienteAlertaSeleccionado, setClienteAlertaSeleccionado] = useState<string>("");
-  const [mascotaAlertaSeleccionada, setMascotaAlertaSeleccionada] = useState<string>("");
+  const [clienteAlertaSeleccionado, setClienteAlertaSeleccionado] =
+    useState<string>("");
+  const [mascotaAlertaSeleccionada, setMascotaAlertaSeleccionada] =
+    useState<string>("");
   const [mostrarAlertasVencidas, setMostrarAlertasVencidas] = useState(false);
   const [busquedaAlerta, setBusquedaAlerta] = useState("");
   const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
-  const [mascotaParaHistorial, setMascotaParaHistorial] = useState<{ id: string; nombre: string } | null>(null);
+  const [mascotaParaHistorial, setMascotaParaHistorial] = useState<{
+    id: string;
+    nombre: string;
+  } | null>(null);
   const [clienteSeleccionado, setClienteSeleccionado] = useState<string>("");
   const [mascotaSeleccionada, setMascotaSeleccionada] = useState<string>("");
-  const [clienteVacunaSeleccionado, setClienteVacunaSeleccionado] = useState<string>("");
-  const [mascotaVacunaSeleccionada, setMascotaVacunaSeleccionada] = useState<string>("");
+  const [clienteVacunaSeleccionado, setClienteVacunaSeleccionado] =
+    useState<string>("");
+  const [mascotaVacunaSeleccionada, setMascotaVacunaSeleccionada] =
+    useState<string>("");
 
   // Hook para obtener clientes
-  const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
-  
+  const { data: clientes } = useFetch<ClienteResponse[]>("Clientes");
+
+  // Hook para obtener citas (fuente de datos para distribución por servicio)
+  const { data: citasData, loading: loadingCitas } =
+    useFetch<CitasResponse[]>("Citas");
+
   // Filtrar solo clientes activos
   const clientesActivos = useMemo(() => {
     if (!clientes) return [];
-    return clientes.filter(c => c.estado === 'Activo');
+    return clientes.filter((c) => c.estado === "Activo");
   }, [clientes]);
 
   // Resetear página cuando cambian los filtros
@@ -87,29 +125,45 @@ const Mascotas = memo(() => {
 
   useEffect(() => {
     setPaginaVacunas(0);
-  }, [busquedaVacuna, filtroTipoVacuna, mostrarVacunasInactivas, mascotaVacunaSeleccionada]);
+  }, [
+    busquedaVacuna,
+    filtroTipoVacuna,
+    mostrarVacunasInactivas,
+    mascotaVacunaSeleccionada,
+  ]);
 
   // Hook para obtener mascotas
-  const { mascotas, loading: loadingMascotas, recargar: recargarMascotas } = useMascotas(mostrarInactivas);
+  const {
+    mascotas,
+    loading: loadingMascotas,
+    recargar: recargarMascotas,
+  } = useMascotas(mostrarInactivas);
 
   // Hook para obtener historiales
-  const { obtenerTodos, eliminar, loading: loadingHistorial } = useHistorialClinico();
+  const {
+    obtenerTodos,
+    eliminar,
+    loading: loadingHistorial,
+  } = useHistorialClinico();
   const [historiales, setHistoriales] = useState<HistorialClinico[]>([]);
 
-  // Hook para obtener vacunas 
-  const { vacunas, loading: loadingVacunas, refetch: recargarVacunas } = useVacunas();
+  // Hook para obtener vacunas
+  const {
+    vacunas,
+    loading: loadingVacunas,
+    refetch: recargarVacunas,
+  } = useVacunas();
 
   // Charts de mascotas
   const metricasMascotas = useMetricasMascotas(
     mascotas.length,
     historiales,
-    vacunas
+    vacunas,
   );
 
   // Rol hardcodeado
   const rolUsuario: "Veterinario" | "Recepcionista" = "Veterinario";
 
-  
   const especiesDisponibles = useFiltrosEspecies(mascotas);
   const tiposHistorialDisponibles = useFiltrosTiposHistorial(historiales);
   const tiposVacunasDisponibles = useFiltrosTiposVacunas(vacunas);
@@ -117,19 +171,23 @@ const Mascotas = memo(() => {
   // Mascotas del cliente seleccionado (para tab Historial)
   const mascotasDelCliente = useMemo(() => {
     if (!clienteSeleccionado) return [];
-    return mascotas.filter(m => m.clienteId === clienteSeleccionado && m.estado === "Activa");
+    return mascotas.filter(
+      (m) => m.clienteId === clienteSeleccionado && m.estado === "Activa",
+    );
   }, [mascotas, clienteSeleccionado]);
 
   // Mascotas del cliente seleccionado (para tab Vacunas)
   const mascotasDelClienteVacuna = useMemo(() => {
     if (!clienteVacunaSeleccionado) return [];
-    return mascotas.filter(m => m.clienteId === clienteVacunaSeleccionado && m.estado === "Activa");
+    return mascotas.filter(
+      (m) => m.clienteId === clienteVacunaSeleccionado && m.estado === "Activa",
+    );
   }, [mascotas, clienteVacunaSeleccionado]);
 
   // Mascotas del cliente seleccionado (para tab Alertas)
   const mascotasDelClienteAlerta = useMemo(() => {
     if (!clienteAlertaSeleccionado) return [];
-    return mascotas.filter(m => m.clienteId === clienteAlertaSeleccionado);
+    return mascotas.filter((m) => m.clienteId === clienteAlertaSeleccionado);
   }, [mascotas, clienteAlertaSeleccionado]);
 
   // Resetear mascota seleccionada cuando cambia el cliente (historial)
@@ -149,10 +207,12 @@ const Mascotas = memo(() => {
 
   // Historiales filtrados
   const historialesFiltrados = useMemo(() => {
-    return historiales.filter(h => {
-      const cumpleMascota = !mascotaSeleccionada || h.mascotaId === mascotaSeleccionada;
-      const cumpleTipo = filtroTipo === 'Todos' || h.tipo === filtroTipo;
-      const cumpleBusqueda = !busquedaHistorial || 
+    return historiales.filter((h) => {
+      const cumpleMascota =
+        !mascotaSeleccionada || h.mascotaId === mascotaSeleccionada;
+      const cumpleTipo = filtroTipo === "Todos" || h.tipo === filtroTipo;
+      const cumpleBusqueda =
+        !busquedaHistorial ||
         h.diagnostico.toLowerCase().includes(busquedaHistorial.toLowerCase()) ||
         h.veterinario.toLowerCase().includes(busquedaHistorial.toLowerCase()) ||
         h.tipo.toLowerCase().includes(busquedaHistorial.toLowerCase());
@@ -163,26 +223,33 @@ const Mascotas = memo(() => {
   // Mascotas filtradas
   const mascotasFiltradas = useMemo(() => {
     const termino = busquedaMascota.toLowerCase().trim();
-    
-    return mascotas.filter(m => {
-      const cumpleEspecie = filtroEspecie === 'Todos' || m.especie === filtroEspecie;
-      const cumpleBusqueda = !termino || 
+
+    return mascotas.filter((m) => {
+      const cumpleEspecie =
+        filtroEspecie === "Todos" || m.especie === filtroEspecie;
+      const cumpleBusqueda =
+        !termino ||
         m.nombre.toLowerCase().includes(termino) ||
         m.especie.toLowerCase().includes(termino) ||
         m.raza.toLowerCase().includes(termino) ||
         m.clienteNombre.toLowerCase().includes(termino);
-      
+
       return cumpleEspecie && cumpleBusqueda;
     });
   }, [busquedaMascota, mascotas, filtroEspecie]);
 
   // Vacunas filtradas
   const vacunasFiltradas = useMemo(() => {
-    return vacunas.filter(v => {
-      const cumpleMascota = !mascotaVacunaSeleccionada || v.mascotaID === mascotaVacunaSeleccionada;
-      const cumpleTipo = filtroTipoVacuna === 'Todos' || v.tipoVacunaNombre === filtroTipoVacuna;
-      const cumpleBusqueda = !busquedaVacuna || 
-        v.tipoVacunaNombre?.toLowerCase().includes(busquedaVacuna.toLowerCase()) ||
+    return vacunas.filter((v) => {
+      const cumpleMascota =
+        !mascotaVacunaSeleccionada || v.mascotaID === mascotaVacunaSeleccionada;
+      const cumpleTipo =
+        filtroTipoVacuna === "Todos" || v.tipoVacunaNombre === filtroTipoVacuna;
+      const cumpleBusqueda =
+        !busquedaVacuna ||
+        v.tipoVacunaNombre
+          ?.toLowerCase()
+          .includes(busquedaVacuna.toLowerCase()) ||
         v.nombreMascota?.toLowerCase().includes(busquedaVacuna.toLowerCase()) ||
         v.nombreEmpleado?.toLowerCase().includes(busquedaVacuna.toLowerCase());
       return cumpleMascota && cumpleTipo && cumpleBusqueda;
@@ -191,12 +258,14 @@ const Mascotas = memo(() => {
 
   // Total de alertas activas (badge en el tab)
   const totalAlertasActivas = useMemo(() => {
-    return vacunas.filter(v => v.estaVencida || (!v.estaVencida && v.diasParaVencer <= 60)).length;
+    return vacunas.filter(
+      (v) => v.estaVencida || (!v.estaVencida && v.diasParaVencer <= 60),
+    ).length;
   }, [vacunas]);
 
   // Alertas filtradas
   const alertasFiltradas = useMemo(() => {
-    const resultado = vacunas.filter(v => {
+    const resultado = vacunas.filter((v) => {
       const esVigente = !v.estaVencida && v.diasParaVencer <= 60;
       const esVencida = v.estaVencida;
 
@@ -205,12 +274,17 @@ const Mascotas = memo(() => {
       if (!esVigente && !esVencida) return false;
 
       // Filtro por mascota seleccionada para alertas
-      if (mascotaAlertaSeleccionada && v.mascotaID !== mascotaAlertaSeleccionada) return false;
+      if (
+        mascotaAlertaSeleccionada &&
+        v.mascotaID !== mascotaAlertaSeleccionada
+      )
+        return false;
 
       // Filtro por cliente (vía mascota)
       if (clienteAlertaSeleccionado) {
-        const mascota = mascotas.find(m => m.id === v.mascotaID);
-        if (!mascota || mascota.clienteId !== clienteAlertaSeleccionado) return false;
+        const mascota = mascotas.find((m) => m.id === v.mascotaID);
+        if (!mascota || mascota.clienteId !== clienteAlertaSeleccionado)
+          return false;
       }
 
       // Búsqueda de texto
@@ -232,7 +306,14 @@ const Mascotas = memo(() => {
       if (a.estaVencida && !b.estaVencida) return 1;
       return a.diasParaVencer - b.diasParaVencer;
     });
-  }, [vacunas, mostrarAlertasVencidas, mascotaAlertaSeleccionada, clienteAlertaSeleccionado, busquedaAlerta, mascotas]);
+  }, [
+    vacunas,
+    mostrarAlertasVencidas,
+    mascotaAlertaSeleccionada,
+    clienteAlertaSeleccionado,
+    busquedaAlerta,
+    mascotas,
+  ]);
 
   // Paginación - Mascotas
   const mascotasPaginadas = useMemo(() => {
@@ -240,7 +321,9 @@ const Mascotas = memo(() => {
     return mascotasFiltradas.slice(inicio, inicio + ITEMS_PER_PAGE);
   }, [mascotasFiltradas, paginaMascotas]);
 
-  const totalPaginasMascotas = Math.ceil(mascotasFiltradas.length / ITEMS_PER_PAGE);
+  const totalPaginasMascotas = Math.ceil(
+    mascotasFiltradas.length / ITEMS_PER_PAGE,
+  );
 
   // Paginación - Historial
   const historialesPaginados = useMemo(() => {
@@ -248,7 +331,9 @@ const Mascotas = memo(() => {
     return historialesFiltrados.slice(inicio, inicio + ITEMS_PER_PAGE);
   }, [historialesFiltrados, paginaHistorial]);
 
-  const totalPaginasHistorial = Math.ceil(historialesFiltrados.length / ITEMS_PER_PAGE);
+  const totalPaginasHistorial = Math.ceil(
+    historialesFiltrados.length / ITEMS_PER_PAGE,
+  );
 
   // Paginación - Vacunas
   const vacunasPaginadas = useMemo(() => {
@@ -256,7 +341,9 @@ const Mascotas = memo(() => {
     return vacunasFiltradas.slice(inicio, inicio + ITEMS_PER_PAGE);
   }, [vacunasFiltradas, paginaVacunas]);
 
-  const totalPaginasVacunas = Math.ceil(vacunasFiltradas.length / ITEMS_PER_PAGE);
+  const totalPaginasVacunas = Math.ceil(
+    vacunasFiltradas.length / ITEMS_PER_PAGE,
+  );
 
   // Paginación - Alertas
   const alertasPaginadas = useMemo(() => {
@@ -264,15 +351,26 @@ const Mascotas = memo(() => {
     return alertasFiltradas.slice(inicio, inicio + ITEMS_PER_PAGE);
   }, [alertasFiltradas, paginaAlertas]);
 
-  const totalPaginasAlertas = Math.ceil(alertasFiltradas.length / ITEMS_PER_PAGE);
+  const totalPaginasAlertas = Math.ceil(
+    alertasFiltradas.length / ITEMS_PER_PAGE,
+  );
 
   // Resetear página de alertas cuando cambian filtros
   useEffect(() => {
     setPaginaAlertas(0);
-  }, [busquedaAlerta, mostrarAlertasVencidas, clienteAlertaSeleccionado, mascotaAlertaSeleccionada]);
+  }, [
+    busquedaAlerta,
+    mostrarAlertasVencidas,
+    clienteAlertaSeleccionado,
+    mascotaAlertaSeleccionada,
+  ]);
 
   // Hook para estadísticas
-  const { distribucionEspecies, consultasPorMes } = useEstadisticasHistorial(historiales);
+  const { distribucionEspecies, consultasPorMes } = useEstadisticasHistorial(
+    historiales,
+    vacunas,
+    citasData ?? [],
+  );
 
   // Cargar historiales
   const cargarHistoriales = useCallback(async () => {
@@ -292,11 +390,11 @@ const Mascotas = memo(() => {
     try {
       const data = await obtenerTodos();
       setHistoriales(data);
-      
+
       // Actualizar historialSeleccionado
-      setHistorialSeleccionado(prev => {
+      setHistorialSeleccionado((prev) => {
         if (!prev) return null;
-        const historialActualizado = data.find(h => h.id === prev.id);
+        const historialActualizado = data.find((h) => h.id === prev.id);
         return historialActualizado || prev;
       });
     } catch (error) {
@@ -313,67 +411,89 @@ const Mascotas = memo(() => {
     if (el) el.checked = true;
   }, []);
 
-  const handleEditar = useCallback((m: Mascota) => {
-    setSeleccionada(m);
-    abrirModal("modal-editar-mascota");
-  }, [abrirModal]);
+  const handleEditar = useCallback(
+    (m: Mascota) => {
+      setSeleccionada(m);
+      abrirModal("modal-editar-mascota");
+    },
+    [abrirModal],
+  );
 
-  const handleEstado = useCallback((m: Mascota) => {
-    setSeleccionada(m);
-    setAccionEstado(m.estado === "Activa" ? "Inactivar" : "Activar");
-    abrirModal("modal-confirmar-estado");
-  }, [abrirModal]);
+  const handleEstado = useCallback(
+    (m: Mascota) => {
+      setSeleccionada(m);
+      setAccionEstado(m.estado === "Activa" ? "Inactivar" : "Activar");
+      abrirModal("modal-confirmar-estado");
+    },
+    [abrirModal],
+  );
 
-  const handleVerHistorial = useCallback((h: HistorialClinico) => {
-    setHistorialSeleccionado(h);
-    abrirModal("modal-detalle-historial");
-  }, [abrirModal]);
+  const handleVerHistorial = useCallback(
+    (h: HistorialClinico) => {
+      setHistorialSeleccionado(h);
+      abrirModal("modal-detalle-historial");
+    },
+    [abrirModal],
+  );
 
-  const handleVerVacuna = useCallback((v: VacunaResponse) => {
-    setVacunaSeleccionada(v);
-    abrirModal("modal-detalle-vacuna");
-  }, [abrirModal]);
+  const handleVerVacuna = useCallback(
+    (v: VacunaResponse) => {
+      setVacunaSeleccionada(v);
+      abrirModal("modal-detalle-vacuna");
+    },
+    [abrirModal],
+  );
 
-  const handleEditarVacuna = useCallback((v: VacunaResponse) => {
-    setVacunaParaEditar(v);
-    abrirModal("modal-editar-vacuna");
-  }, [abrirModal]);
+  const handleEditarVacuna = useCallback(
+    (v: VacunaResponse) => {
+      setVacunaParaEditar(v);
+      abrirModal("modal-editar-vacuna");
+    },
+    [abrirModal],
+  );
 
-  const handleEditarHistorial = useCallback((h: HistorialClinico) => {
-    setHistorialParaEditar(h);
-    abrirModal("modal-editar-historial");
-  }, [abrirModal]);
+  const handleEditarHistorial = useCallback(
+    (h: HistorialClinico) => {
+      setHistorialParaEditar(h);
+      abrirModal("modal-editar-historial");
+    },
+    [abrirModal],
+  );
 
-  const handleEliminarHistorial = useCallback((h: HistorialClinico) => {
-    setHistorialParaEliminar(h);
-    abrirModal("modal-confirmar-eliminar-historial");
-  }, [abrirModal]);
+  const handleEliminarHistorial = useCallback(
+    (h: HistorialClinico) => {
+      setHistorialParaEliminar(h);
+      abrirModal("modal-confirmar-eliminar-historial");
+    },
+    [abrirModal],
+  );
 
   const confirmarEliminarHistorial = useCallback(async () => {
     if (!historialParaEliminar) return;
-    
+
     const exito = await eliminar(historialParaEliminar.id);
-    
+
     if (exito) {
-      toast.success('Historial eliminado exitosamente');
-      const checkbox = document.getElementById("modal-confirmar-eliminar-historial") as HTMLInputElement;
+      toast.success("Historial eliminado exitosamente");
+      const checkbox = document.getElementById(
+        "modal-confirmar-eliminar-historial",
+      ) as HTMLInputElement;
       if (checkbox) checkbox.checked = false;
       setHistorialParaEliminar(null);
       await recargarHistoriales();
     } else {
-      toast.error('Error al eliminar el historial');
+      toast.error("Error al eliminar el historial");
     }
   }, [historialParaEliminar, eliminar, recargarHistoriales]);
 
   // Al confirmar cambio de estado: si se inactivó, activar mostrarInactivas para ver el badge de cambio
   const handleConfirmarEstado = useCallback(() => {
     if (accionEstado === "Inactivar") {
-      setMostrarInactivas(true);  // esto recarga las mascotas incluyendo la recién inactivada
+      setMostrarInactivas(true); // esto recarga las mascotas incluyendo la recién inactivada
     } else {
       recargarMascotas();
     }
   }, [accionEstado, recargarMascotas]);
-
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
@@ -388,33 +508,34 @@ const Mascotas = memo(() => {
           transition={{ duration: 0.5 }}
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-            {(loadingMascotas || loadingHistorial || loadingVacunas) ? (
-              [1, 2, 3, 4].map((i) => (
-                <div key={i} className="bg-white p-6 rounded-lg shadow-md animate-pulse">
-                  <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
-                  <div className="h-8 bg-gray-200 rounded w-1/2"></div>
-                </div>
-              ))
-            ) : (
-              metricasMascotas.map((item) => (
-                <Cards
-                  key={item.titulo}
-                  nombre={item.titulo}
-                  icon={item.icono}
-                  color={item.color}
-                  valor={item.valor}
-                />
-              ))
-            )}
+            {loadingMascotas || loadingHistorial || loadingVacunas
+              ? [1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white p-6 rounded-lg shadow-md animate-pulse"
+                  >
+                    <div className="h-4 bg-gray-200 rounded w-3/4 mb-4"></div>
+                    <div className="h-8 bg-gray-200 rounded w-1/2"></div>
+                  </div>
+                ))
+              : metricasMascotas.map((item) => (
+                  <Cards
+                    key={item.titulo}
+                    nombre={item.titulo}
+                    icon={item.icono}
+                    color={item.color}
+                    valor={item.valor}
+                  />
+                ))}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
             {/* Gráfico de Distribución por Tipo de Consulta */}
             <div className="bg-white p-6 rounded-lg shadow-md">
               <h2 className="text-xl font-semibold mb-4 text-[#263238]">
-                Distribución por Tipo de Consulta
+                Distribución por Servicio
               </h2>
-              {loadingHistorial ? (
+              {loadingCitas ? (
                 <div className="flex justify-center items-center h-64">
                   <span className="loading loading-spinner loading-lg"></span>
                 </div>
@@ -424,7 +545,7 @@ const Mascotas = memo(() => {
                   <p>Sin datos para mostrar</p>
                 </div>
               ) : (
-                <div style={{ width: '100%', height: '300px' }}>
+                <div style={{ width: "100%", height: "300px" }}>
                   <PieChartBoard
                     orderStatusData={distribucionEspecies}
                     COLORS={CHART_COLORS}
@@ -436,25 +557,28 @@ const Mascotas = memo(() => {
             {/* Gráfico de Consultas por Mes */}
             <div className="bg-white p-6 rounded-lg shadow-md">
               <h2 className="text-xl font-semibold mb-4 text-[#263238]">
-                Consultas (Últimos 6 meses)
+                Consultas y Vacunas (Últimos 6 meses)
               </h2>
-              {loadingHistorial ? (
+              {loadingHistorial || loadingVacunas ? (
                 <div className="flex justify-center items-center h-64">
                   <span className="loading loading-spinner loading-lg"></span>
                 </div>
-              ) : consultasPorMes.length === 0 || consultasPorMes.every(m => m.uv === 0) ? (
+              ) : consultasPorMes.length === 0 ||
+                consultasPorMes.every((m) => m.uv === 0 && m.pv === 0) ? (
                 <div className="flex flex-col justify-center items-center h-64 text-gray-400">
                   <ClipboardList size={48} className="mb-2" />
                   <p>Sin datos para mostrar</p>
                 </div>
               ) : (
-                <div style={{ width: '100%', height: '300px' }}>
+                <div style={{ width: "100%", height: "300px" }}>
                   <BarChartLayout
                     data={consultasPorMes}
                     isAnimationActive={false}
                     bar1Key="uv"
                     bar1Name="Consultas"
                     bar1Color="#3B82F6"
+                    bar2Key="pv"
+                    bar2Name="Vacunas"
                   />
                 </div>
               )}
@@ -473,57 +597,57 @@ const Mascotas = memo(() => {
             <div className="flex gap-2 mb-6 border-b-2 border-gray-200 pb-2">
               <button
                 className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${
-                  tabActiva === 'mascotas' 
-                    ? 'bg-[#30618C] text-white border-2 border-[#30618C]' 
-                    : 'bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]'
+                  tabActiva === "mascotas"
+                    ? "bg-[#30618C] text-white border-2 border-[#30618C]"
+                    : "bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]"
                 }`}
-                onClick={() => setTabActiva('mascotas')}
+                onClick={() => setTabActiva("mascotas")}
               >
                 <PawPrint size={18} />
                 <span>Mascotas</span>
               </button>
               <button
                 className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${
-                  tabActiva === 'historial' 
-                    ? 'bg-[#30618C] text-white border-2 border-[#30618C]' 
-                    : 'bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]'
+                  tabActiva === "historial"
+                    ? "bg-[#30618C] text-white border-2 border-[#30618C]"
+                    : "bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]"
                 }`}
-                onClick={() => setTabActiva('historial')}
+                onClick={() => setTabActiva("historial")}
               >
                 <ClipboardList size={18} />
                 <span>Historial Clínico</span>
               </button>
               <button
                 className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${
-                  tabActiva === 'vacunas' 
-                    ? 'bg-[#30618C] text-white border-2 border-[#30618C]' 
-                    : 'bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]'
+                  tabActiva === "vacunas"
+                    ? "bg-[#30618C] text-white border-2 border-[#30618C]"
+                    : "bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]"
                 }`}
-                onClick={() => setTabActiva('vacunas')}
+                onClick={() => setTabActiva("vacunas")}
               >
                 <Syringe size={18} />
                 <span>Vacunas Aplicadas</span>
               </button>
               <button
                 className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors relative ${
-                  tabActiva === 'alertas'
-                    ? 'bg-[#C0392B] text-white border-2 border-[#C0392B]'
-                    : 'bg-white text-[#C0392B] border-2 border-gray-300 hover:border-[#C0392B] hover:bg-red-50'
+                  tabActiva === "alertas"
+                    ? "bg-[#C0392B] text-white border-2 border-[#C0392B]"
+                    : "bg-white text-[#C0392B] border-2 border-gray-300 hover:border-[#C0392B] hover:bg-red-50"
                 }`}
-                onClick={() => setTabActiva('alertas')}
+                onClick={() => setTabActiva("alertas")}
               >
                 <Bell size={18} />
                 <span>Alertas</span>
                 {totalAlertasActivas > 0 && (
                   <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
-                    {totalAlertasActivas > 9 ? '9+' : totalAlertasActivas}
+                    {totalAlertasActivas > 9 ? "9+" : totalAlertasActivas}
                   </span>
                 )}
               </button>
             </div>
 
             {/* Tab Content: Mascotas */}
-            {tabActiva === 'mascotas' && (
+            {tabActiva === "mascotas" && (
               <div>
                 {/* Buscador, Checkbox y Botón en una línea */}
                 <div className="flex items-center gap-3 mb-3">
@@ -537,7 +661,7 @@ const Mascotas = memo(() => {
                       onChange={(e) => setBusquedaMascota(e.target.value)}
                     />
                   </div>
-                  
+
                   <div className="form-control">
                     <label className="label cursor-pointer gap-2 p-0">
                       <input
@@ -546,25 +670,28 @@ const Mascotas = memo(() => {
                         checked={mostrarInactivas}
                         onChange={(e) => setMostrarInactivas(e.target.checked)}
                       />
-                      <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                      <span className="label-text whitespace-nowrap">
+                        Mostrar Inactivos
+                      </span>
                     </label>
                   </div>
-                  
-                  <BtnAgregar 
-                    icon={<CirclePlus />} 
-                    title="Mascota" 
-                    modalName="modal-registrar-mascota" 
+
+                  <BtnAgregar
+                    icon={<CirclePlus />}
+                    title="Mascota"
+                    color="#73B2D9"
+                    modalName="modal-registrar-mascota"
                   />
                 </div>
-                
+
                 {/* Botones de filtro por especie */}
                 <div className="flex gap-2 flex-wrap mb-4">
                   <button
-                    onClick={() => setFiltroEspecie('Todos')}
+                    onClick={() => setFiltroEspecie("Todos")}
                     className={`btn btn-xs ${
-                      filtroEspecie === 'Todos' 
-                        ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
-                        : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                      filtroEspecie === "Todos"
+                        ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
+                        : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
                     }`}
                   >
                     Todos
@@ -574,9 +701,9 @@ const Mascotas = memo(() => {
                       key={especie}
                       onClick={() => setFiltroEspecie(especie)}
                       className={`btn btn-xs ${
-                        filtroEspecie === especie 
-                          ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
-                          : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                        filtroEspecie === especie
+                          ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
+                          : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
                       }`}
                     >
                       {especie}
@@ -587,18 +714,25 @@ const Mascotas = memo(() => {
                 {loadingMascotas ? (
                   <div className="flex justify-center items-center py-8">
                     <div className="loading loading-spinner loading-lg text-blue-500"></div>
-                    <span className="ml-3 text-gray-600">Cargando mascotas...</span>
+                    <span className="ml-3 text-gray-600">
+                      Cargando mascotas...
+                    </span>
                   </div>
                 ) : mascotasFiltradas.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
-                    <PawPrint className="mx-auto mb-3 text-gray-400" size={48} />
+                    <PawPrint
+                      className="mx-auto mb-3 text-gray-400"
+                      size={48}
+                    />
                     <p className="text-lg font-semibold">
-                      {busquedaMascota ? 'No se encontraron mascotas' : 'No hay mascotas registradas'}
+                      {busquedaMascota
+                        ? "No se encontraron mascotas"
+                        : "No hay mascotas registradas"}
                     </p>
                     <p className="text-sm mt-2">
-                      {busquedaMascota 
-                        ? `No hay resultados para "${busquedaMascota}"` 
-                        : 'Agrega la primera mascota al sistema'}
+                      {busquedaMascota
+                        ? `No hay resultados para "${busquedaMascota}"`
+                        : "Agrega la primera mascota al sistema"}
                     </p>
                   </div>
                 ) : (
@@ -622,18 +756,37 @@ const Mascotas = memo(() => {
                                 <span className="font-bold text-[#263238] text-xl">
                                   {m.nombre}
                                 </span>
-                                <span className={`badge badge-md ${colores[m.estado] || 'badge-ghost'} gap-2 text-white font-semibold`}>
+                                <span
+                                  className={`badge badge-md ${colores[m.estado] || "badge-ghost"} gap-2 text-white font-semibold`}
+                                >
                                   {m.estado}
                                 </span>
                               </div>
                               <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-base text-gray-700 mt-3">
-                                <p><span className="font-semibold">Especie:</span> {m.especie}</p>
-                                <p><span className="font-semibold">Raza:</span> {m.raza}</p>
-                                <p><span className="font-semibold">Edad:</span> {m.edad} años</p>
-                                <p><span className="font-semibold">Dueño:</span> {m.clienteNombre}</p>
+                                <p>
+                                  <span className="font-semibold">
+                                    Especie:
+                                  </span>{" "}
+                                  {m.especie}
+                                </p>
+                                <p>
+                                  <span className="font-semibold">Raza:</span>{" "}
+                                  {m.raza}
+                                </p>
+                                <p>
+                                  <span className="font-semibold">Edad:</span>{" "}
+                                  {m.edad} años
+                                </p>
+                                <p>
+                                  <span className="font-semibold">Dueño:</span>{" "}
+                                  {m.clienteNombre}
+                                </p>
                               </div>
                               <p className="text-sm text-gray-500 mt-3">
-                                Registrado: {new Date(m.fechaRegistro).toLocaleDateString('es-CR')}
+                                Registrado:{" "}
+                                {new Date(m.fechaRegistro).toLocaleDateString(
+                                  "es-CR",
+                                )}
                               </p>
                             </div>
                             <div className="flex items-start gap-3">
@@ -647,7 +800,9 @@ const Mascotas = memo(() => {
                                 type="button"
                               >
                                 <Edit size={20} />
-                                <span className="text-xs font-medium">Editar</span>
+                                <span className="text-xs font-medium">
+                                  Editar
+                                </span>
                               </button>
                               {activa ? (
                                 <button
@@ -660,7 +815,9 @@ const Mascotas = memo(() => {
                                   type="button"
                                 >
                                   <PowerOff size={20} />
-                                  <span className="text-xs font-medium">Inactivar</span>
+                                  <span className="text-xs font-medium">
+                                    Inactivar
+                                  </span>
                                 </button>
                               ) : (
                                 <button
@@ -673,7 +830,9 @@ const Mascotas = memo(() => {
                                   type="button"
                                 >
                                   <Power size={20} />
-                                  <span className="text-xs font-medium">Activar</span>
+                                  <span className="text-xs font-medium">
+                                    Activar
+                                  </span>
                                 </button>
                               )}
                             </div>
@@ -683,7 +842,7 @@ const Mascotas = memo(() => {
                     })}
                   </div>
                 )}
-                
+
                 {/* Paginación */}
                 <Pagination
                   currentPage={paginaMascotas}
@@ -696,52 +855,77 @@ const Mascotas = memo(() => {
             )}
 
             {/* Tab Content: Historial Clínico */}
-            {tabActiva === 'historial' && (
+            {tabActiva === "historial" && (
               <div>
                 {/* Selección de Cliente y Mascota */}
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <ComboBox
-                      value={clientesActivos.find(c => c.userID === clienteSeleccionado)?.nombreCompleto || ""}
-                      onChange={(nombreCompleto) => {
-                        const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                      value={
+                        clientesActivos.find(
+                          (c) => c.userID === clienteSeleccionado,
+                        )?.nombre || ""
+                      }
+                      onChange={(nombre) => {
+                        const cliente = clientesActivos.find(
+                          (c) => c.nombre === nombre,
+                        );
                         setClienteSeleccionado(cliente?.userID || "");
                       }}
-                      options={clientesActivos.map(c => c.nombreCompleto)}
+                      options={clientesActivos.map((c) => c.nombre)}
                       placeholder="Seleccionar cliente..."
                       label="Cliente (Dueño)"
                       allowCustom={false}
                     />
-                    
+
                     <ComboBox
-                      value={mascotasDelCliente.find(m => m.id === mascotaSeleccionada)?.nombre || ""}
+                      value={
+                        mascotasDelCliente.find(
+                          (m) => m.id === mascotaSeleccionada,
+                        )?.nombre || ""
+                      }
                       onChange={(nombre) => {
-                        const mascota = mascotasDelCliente.find(m => m.nombre === nombre);
+                        const mascota = mascotasDelCliente.find(
+                          (m) => m.nombre === nombre,
+                        );
                         setMascotaSeleccionada(mascota?.id || "");
                       }}
-                      options={mascotasDelCliente.map(m => m.nombre)}
-                      placeholder={clienteSeleccionado ? "Seleccionar mascota..." : "Primero seleccione un cliente"}
+                      options={mascotasDelCliente.map((m) => m.nombre)}
+                      placeholder={
+                        clienteSeleccionado
+                          ? "Seleccionar mascota..."
+                          : "Primero seleccione un cliente"
+                      }
                       label="Mascota"
                       allowCustom={false}
                       className={!clienteSeleccionado ? "opacity-50" : ""}
                     />
                   </div>
-                  
+
                   {mascotaSeleccionada && (
                     <div className="flex items-center justify-between bg-white rounded-lg p-3 border border-blue-300">
                       <div className="flex items-center gap-2">
                         <PawPrint className="text-blue-600" size={20} />
                         <span className="text-sm font-medium text-gray-700">
-                          Mostrando historiales de: <span className="text-blue-600 font-semibold">{mascotasDelCliente.find(m => m.id === mascotaSeleccionada)?.nombre}</span>
+                          Mostrando historiales de:{" "}
+                          <span className="text-blue-600 font-semibold">
+                            {
+                              mascotasDelCliente.find(
+                                (m) => m.id === mascotaSeleccionada,
+                              )?.nombre
+                            }
+                          </span>
                         </span>
                       </div>
                       <button
                         onClick={() => {
-                          const mascota = mascotasDelCliente.find(m => m.id === mascotaSeleccionada);
+                          const mascota = mascotasDelCliente.find(
+                            (m) => m.id === mascotaSeleccionada,
+                          );
                           if (mascota) {
-                            setMascotaParaHistorial({ 
-                              id: mascota.id, 
-                              nombre: mascota.nombre 
+                            setMascotaParaHistorial({
+                              id: mascota.id,
+                              nombre: mascota.nombre,
                             });
                             setModalHistorialAbierto(true);
                           }
@@ -768,28 +952,32 @@ const Mascotas = memo(() => {
                           onChange={(e) => setBusquedaHistorial(e.target.value)}
                         />
                       </div>
-                      
+
                       <div className="form-control">
                         <label className="label cursor-pointer gap-2 p-0">
                           <input
                             type="checkbox"
                             className="checkbox checkbox-sm checkbox-primary"
                             checked={mostrarHistorialInactivo}
-                            onChange={(e) => setMostrarHistorialInactivo(e.target.checked)}
+                            onChange={(e) =>
+                              setMostrarHistorialInactivo(e.target.checked)
+                            }
                           />
-                          <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                          <span className="label-text whitespace-nowrap">
+                            Mostrar Inactivos
+                          </span>
                         </label>
                       </div>
                     </div>
-                
+
                     {/* Botones de filtro */}
                     <div className="flex gap-2 flex-wrap mb-4">
                       <button
-                        onClick={() => setFiltroTipo('Todos')}
+                        onClick={() => setFiltroTipo("Todos")}
                         className={`btn btn-xs ${
-                          filtroTipo === 'Todos' 
-                            ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
-                            : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                          filtroTipo === "Todos"
+                            ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
+                            : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
                         }`}
                       >
                         Todos
@@ -799,9 +987,9 @@ const Mascotas = memo(() => {
                           key={tipo}
                           onClick={() => setFiltroTipo(tipo)}
                           className={`btn btn-xs ${
-                            filtroTipo === tipo 
-                              ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
-                              : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                            filtroTipo === tipo
+                              ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
+                              : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
                           }`}
                         >
                           {tipo}
@@ -813,29 +1001,42 @@ const Mascotas = memo(() => {
 
                 {!mascotaSeleccionada ? (
                   <div className="text-center py-12 text-gray-500">
-                    <ClipboardList className="mx-auto mb-4 text-gray-300" size={64} />
-                    <p className="text-lg font-semibold mb-2">Seleccione un Cliente y Mascota</p>
-                    <p className="text-sm">Para ver o gestionar el historial clínico, primero debe seleccionar un cliente y una de sus mascotas</p>
+                    <ClipboardList
+                      className="mx-auto mb-4 text-gray-300"
+                      size={64}
+                    />
+                    <p className="text-lg font-semibold mb-2">
+                      Seleccione un Cliente y Mascota
+                    </p>
+                    <p className="text-sm">
+                      Para ver o gestionar el historial clínico, primero debe
+                      seleccionar un cliente y una de sus mascotas
+                    </p>
                   </div>
                 ) : loadingHistorial ? (
                   <div className="flex justify-center items-center py-8">
                     <span className="loading loading-spinner loading-lg text-blue-500"></span>
-                    <span className="ml-3 text-gray-600">Cargando historial...</span>
+                    <span className="ml-3 text-gray-600">
+                      Cargando historial...
+                    </span>
                   </div>
                 ) : historialesFiltrados.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
-                    <ClipboardList className="mx-auto mb-3 text-gray-400" size={48} />
+                    <ClipboardList
+                      className="mx-auto mb-3 text-gray-400"
+                      size={48}
+                    />
                     <p className="text-lg font-semibold">
-                      {busquedaHistorial || filtroTipo !== 'Todos' 
-                        ? 'No se encontraron registros' 
-                        : 'Sin historial clínico'}
+                      {busquedaHistorial || filtroTipo !== "Todos"
+                        ? "No se encontraron registros"
+                        : "Sin historial clínico"}
                     </p>
                     <p className="text-sm mt-2">
-                      {busquedaHistorial 
-                        ? `No hay resultados para "${busquedaHistorial}"` 
-                        : filtroTipo !== 'Todos' 
-                          ? `No hay registros de tipo "${filtroTipo}"` 
-                          : 'Esta mascota aún no tiene registros en su historial clínico'}
+                      {busquedaHistorial
+                        ? `No hay resultados para "${busquedaHistorial}"`
+                        : filtroTipo !== "Todos"
+                          ? `No hay registros de tipo "${filtroTipo}"`
+                          : "Esta mascota aún no tiene registros en su historial clínico"}
                     </p>
                   </div>
                 ) : (
@@ -852,7 +1053,9 @@ const Mascotas = memo(() => {
                                 const config = getTipoConfig(h.tipo);
                                 const IconComponent = config.icon;
                                 return (
-                                  <span className={`badge badge-sm ${config.badgeClass} gap-2 text-white`}>
+                                  <span
+                                    className={`badge badge-sm ${config.badgeClass} gap-2 text-white`}
+                                  >
                                     <IconComponent size={14} />
                                     {h.tipo}
                                   </span>
@@ -867,7 +1070,9 @@ const Mascotas = memo(() => {
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
-                            <span className="text-xs text-gray-500">{h.fecha}</span>
+                            <span className="text-xs text-gray-500">
+                              {h.fecha}
+                            </span>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -885,7 +1090,7 @@ const Mascotas = memo(() => {
                     ))}
                   </div>
                 )}
-                
+
                 {/* Paginación */}
                 <Pagination
                   currentPage={paginaHistorial}
@@ -898,30 +1103,46 @@ const Mascotas = memo(() => {
             )}
 
             {/* Tab Content: Vacunas */}
-            {tabActiva === 'vacunas' && (
+            {tabActiva === "vacunas" && (
               <div>
                 {/* Selección de Cliente y Mascota */}
                 <div className="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <ComboBox
-                      value={clientesActivos.find(c => c.userID === clienteVacunaSeleccionado)?.nombreCompleto || ""}
-                      onChange={(nombreCompleto) => {
-                        const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                      value={
+                        clientesActivos.find(
+                          (c) => c.userID === clienteVacunaSeleccionado,
+                        )?.nombre || ""
+                      }
+                      onChange={(nombre) => {
+                        const cliente = clientesActivos.find(
+                          (c) => c.nombre === nombre,
+                        );
                         setClienteVacunaSeleccionado(cliente?.userID || "");
                       }}
-                      options={clientesActivos.map(c => c.nombreCompleto)}
+                      options={clientesActivos.map((c) => c.nombre)}
                       placeholder="Seleccionar cliente..."
                       label="Cliente (Dueño)"
                       allowCustom={false}
                     />
                     <ComboBox
-                      value={mascotasDelClienteVacuna.find(m => m.id === mascotaVacunaSeleccionada)?.nombre || ""}
+                      value={
+                        mascotasDelClienteVacuna.find(
+                          (m) => m.id === mascotaVacunaSeleccionada,
+                        )?.nombre || ""
+                      }
                       onChange={(nombre) => {
-                        const mascota = mascotasDelClienteVacuna.find(m => m.nombre === nombre);
+                        const mascota = mascotasDelClienteVacuna.find(
+                          (m) => m.nombre === nombre,
+                        );
                         setMascotaVacunaSeleccionada(mascota?.id || "");
                       }}
-                      options={mascotasDelClienteVacuna.map(m => m.nombre)}
-                      placeholder={clienteVacunaSeleccionado ? "Seleccionar mascota..." : "Primero seleccione un cliente"}
+                      options={mascotasDelClienteVacuna.map((m) => m.nombre)}
+                      placeholder={
+                        clienteVacunaSeleccionado
+                          ? "Seleccionar mascota..."
+                          : "Primero seleccione un cliente"
+                      }
                       label="Mascota"
                       allowCustom={false}
                       className={!clienteVacunaSeleccionado ? "opacity-50" : ""}
@@ -935,7 +1156,11 @@ const Mascotas = memo(() => {
                         <span className="text-sm font-medium text-gray-700">
                           Mostrando vacunas de:{" "}
                           <span className="text-purple-600 font-semibold">
-                            {mascotasDelClienteVacuna.find(m => m.id === mascotaVacunaSeleccionada)?.nombre}
+                            {
+                              mascotasDelClienteVacuna.find(
+                                (m) => m.id === mascotaVacunaSeleccionada,
+                              )?.nombre
+                            }
                           </span>
                         </span>
                       </div>
@@ -961,36 +1186,41 @@ const Mascotas = memo(() => {
                       onChange={(e) => setBusquedaVacuna(e.target.value)}
                     />
                   </div>
-                  
+
                   <div className="form-control">
                     <label className="label cursor-pointer gap-2 p-0">
                       <input
                         type="checkbox"
                         className="checkbox checkbox-sm checkbox-primary"
                         checked={mostrarVacunasInactivas}
-                        onChange={(e) => setMostrarVacunasInactivas(e.target.checked)}
+                        onChange={(e) =>
+                          setMostrarVacunasInactivas(e.target.checked)
+                        }
                       />
-                      <span className="label-text whitespace-nowrap">Mostrar Inactivos</span>
+                      <span className="label-text whitespace-nowrap">
+                        Mostrar Inactivos
+                      </span>
                     </label>
                   </div>
-                  
+
                   {!mascotaVacunaSeleccionada && (
-                    <BtnAgregar 
-                      icon={<CirclePlus />} 
-                      title="Vacuna" 
-                      modalName="modal-vacunas" 
+                    <BtnAgregar
+                      icon={<CirclePlus />}
+                      title="Vacuna"
+                      color="#73B2D9"
+                      modalName="modal-vacunas"
                     />
                   )}
                 </div>
-                
+
                 {/* Botones de filtro */}
                 <div className="flex gap-2 flex-wrap mb-4">
                   <button
-                    onClick={() => setFiltroTipoVacuna('Todos')}
+                    onClick={() => setFiltroTipoVacuna("Todos")}
                     className={`btn btn-xs ${
-                      filtroTipoVacuna === 'Todos' 
-                        ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
-                        : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                      filtroTipoVacuna === "Todos"
+                        ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
+                        : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
                     }`}
                   >
                     Todos
@@ -1000,9 +1230,9 @@ const Mascotas = memo(() => {
                       key={tipo}
                       onClick={() => setFiltroTipoVacuna(tipo)}
                       className={`btn btn-xs ${
-                        filtroTipoVacuna === tipo 
-                          ? 'bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]' 
-                          : 'btn-ghost hover:bg-[#E3EFFB] text-[#30618C]'
+                        filtroTipoVacuna === tipo
+                          ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
+                          : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
                       }`}
                     >
                       {tipo}
@@ -1013,22 +1243,24 @@ const Mascotas = memo(() => {
                 {loadingVacunas ? (
                   <div className="flex justify-center items-center py-8">
                     <span className="loading loading-spinner loading-lg text-blue-500"></span>
-                    <span className="ml-3 text-gray-600">Cargando vacunas...</span>
+                    <span className="ml-3 text-gray-600">
+                      Cargando vacunas...
+                    </span>
                   </div>
                 ) : vacunasFiltradas.length === 0 ? (
                   <div className="text-center py-8 text-gray-500">
                     <Syringe className="mx-auto mb-3 text-gray-400" size={48} />
                     <p className="text-lg font-semibold">
-                      {busquedaVacuna || filtroTipoVacuna !== 'Todos' 
-                        ? 'No se encontraron vacunas' 
-                        : 'No hay vacunas registradas'}
+                      {busquedaVacuna || filtroTipoVacuna !== "Todos"
+                        ? "No se encontraron vacunas"
+                        : "No hay vacunas registradas"}
                     </p>
                     <p className="text-sm mt-2">
-                      {busquedaVacuna 
-                        ? `No hay resultados para "${busquedaVacuna}"` 
-                        : filtroTipoVacuna !== 'Todos' 
-                          ? `No hay vacunas de tipo "${filtroTipoVacuna}"` 
-                          : 'No hay vacunas para mostrar'}
+                      {busquedaVacuna
+                        ? `No hay resultados para "${busquedaVacuna}"`
+                        : filtroTipoVacuna !== "Todos"
+                          ? `No hay vacunas de tipo "${filtroTipoVacuna}"`
+                          : "No hay vacunas para mostrar"}
                     </p>
                   </div>
                 ) : (
@@ -1047,12 +1279,20 @@ const Mascotas = memo(() => {
                               Mascota: {v.nombreMascota}
                             </p>
                             <p className="text-sm text-gray-600">
-                              Aplicada: {new Date(v.fechaAplicacion).toLocaleDateString('es-CR')}
+                              Aplicada:{" "}
+                              {new Date(v.fechaAplicacion).toLocaleDateString(
+                                "es-CR",
+                              )}
                             </p>
                             <p className="text-xs text-gray-500 mt-1">
-                              Próxima: {new Date(v.proximaAplicacion).toLocaleDateString('es-CR')}
+                              Próxima:{" "}
+                              {new Date(v.proximaAplicacion).toLocaleDateString(
+                                "es-CR",
+                              )}
                             </p>
-                            <p className="text-xs text-gray-500">{v.nombreEmpleado}</p>
+                            <p className="text-xs text-gray-500">
+                              {v.nombreEmpleado}
+                            </p>
                           </div>
                           <div className="flex gap-1 flex-shrink-0">
                             <button
@@ -1083,7 +1323,7 @@ const Mascotas = memo(() => {
                     ))}
                   </div>
                 )}
-                
+
                 {/* Paginación */}
                 <Pagination
                   currentPage={paginaVacunas}
@@ -1096,7 +1336,7 @@ const Mascotas = memo(() => {
             )}
 
             {/* Tab Content: Alertas Generales */}
-            {tabActiva === 'alertas' && (
+            {tabActiva === "alertas" && (
               <div>
                 {/* Filtros de cliente y mascota */}
                 <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
@@ -1108,24 +1348,40 @@ const Mascotas = memo(() => {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <ComboBox
-                      value={clientesActivos.find(c => c.userID === clienteAlertaSeleccionado)?.nombreCompleto || ""}
-                      onChange={(nombreCompleto) => {
-                        const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                      value={
+                        clientesActivos.find(
+                          (c) => c.userID === clienteAlertaSeleccionado,
+                        )?.nombre || ""
+                      }
+                      onChange={(nombre) => {
+                        const cliente = clientesActivos.find(
+                          (c) => c.nombre === nombre,
+                        );
                         setClienteAlertaSeleccionado(cliente?.userID || "");
                       }}
-                      options={clientesActivos.map(c => c.nombreCompleto)}
+                      options={clientesActivos.map((c) => c.nombre)}
                       placeholder="Filtrar por cliente..."
                       label="Cliente (Dueño)"
                       allowCustom={false}
                     />
                     <ComboBox
-                      value={mascotasDelClienteAlerta.find(m => m.id === mascotaAlertaSeleccionada)?.nombre || ""}
+                      value={
+                        mascotasDelClienteAlerta.find(
+                          (m) => m.id === mascotaAlertaSeleccionada,
+                        )?.nombre || ""
+                      }
                       onChange={(nombre) => {
-                        const mascota = mascotasDelClienteAlerta.find(m => m.nombre === nombre);
+                        const mascota = mascotasDelClienteAlerta.find(
+                          (m) => m.nombre === nombre,
+                        );
                         setMascotaAlertaSeleccionada(mascota?.id || "");
                       }}
-                      options={mascotasDelClienteAlerta.map(m => m.nombre)}
-                      placeholder={clienteAlertaSeleccionado ? "Filtrar por mascota..." : "Primero seleccione un cliente"}
+                      options={mascotasDelClienteAlerta.map((m) => m.nombre)}
+                      placeholder={
+                        clienteAlertaSeleccionado
+                          ? "Filtrar por mascota..."
+                          : "Primero seleccione un cliente"
+                      }
                       label="Mascota"
                       allowCustom={false}
                       className={!clienteAlertaSeleccionado ? "opacity-50" : ""}
@@ -1151,9 +1407,13 @@ const Mascotas = memo(() => {
                         type="checkbox"
                         className="checkbox checkbox-sm checkbox-error"
                         checked={mostrarAlertasVencidas}
-                        onChange={(e) => setMostrarAlertasVencidas(e.target.checked)}
+                        onChange={(e) =>
+                          setMostrarAlertasVencidas(e.target.checked)
+                        }
                       />
-                      <span className="label-text whitespace-nowrap text-red-700 font-medium">Mostrar Vencidas</span>
+                      <span className="label-text whitespace-nowrap text-red-700 font-medium">
+                        Mostrar Vencidas
+                      </span>
                     </label>
                   </div>
                 </div>
@@ -1162,7 +1422,9 @@ const Mascotas = memo(() => {
                 {loadingVacunas ? (
                   <div className="flex justify-center items-center py-8">
                     <span className="loading loading-spinner loading-lg text-red-500"></span>
-                    <span className="ml-3 text-gray-600">Cargando alertas...</span>
+                    <span className="ml-3 text-gray-600">
+                      Cargando alertas...
+                    </span>
                   </div>
                 ) : alertasFiltradas.length === 0 ? (
                   <div className="text-center py-12 text-gray-500">
@@ -1183,31 +1445,36 @@ const Mascotas = memo(() => {
                 ) : (
                   <div className="space-y-3">
                     {alertasPaginadas.map((v) => {
-                      const mascota = mascotas.find(m => m.id === v.mascotaID);
+                      const mascota = mascotas.find(
+                        (m) => m.id === v.mascotaID,
+                      );
                       const diasAbs = Math.abs(v.diasParaVencer);
                       const esUrgente = !v.estaVencida && v.diasParaVencer <= 7;
-                      const esModerada = !v.estaVencida && v.diasParaVencer > 7 && v.diasParaVencer <= 30;
+                      const esModerada =
+                        !v.estaVencida &&
+                        v.diasParaVencer > 7 &&
+                        v.diasParaVencer <= 30;
 
                       const borderColor = v.estaVencida
-                        ? 'border-red-600'
+                        ? "border-red-600"
                         : esUrgente
-                          ? 'border-orange-500'
+                          ? "border-orange-500"
                           : esModerada
-                            ? 'border-yellow-500'
-                            : 'border-blue-400';
+                            ? "border-yellow-500"
+                            : "border-blue-400";
 
                       const badgeClass = v.estaVencida
-                        ? 'badge-error'
+                        ? "badge-error"
                         : esUrgente
-                          ? 'bg-orange-500 text-white border-orange-500'
+                          ? "bg-orange-500 text-white border-orange-500"
                           : esModerada
-                            ? 'badge-warning'
-                            : 'badge-info';
+                            ? "badge-warning"
+                            : "badge-info";
 
                       const badgeText = v.estaVencida
-                        ? `Vencida hace ${diasAbs} día${diasAbs !== 1 ? 's' : ''}`
+                        ? `Vencida hace ${diasAbs} día${diasAbs !== 1 ? "s" : ""}`
                         : esUrgente
-                          ? `Vence en ${v.diasParaVencer} día${v.diasParaVencer !== 1 ? 's' : ''}`
+                          ? `Vence en ${v.diasParaVencer} día${v.diasParaVencer !== 1 ? "s" : ""}`
                           : esModerada
                             ? `Vence en ${v.diasParaVencer} días`
                             : `Próxima: ${v.diasParaVencer} días`;
@@ -1220,23 +1487,38 @@ const Mascotas = memo(() => {
                           <div className="flex justify-between items-start gap-4">
                             <div className="flex-1">
                               <div className="flex items-center gap-2 mb-2 flex-wrap">
-                                <span className="font-bold text-[#263238]">{v.nombreMascota}</span>
+                                <span className="font-bold text-[#263238]">
+                                  {v.nombreMascota}
+                                </span>
                                 {mascota && (
-                                  <span className="text-xs text-gray-500">({mascota.clienteNombre})</span>
+                                  <span className="text-xs text-gray-500">
+                                    ({mascota.clienteNombre})
+                                  </span>
                                 )}
-                                <span className={`badge badge-sm ${badgeClass} font-semibold`}>
+                                <span
+                                  className={`badge badge-sm ${badgeClass} font-semibold`}
+                                >
                                   {badgeText}
                                 </span>
                               </div>
                               <p className="text-sm text-gray-700">
-                                <span className="font-semibold">Vacuna:</span> {v.tipoVacunaNombre}
+                                <span className="font-semibold">Vacuna:</span>{" "}
+                                {v.tipoVacunaNombre}
                               </p>
                               <p className="text-sm text-gray-600">
-                                <span className="font-semibold">Próxima aplicación:</span>{" "}
-                                {new Date(v.proximaAplicacion).toLocaleDateString('es-CR')}
+                                <span className="font-semibold">
+                                  Próxima aplicación:
+                                </span>{" "}
+                                {new Date(
+                                  v.proximaAplicacion,
+                                ).toLocaleDateString("es-CR")}
                               </p>
                               <p className="text-xs text-gray-500 mt-1">
-                                Aplicada: {new Date(v.fechaAplicacion).toLocaleDateString('es-CR')} — Dr. {v.nombreEmpleado}
+                                Aplicada:{" "}
+                                {new Date(v.fechaAplicacion).toLocaleDateString(
+                                  "es-CR",
+                                )}{" "}
+                                — Dr. {v.nombreEmpleado}
                               </p>
                             </div>
                             <div className="flex gap-1 flex-shrink-0">
@@ -1286,14 +1568,17 @@ const Mascotas = memo(() => {
 
       {/* Modales */}
       <ModalRegistrarMascota onGuardado={recargarMascotas} />
-      <ModalEditarMascota mascota={seleccionada} onGuardado={recargarMascotas} />
-      <ModalConfirmarEstado 
-        mascota={seleccionada} 
-        accion={accionEstado} 
+      <ModalEditarMascota
+        mascota={seleccionada}
+        onGuardado={recargarMascotas}
+      />
+      <ModalConfirmarEstado
+        mascota={seleccionada}
+        accion={accionEstado}
         onConfirmar={handleConfirmarEstado}
       />
-      <ModalHistorialClinico 
-        mascotaId={mascotaParaHistorial?.id || ""} 
+      <ModalHistorialClinico
+        mascotaId={mascotaParaHistorial?.id || ""}
         mascotaNombre={mascotaParaHistorial?.nombre || ""}
         onGuardado={recargarHistoriales}
         isOpen={modalHistorialAbierto}
@@ -1302,20 +1587,24 @@ const Mascotas = memo(() => {
           setMascotaParaHistorial(null);
         }}
       />
-      <ModalVacunas 
-        onSuccess={recargarVacunas} 
+      <ModalVacunas
+        onSuccess={recargarVacunas}
         mascotaID={mascotaVacunaSeleccionada || undefined}
-        nombreMascota={mascotasDelClienteVacuna.find(m => m.id === mascotaVacunaSeleccionada)?.nombre}
+        nombreMascota={
+          mascotasDelClienteVacuna.find(
+            (m) => m.id === mascotaVacunaSeleccionada,
+          )?.nombre
+        }
       />
-      <ModalEditarHistorial 
-        historial={historialParaEditar} 
+      <ModalEditarHistorial
+        historial={historialParaEditar}
         onActualizado={handleHistorialActualizado}
       />
       <ModalConfirmarEliminarHistorial
         historial={historialParaEliminar}
         onConfirmar={confirmarEliminarHistorial}
       />
-      <ModalDetalleHistorial 
+      <ModalDetalleHistorial
         historial={historialSeleccionado}
         historialesTodos={historiales}
         onActualizado={recargarHistoriales}
@@ -1324,7 +1613,10 @@ const Mascotas = memo(() => {
         rolUsuario={rolUsuario}
       />
       <ModalDetalleVacuna vacuna={vacunaSeleccionada} />
-      <ModalEditarVacuna vacuna={vacunaParaEditar} onGuardado={recargarVacunas} />
+      <ModalEditarVacuna
+        vacuna={vacunaParaEditar}
+        onGuardado={recargarVacunas}
+      />
     </div>
   );
 });
