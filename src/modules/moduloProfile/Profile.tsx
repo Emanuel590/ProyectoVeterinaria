@@ -173,7 +173,7 @@ const Profile = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#B42318] text-xs sm:text-sm font-medium border border-[#F4C7C4] shadow-sm hover:bg-[#FDECEC] transition-colors"
+            className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-[#B42318] text-xs sm:text-sm font-medium border border-[#F4C7C4] shadow-sm hover:bg-[#FDECEC] transition-colors"
           >
             <LogOut size={16} />
             Cerrar sesión

@@ -12,7 +12,7 @@ import "react-toastify/dist/ReactToastify.css";
 function App() {
   const { usuario } = useAuth();
 
-  const role = usuario?.roleID ?? 1;
+  const role = usuario?.roleID ?? 0;
 
 
   return (
