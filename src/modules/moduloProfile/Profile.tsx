@@ -1,95 +1,156 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, Phone, MapPin, Lock, User, LogOut } from "lucide-react";
+import { Mail, Phone, Lock, User, LogOut } from "lucide-react";
 import { useFetchID } from "../../global/hooks/useFetchID";
 import type { ClienteResponse } from "../../services/clientes.service";
 import { useAuth } from "../moduloLogin/components/AuthContext";
+import { EditarContrasenaAsync, EditarCorreoAsync, EditarTelefonoAsync } from "./services/Profile.Service";
 
-type Cliente = {
-  nombre: string;
-  correo: string;
-  telefono: string;
-  direccion: string;
-};
+interface ProfileFormErrors {
+  correo?: string;
+  telefono?: string;
+}
+
+interface PassFormErrors {
+  passNueva?: string;
+  passConfirmacion?: string;
+}
 
 const Profile = () => {
   const navigate = useNavigate();
+  const { logout, usuario } = useAuth();
 
-  const [cliente, setCliente] = useState<Cliente>({
-    nombre: "Juan Pérez",
-    correo: "juan.perez@example.com",
-    telefono: "+506 8888-8888",
-    direccion: "San José, Costa Rica",
-  });
-
-  const {logout, usuario} = useAuth();
-
-  const [correo, setCorreo] = useState(cliente.correo);
-  const [telefono, setTelefono] = useState(cliente.telefono);
-  const [direccion, setDireccion] = useState(cliente.direccion);
-
-  const {dataID: clienteInfo} = useFetchID<ClienteResponse>(
+  const { dataID: clienteInfo } = useFetchID<ClienteResponse>(
     "Clientes",
     usuario?.userID ?? ""
-  )
+  );
 
+  // --- Estado del formulario de perfil ---
+  const [correo, setCorreo] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [profileErrors, setProfileErrors] = useState<ProfileFormErrors>({});
+  const [mensajePerfil, setMensajePerfil] = useState<string | null>(null);
+  const [loadingPerfil, setLoadingPerfil] = useState(false);
+
+  // --- Estado del formulario de contraseña ---
   const [passActual, setPassActual] = useState("");
   const [passNueva, setPassNueva] = useState("");
   const [passConfirmacion, setPassConfirmacion] = useState("");
-
-  const [mensajePerfil, setMensajePerfil] = useState<string | null>(null);
+  const [passErrors, setPassErrors] = useState<PassFormErrors>({});
   const [mensajePass, setMensajePass] = useState<string | null>(null);
   const [errorPass, setErrorPass] = useState<string | null>(null);
 
-  const handleActualizarPerfil = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  // Precarga los datos cuando llegan del fetch
+  useEffect(() => {
+    if (clienteInfo) {
+      setCorreo(clienteInfo.correo ?? "");
+      setTelefono(String(clienteInfo.telefono ?? ""));
+    }
+  }, [clienteInfo]);
 
+  // --- Validación de perfil ---
+  const validatePerfil = (): boolean => {
+    const errors: ProfileFormErrors = {};
 
+    if (telefono.replace(/\D/g, "").length !== 8) {
+      errors.telefono = "El teléfono debe tener exactamente 8 dígitos.";
+    }
 
-    setCliente((prev) => ({
-      ...prev,
-      correo,
-      telefono,
-      direccion,
-    }));
-
-    setMensajePerfil("La información de tu perfil se actualizó correctamente.");
-    setTimeout(() => setMensajePerfil(null), 4000);
+    setProfileErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
-  const handleCambiarPass = (e: FormEvent<HTMLFormElement>) => {
+  // --- Validación de contraseña ---
+  const validatePass = (): boolean => {
+    const errors: PassFormErrors = {};
+
+    const passwordRegex = /^(?=.*\d).{4,}$/;
+    if (!passwordRegex.test(passNueva)) {
+      errors.passNueva = "Mínimo 4 caracteres y al menos un número.";
+    }
+
+    if (passNueva !== passConfirmacion) {
+      errors.passConfirmacion = "Las contraseñas no coinciden.";
+    }
+
+    setPassErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleActualizarPerfil = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setProfileErrors({});
+    setMensajePerfil(null);
+
+    if (!validatePerfil()) return;
+
+    setLoadingPerfil(true);
+    try {
+      // TODO: reemplaza con tu servicio real cuando lo tengas
+      await EditarTelefonoAsync(usuario!.userID, { telefono: +telefono });
+
+      await EditarCorreoAsync(usuario!.userID, { correo });
+
+      setMensajePerfil("Perfil actualizado correctamente.");
+      setTimeout(() => setMensajePerfil(null), 4000);
+    } catch (err: any) {
+      const message = err?.response?.data?.message ?? err?.message ?? "";
+      const status = err?.response?.status;
+
+      if (
+        status === 409 ||
+        message.toLowerCase().includes("correo") ||
+        message.toLowerCase().includes("email") ||
+        message.toLowerCase().includes("duplicate") ||
+        message.toLowerCase().includes("ya existe")
+      ) {
+        setProfileErrors({ correo: "Este correo ya está registrado por otro usuario." });
+      } else {
+        setProfileErrors({ correo: "Error al actualizar. Intente de nuevo." });
+      }
+    } finally {
+      setLoadingPerfil(false);
+    }
+  };
+
+  // --- Submit contraseña ---
+  const handleCambiarPass = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setPassErrors({});
     setErrorPass(null);
     setMensajePass(null);
 
-    if (passNueva !== passConfirmacion) {
-      setErrorPass("La nueva contraseña y la confirmación no coinciden.");
-      return;
+    if (!validatePass()) return; 
+
+    try {
+      await EditarContrasenaAsync(usuario!.userID, {
+        contrasenaHASH: passActual,
+        nuevaContrasena: passNueva,
+      });
+
+      setMensajePass("Contraseña actualizada correctamente.");
+      setPassActual("");
+      setPassNueva("");
+      setPassConfirmacion("");
+      setTimeout(() => setMensajePass(null), 4000);
+    } catch (err: any) {
+      const message = err?.response?.data?.message ?? err?.message ?? "";
+      const status = err?.response?.status;
+
+      if (status === 401 || message.toLowerCase().includes("actual") || message.toLowerCase().includes("incorrecta")) {
+        setErrorPass("La contraseña actual es incorrecta.");
+      } else {
+        setErrorPass("Error al cambiar la contraseña. Intente de nuevo.");
+      }
     }
-
-    if (passNueva.length < 6) {
-      setErrorPass("La nueva contraseña debe tener al menos 6 caracteres.");
-      return;
-    }
-
-
-    console.log("Cambiar contraseña:", { passActual, passNueva });
-
-    setMensajePass("Tu contraseña se actualizó correctamente.");
-    setPassActual("");
-    setPassNueva("");
-    setPassConfirmacion("");
-
-    setTimeout(() => setMensajePass(null), 4000);
   };
 
   const handleLogout = () => {
     logout();
-    navigate("/");  
+    navigate("/");
   };
 
-    const nombreCompleto = clienteInfo?.nombre + " " + clienteInfo?.primerApellido + " " + clienteInfo?.segundoApellido;
-
+  const nombreCompleto = clienteInfo?.nombreCompleto ?? `${clienteInfo?.nombre ?? ""} ${clienteInfo?.primerApellido ?? ""} ${clienteInfo?.segundoApellido ?? ""}`.trim();
 
   return (
     <main className="bg-[#F5F7FB] min-h-screen pt-6 pb-12">
@@ -101,7 +162,7 @@ const Profile = () => {
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-semibold text-[#123553]">
-                {nombreCompleto ?? "Mi Perfil"}
+                {nombreCompleto || "Mi Perfil"}
               </h1>
               <p className="text-xs sm:text-sm text-[#4C5A6D]">
                 Visualiza y actualiza tu información personal registrada en la veterinaria.
@@ -120,24 +181,24 @@ const Profile = () => {
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[1.2fr,1fr] items-start">
+          {/* Información del cliente */}
           <section className="bg-white rounded-3xl shadow-md border border-[#D5E2F5] px-5 sm:px-7 py-6 sm:py-7">
             <h2 className="text-sm font-semibold text-[#123553] mb-2">
               Información del cliente
             </h2>
             <p className="text-xs sm:text-sm text-[#4C5A6D] mb-4">
-              Aquí podés ver y actualizar el correo, teléfono y dirección registrados.
+              Aquí podés ver y actualizar el correo y teléfono registrados.
             </p>
 
             <div className="mb-4 pb-4 border-b border-[#E1E7F3]">
-              <p className="text-xs font-medium text-[#8893A8] mb-1">
-                Nombre completo
-              </p>
+              <p className="text-xs font-medium text-[#8893A8] mb-1">Nombre completo</p>
               <p className="text-sm sm:text-base font-semibold text-[#123553]">
-                {nombreCompleto ?? "Mi Perfil"}
+                {nombreCompleto || "—"}
               </p>
             </div>
 
             <form onSubmit={handleActualizarPerfil} className="space-y-4">
+              {/* Correo */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#4C5A6D] flex items-center gap-1.5">
                   <Mail size={14} className="text-[#30618C]" />
@@ -147,12 +208,20 @@ const Profile = () => {
                   type="email"
                   required
                   value={correo}
-                  onChange={(e) => setCorreo(e.target.value)}
-                  className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                  onChange={(e) => {
+                    setCorreo(e.target.value);
+                    setProfileErrors(prev => ({ ...prev, correo: undefined }));
+                  }}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0] bg-[#F8FAFF] ${profileErrors.correo ? "border-red-400" : "border-[#CED9EC]"
+                    }`}
                   placeholder="tu.correo@ejemplo.com"
                 />
+                {profileErrors.correo && (
+                  <p className="text-xs text-red-500">{profileErrors.correo}</p>
+                )}
               </div>
 
+              {/* Teléfono */}
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-[#4C5A6D] flex items-center gap-1.5">
                   <Phone size={14} className="text-[#30618C]" />
@@ -162,25 +231,18 @@ const Profile = () => {
                   type="tel"
                   required
                   value={telefono}
-                  onChange={(e) => setTelefono(e.target.value)}
-                  className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
-                  placeholder="+506 0000-0000"
+                  onChange={(e) => {
+                    setTelefono(e.target.value);
+                    setProfileErrors(prev => ({ ...prev, telefono: undefined }));
+                  }}
+                  className={`w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0] bg-[#F8FAFF] ${profileErrors.telefono ? "border-red-400" : "border-[#CED9EC]"
+                    }`}
+                  placeholder="88001234"
                 />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-[#4C5A6D] flex items-center gap-1.5">
-                  <MapPin size={14} className="text-[#30618C]" />
-                  Dirección
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  value={direccion}
-                  onChange={(e) => setDireccion(e.target.value)}
-                  className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none resize-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
-                  placeholder="Ej: Provincia, cantón, señas..."
-                />
+                {profileErrors.telefono
+                  ? <p className="text-xs text-red-500">{profileErrors.telefono}</p>
+                  : <p className="text-xs text-gray-400">Debe tener exactamente 8 dígitos.</p>
+                }
               </div>
 
               {mensajePerfil && (
@@ -192,14 +254,16 @@ const Profile = () => {
               <div className="pt-2 flex justify-end">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3E7FB0] text-white text-xs sm:text-sm font-medium shadow-md hover:bg-[#356e97] hover:shadow-lg transition-all"
+                  disabled={loadingPerfil}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#3E7FB0] text-white text-xs sm:text-sm font-medium shadow-md hover:bg-[#356e97] hover:shadow-lg transition-all disabled:opacity-60"
                 >
-                  Guardar cambios
+                  {loadingPerfil ? "Guardando..." : "Guardar cambios"}
                 </button>
               </div>
             </form>
           </section>
 
+          {/* Cambiar contraseña */}
           <aside className="space-y-5">
             <section className="bg-white rounded-3xl shadow-md border border-[#D5E2F5] px-5 sm:px-6 py-5">
               <h2 className="text-sm font-semibold text-[#123553] flex items-center gap-2 mb-2">
@@ -207,47 +271,56 @@ const Profile = () => {
                 Cambiar contraseña
               </h2>
               <p className="text-xs sm:text-sm text-[#4C5A6D] mb-3">
-                Si lo deseás, podés actualizar tu contraseña de acceso.
+                Ingresá tu contraseña actual y luego la nueva dos veces para confirmar.
               </p>
 
               <form onSubmit={handleCambiarPass} className="space-y-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#4C5A6D]">
-                    Contraseña actual
-                  </label>
+                  <label className="text-xs font-medium text-[#4C5A6D]">Contraseña actual</label>
                   <input
                     type="password"
                     required
                     value={passActual}
                     onChange={(e) => setPassActual(e.target.value)}
-                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#4C5A6D]">
-                    Nueva contraseña
-                  </label>
+                  <label className="text-xs font-medium text-[#4C5A6D]">Nueva contraseña</label>
                   <input
                     type="password"
                     required
                     value={passNueva}
-                    onChange={(e) => setPassNueva(e.target.value)}
-                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                    onChange={(e) => {
+                      setPassNueva(e.target.value);
+                      setPassErrors(prev => ({ ...prev, passNueva: undefined }));
+                    }}
+                    className={`w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] bg-[#F8FAFF] ${passErrors.passNueva ? "border-red-400" : "border-[#CED9EC]"
+                      }`}
                   />
+                  {passErrors.passNueva
+                    ? <p className="text-xs text-red-500">{passErrors.passNueva}</p>
+                    : <p className="text-xs text-gray-400">Mínimo 4 caracteres y un número.</p>
+                  }
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#4C5A6D]">
-                    Confirmar nueva contraseña
-                  </label>
+                  <label className="text-xs font-medium text-[#4C5A6D]">Confirmar nueva contraseña</label>
                   <input
                     type="password"
                     required
                     value={passConfirmacion}
-                    onChange={(e) => setPassConfirmacion(e.target.value)}
-                    className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                    onChange={(e) => {
+                      setPassConfirmacion(e.target.value);
+                      setPassErrors(prev => ({ ...prev, passConfirmacion: undefined }));
+                    }}
+                    className={`w-full rounded-xl border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] bg-[#F8FAFF] ${passErrors.passConfirmacion ? "border-red-400" : "border-[#CED9EC]"
+                      }`}
                   />
+                  {passErrors.passConfirmacion && (
+                    <p className="text-xs text-red-500">{passErrors.passConfirmacion}</p>
+                  )}
                 </div>
 
                 {errorPass && (
@@ -255,7 +328,6 @@ const Profile = () => {
                     {errorPass}
                   </div>
                 )}
-
                 {mensajePass && (
                   <div className="text-xs text-[#1B6E3F] bg-[#E0F5EA] border border-[#B5E2C8] rounded-xl px-3 py-2">
                     {mensajePass}
