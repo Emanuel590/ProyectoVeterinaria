@@ -8,7 +8,7 @@ import { EditarCliente } from "../services/ClienteServices";
 type Props = {
   idModal: string;
   onSuccess: () => void;
-  cliente: string; 
+  cliente: string;
 };
 
 
@@ -28,14 +28,14 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
     cliente
   );
 
-    const manejoErrores = () => {
-        if (form.nombre === "") return toast.error("El nombre es requerido")
-        if (form.primerApellido === "") return toast.error("El primer apellido es requerido")
-        if (form.segundoApellido === "") return toast.error("El segundo apellido es requerido")
-        if (form.telefono === 0) return toast.error("El telefono es requerido")
-        if (form.correo === ""){ return toast.error("El correo es requerido") } else {toast.error("No se pudo editar el usuario o el correo es repetido");}
-        
-    }
+  const manejoErrores = () => {
+    if (form.nombre === "") return toast.error("El nombre es requerido")
+    if (form.primerApellido === "") return toast.error("El primer apellido es requerido")
+    if (form.segundoApellido === "") return toast.error("El segundo apellido es requerido")
+    if (form.telefono === 0) return toast.error("El telefono es requerido")
+    if (form.correo === "") { return toast.error("El correo es requerido") } else { toast.error("No se pudo editar el usuario o el correo es repetido"); }
+
+  }
 
   useEffect(() => {
     if (!cliente) return;
@@ -76,6 +76,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
 
     try {
       await EditarCliente(cliente, form);
+      console.log(form)
 
       toast.success("Usuario editado con éxito");
       onSuccess();
@@ -89,6 +90,11 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
       <input type="checkbox" id={idModal} className="modal-toggle" />
       <div className="modal" role="dialog">
         <div className="modal-box">
+          <div className="flex justify-end m-0 p-0">
+            <label htmlFor={idModal} className="text-black cursor-pointer">
+              <X />
+            </label>
+          </div>
           <div className="text-center mb-4">
             <h2 className="font-bold text-lg">Editar Usuario</h2>
           </div>
@@ -105,7 +111,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
                   name="nombre"
                   value={form.nombre}
                   onChange={handleChange}
-                  
+
                 />
               </fieldset>
 
@@ -117,7 +123,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
                   name="primerApellido"
                   value={form.primerApellido}
                   onChange={handleChange}
-                  
+
                 />
               </fieldset>
 
@@ -129,7 +135,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
                   name="segundoApellido"
                   value={form.segundoApellido}
                   onChange={handleChange}
-                  
+
                 />
               </fieldset>
 
@@ -141,19 +147,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
                   name="correo"
                   value={form.correo}
                   onChange={handleChange}
-                  
-                />
-              </fieldset>
 
-              <fieldset className="fieldset">
-                <legend className="fieldset-legend">Fecha</legend>
-                <input
-                  className="input w-full rounded-2xl"
-                  type="datetime-local"
-                  name="fecha"
-                  value={form.fecha}
-                  onChange={handleChange}
-                  required
                 />
               </fieldset>
 
@@ -165,7 +159,7 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
                   name="telefono"
                   value={form.telefono}
                   onChange={handleChange}
-                  
+
                 />
               </fieldset>
             </div>
@@ -173,22 +167,14 @@ const ModalEditar = ({ idModal, onSuccess, cliente }: Props) => {
             <div className="text-center mt-6">
               <button
                 type="submit"
-                className="btn bg-[#73B2D9] rounded-2xl"
+                className="btn bg-[#73B2D9] rounded-2xl text-white"
                 disabled={loading || !cliente}
               >
-                Editar
+                Editar Cliente
               </button>
             </div>
           </form>
 
-          <div className="modal-action">
-            <label
-              htmlFor={idModal}
-              className="btn rounded-2xl bg-red-500 text-white"
-            >
-              <X />
-            </label>
-          </div>
         </div>
       </div>
     </div>

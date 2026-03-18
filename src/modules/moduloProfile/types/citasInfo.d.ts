@@ -8,3 +8,17 @@ export type CitasInfo = {
     EstadoCita: string;
 }
 
+
+export type EditarTelefono = {
+    telefono : number;
+}
+
+export type EditarCorreo = {
+    correo : string;
+}
+
+export type EditarContrasena = {
+    nuevaContrasena : string;
+    contrasenaHASH : string;
+}
+

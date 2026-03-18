@@ -6,16 +6,60 @@ import { localizerConst } from '../../layouts/dashBoardLayout/calendar/constants
 import { calendarInfo } from './utils/calendarInfo'
 import CalendarLayout from '../../layouts/dashBoardLayout/calendar/CalendarLayout'
 import TableLayout from '../../layouts/dashBoardLayout/table/tableLayout'
-import type { CitasDia } from './types/citasInfoType'
-import { citasDia, columnsCitasDia } from './utils/tableInfo'
+import { columnsCitasDia } from './utils/tableInfo'
 import ChartLineTwo from '../../layouts/dashBoardLayout/charts/ChartLineTwo'
 import { chartFacInfo } from './utils/chartFacInfo'
 import ModalEditar from './components/ModalEditar'
+import type { CitasResponse } from '../moduloCitas/types/citasInfo'
+import { useFetch } from '../../global/hooks/useFetch'
+import { useEffect, useState } from 'react'
+import { CalendarOff } from 'lucide-react'
+import { EditarCitaEstado } from '../moduloCitas/services/citas.service'
+import { toast } from 'react-toastify'
 
 const Inicio = () => {
-  return (
-    <div className="flex-1 overflow-auto relative z-10">
-      <Header title="Inicio" />
+    const { data, refetch } = useFetch<CitasResponse[]>('Citas/citasDiarias')
+    const [dataDiaria, setDataDiaria] = useState<CitasResponse[]>([])
+
+    const info = (data: CitasResponse[]) => {
+        setDataDiaria(data)
+    }
+
+    useEffect(() => {
+        if (data) {
+            info(data)
+        }
+    }, [data])
+
+    const onEstado = async (id: string) => {
+        const cita = (dataDiaria ?? []).find(x => x.citaID === id);
+        if (!cita) return toast.error("No se encontró la cita");
+
+
+        let nuevoEstadoID = 3;
+
+        if (cita.estado === "Pendiente") nuevoEstadoID = 4;
+        else if (cita.estado === "Completada") nuevoEstadoID = 5;
+        else if (cita.estado === "Cancelada") nuevoEstadoID = 3;
+
+        try {
+            await EditarCitaEstado(id, { estadoID: nuevoEstadoID });
+            toast.success("Estado actualizado");
+            refetch();
+        } catch (e: any) {
+            toast.error(e?.message ?? "No se pudo actualizar el estado");
+        }
+    };
+
+    const onEdit = (id: string) => {
+        console.log("Editar cita:", id);
+    };
+
+
+
+    return (
+        <div className="flex-1 overflow-auto relative z-10">
+            <Header title="Inicio" />
 
 
             <main className='max-w-7xl mx-auto py-6 px-4 lg:px-8'>
@@ -44,7 +88,29 @@ const Inicio = () => {
                     <div className='grid grid-cols-1 md:grid-cols-2 gap-6 sm:grid-cols-1'>
                         <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                             <h1 className='text-2xl font-bold py-4'>Citas del dia</h1>
-                            <TableLayout<CitasDia> data={citasDia} columns={columnsCitasDia} pageSizeInicial={5} />
+                            {
+                                dataDiaria.length !== 0 ?
+                                    (
+                                        <TableLayout<CitasResponse>
+                                            data={dataDiaria}
+                                            columns={columnsCitasDia(onEstado, onEdit)}
+                                            pageSizeInicial={5} />
+                                    )
+                                    : (
+                                        <>
+                                            <div className='my-30'>
+                                                <div className='flex justify-center items-center space-y-10'>
+                                                    <CalendarOff className='h-15 w-15 text-gray-400' />
+                                                </div>
+                                                <div className='text-center text-gray-400'>
+                                                    <h1 className='font-bold py-4'>No hay citas diarias</h1>
+                                                </div>
+                                            </div>
+                                        </>
+
+                                    )
+                            }
+
                         </div>
                         <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                             <h1 className='text-2xl font-bold py-4'>Calendario</h1>

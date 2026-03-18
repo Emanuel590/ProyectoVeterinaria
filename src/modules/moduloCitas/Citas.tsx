@@ -13,11 +13,41 @@ import ChartLineTwo from '../../layouts/dashBoardLayout/charts/ChartLineTwo'
 import ModalCitaEditar from './components/ModalCitaEditar'
 import type { CitasResponse } from './types/citasInfo'
 import { useFetch } from '../../global/hooks/useFetch'
+import { EditarCitaEstado } from './services/citas.service'
+import { useState } from 'react'
+import { toast } from 'react-toastify'
 
 const Citas = () => {
 
-    const { data } = useFetch<CitasResponse[]>('Citas')
-    
+    const { data, refetch } = useFetch<CitasResponse[]>('Citas')
+
+
+  const onEstado = async (id: string) => {
+    const cita = (data ?? []).find((x) => x.citaID === id);
+    if (!cita) return toast.error("No se encontró la cita");
+
+    let estadoIDActual = 3;
+    if (cita.estado === "Pendiente") estadoIDActual = 3;
+    else if (cita.estado === "Completada") estadoIDActual = 4;
+    else if (cita.estado === "Cancelada") estadoIDActual = 5;
+
+    let nuevoEstadoID = 3;
+    if (estadoIDActual === 3) nuevoEstadoID = 4;
+    else if (estadoIDActual === 4) nuevoEstadoID = 5;
+    else if (estadoIDActual === 5) nuevoEstadoID = 3;
+
+    try {
+      await EditarCitaEstado(id, { estadoID: nuevoEstadoID });
+      toast.success("Estado actualizado");
+      refetch(); 
+    } catch (e: any) {
+      toast.error(e?.message ?? "No se pudo actualizar el estado");
+    }
+  };
+
+  const onEdit = (id: string) => {
+    console.log(id);
+  };
 
 
 
@@ -57,8 +87,8 @@ const Citas = () => {
                             <h1 className='text-2xl font-bold py-4'>Citas</h1>
                             <BtnAgregar title='Agregar Citas' icon={<CirclePlus />} color='#73B2D9' modalName='AgregarCitas' />
                         </div>
-                        {/*<TableLayout<CitasResponse> columns={columnsCita} data={citasAgregar} />*/}
-                        <TableLayout<CitasResponse> columns={columnsCita} data={data ?? []} />
+
+                        <TableLayout<CitasResponse> columns={columnsCita(onEstado, onEdit)} data={data ?? []} />
                     </div>
                     <br />
                     <div className='grid grid-cols-1 gap-5 sm:grid-cols-2 mb-8'>
@@ -76,7 +106,7 @@ const Citas = () => {
 
                 </motion.div>
 
-                <ModalCita idModal='AgregarCitas' />
+                <ModalCita idModal='AgregarCitas' onSuccess={refetch} />
                 <ModalCitaEditar idModal='EditarCitas' />
 
 

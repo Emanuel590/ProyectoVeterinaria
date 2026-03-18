@@ -1,11 +1,16 @@
-import { useState, useEffect } from 'react';
-import { mascotasService } from '../services/mascotas.service';
-import type { Mascota } from '../types/mascota';
+import { useState, useEffect } from "react";
+import { mascotasService } from "../services/mascotas.service";
+import type { Mascota } from "../types/mascota";
 
 /**
- * Hook para obtener todas las mascotas
+ * Hook para obtener mascotas.
+ * - Sin userID: carga todas (admin/empleado)
+ * - Con userID: carga solo las del cliente logueado desde el endpoint dedicado
  */
-export const useMascotas = (incluirInactivas: boolean = false) => {
+export const useMascotas = (
+  incluirInactivas: boolean = false,
+  userID?: string,
+) => {
   const [mascotas, setMascotas] = useState<Mascota[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -14,11 +19,12 @@ export const useMascotas = (incluirInactivas: boolean = false) => {
     try {
       setLoading(true);
       setError(null);
-      const data = await mascotasService.obtenerTodas(incluirInactivas);
+      const data = userID
+        ? await mascotasService.obtenerPorUsuario(userID)
+        : await mascotasService.obtenerTodas(incluirInactivas);
       setMascotas(data);
     } catch (err) {
-      console.error('Error al cargar mascotas:', err);
-      setError('Error al cargar las mascotas');
+      setError("Error al cargar las mascotas");
       setMascotas([]);
     } finally {
       setLoading(false);
@@ -27,14 +33,14 @@ export const useMascotas = (incluirInactivas: boolean = false) => {
 
   useEffect(() => {
     cargar();
-  }, [incluirInactivas]);
+  }, [incluirInactivas, userID]);
 
-  return { 
-    mascotas, 
-    loading, 
-    error, 
+  return {
+    mascotas,
+    loading,
+    error,
     recargar: cargar,
-    count: mascotas.length 
+    count: mascotas.length,
   };
 };
 
@@ -60,8 +66,7 @@ export const useMascota = (mascotaID: string | null) => {
         const data = await mascotasService.obtenerPorID(mascotaID);
         setMascota(data);
       } catch (err) {
-        console.error('Error al cargar mascota:', err);
-        setError('Error al cargar la mascota');
+        setError("Error al cargar la mascota");
         setMascota(null);
       } finally {
         setLoading(false);
@@ -95,8 +100,7 @@ export const useMascotasPorUsuario = (userID: string | null) => {
       const data = await mascotasService.obtenerPorUsuario(userID);
       setMascotas(data);
     } catch (err) {
-      console.error('Error al cargar mascotas del usuario:', err);
-      setError('Error al cargar las mascotas del usuario');
+      setError("Error al cargar las mascotas del usuario");
       setMascotas([]);
     } finally {
       setLoading(false);
@@ -107,11 +111,11 @@ export const useMascotasPorUsuario = (userID: string | null) => {
     cargar();
   }, [userID]);
 
-  return { 
-    mascotas, 
-    loading, 
-    error, 
+  return {
+    mascotas,
+    loading,
+    error,
     recargar: cargar,
-    count: mascotas.length 
+    count: mascotas.length,
   };
 };

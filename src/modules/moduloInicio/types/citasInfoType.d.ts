@@ -1,9 +1,12 @@
-export type CitasDia = {
-    id: number;
-    nombre: string;
-    mascota: string;
-    razon: string;
-    fecha: Date;
-    hora: string;
-    estado: string;
+export type Citas = {
+    tipo : string,
+    nMascotas : number,
+    fecha : string,
+}
+
+export interface CitasResponse extends Citas {
+    citaID : string,
+    usuario : string,
+    servicio : string,
+    estado : string,
 }

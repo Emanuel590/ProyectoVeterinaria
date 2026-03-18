@@ -1,6 +1,11 @@
-import { memo, useState, useEffect } from "react";
+import { memo, useState, useEffect, useCallback } from "react";
 import { AlertTriangle, X, Calendar } from "lucide-react";
-import { mascotasService, type VerificarCitasResponse } from "../services/mascotas.service";
+import {
+  mascotasService,
+  type VerificarCitasResponse,
+} from "../services/mascotas.service";
+import type { Mascota } from "../types/mascota";
+import { toast } from "react-toastify";
 
 const ModalConfirmarEstado = memo(
   ({
@@ -8,15 +13,19 @@ const ModalConfirmarEstado = memo(
     accion,
     onConfirmar,
   }: {
-    mascota: any | null;
+    mascota: Mascota | null;
     accion: "Activar" | "Inactivar" | null;
     onConfirmar?: () => void;
   }) => {
     const [fechaFallecimiento, setFechaFallecimiento] = useState("");
     const [causa, setCausa] = useState("");
     const [verificandoCitas, setVerificandoCitas] = useState(false);
-    const [citasInfo, setCitasInfo] = useState<VerificarCitasResponse | null>(null);
-    const [errorVerificacion, setErrorVerificacion] = useState<string | null>(null);
+    const [citasInfo, setCitasInfo] = useState<VerificarCitasResponse | null>(
+      null,
+    );
+    const [errorVerificacion, setErrorVerificacion] = useState<string | null>(
+      null,
+    );
 
     // Verificar citas cuando se abre el modal para inactivar
     useEffect(() => {
@@ -30,11 +39,12 @@ const ModalConfirmarEstado = memo(
         try {
           setVerificandoCitas(true);
           setErrorVerificacion(null);
-          const resultado = await mascotasService.verificarCitasAntesDeBaja(mascota.clienteId);
+          const resultado = await mascotasService.verificarCitasAntesDeBaja(
+            mascota.clienteId,
+          );
           setCitasInfo(resultado);
         } catch (error) {
-          console.error('Error al verificar citas:', error);
-          setErrorVerificacion('No se pudo verificar las citas del cliente');
+          setErrorVerificacion("No se pudo verificar las citas del cliente");
           setCitasInfo(null);
         } finally {
           setVerificandoCitas(false);
@@ -44,39 +54,56 @@ const ModalConfirmarEstado = memo(
       verificarCitas();
     }, [mascota, accion]);
 
-    const handleConfirmar = () => {
+    const [confirmando, setConfirmando] = useState(false);
+
+    const cerrarModal = useCallback(() => {
+      const modal = document.getElementById(
+        "modal-confirmar-estado",
+      ) as HTMLInputElement;
+      if (modal) modal.checked = false;
+    }, []);
+
+    const handleConfirmar = useCallback(async () => {
       if (!mascota) return;
 
-      // MAS-006: Validar que no tenga citas activas antes de dar de baja
+      // Bloquear si tiene citas activas
       if (accion === "Inactivar" && citasInfo?.tieneCitasActivas) {
-        alert('⚠️ No se puede dar de baja la mascota porque el cliente tiene citas activas. Por favor, cancele o reagende las citas antes de continuar.');
+        toast.warning(
+          "No se puede inactivar: el cliente tiene citas activas pendientes.",
+        );
         return;
       }
 
-      if (accion === "Inactivar" && causa) {
-        // MASE-003: Marcar como fallecida
-        alert(
-          `Mascota "${mascota.nombre}" marcada como Fallecida.\nFecha: ${fechaFallecimiento}\nCausa: ${causa}\n\nEl historial clínico se preservará para referencia.`
-        );
-      } else {
-        alert(
-          `Mascota "${mascota.nombre}" ${
-            accion === "Activar" ? "reactivada" : "inactivada"
-          } exitosamente.`
-        );
-      }
+      try {
+        setConfirmando(true);
+        // Determinar nuevo estadoID: 1 = Activo, 2 = Inactivo
+        const nuevoEstadoID = accion === "Inactivar" ? 2 : 1;
 
-      // Ejecutar callback si existe
-      if (onConfirmar) {
-        onConfirmar();
-      }
+        await mascotasService.actualizar(mascota.id, {
+          mascotaID: mascota.id,
+          nombre: mascota.nombre,
+          razaID: mascota.razaID,
+          edad: mascota.edad,
+          estadoID: nuevoEstadoID,
+        });
 
-      // Cerrar modal
-      const modal = document.getElementById(
-        "modal-confirmar-estado"
-      ) as HTMLInputElement;
-      if (modal) modal.checked = false;
-    };
+        toast.success(
+          accion === "Inactivar"
+            ? `Mascota "${mascota.nombre}" inactivada exitosamente.`
+            : `Mascota "${mascota.nombre}" activada exitosamente.`,
+        );
+
+        if (onConfirmar) onConfirmar();
+        cerrarModal();
+      } catch (err: any) {
+        const msg =
+          err?.response?.data?.message ??
+          "Error al cambiar estado de la mascota.";
+        toast.error(msg);
+      } finally {
+        setConfirmando(false);
+      }
+    }, [mascota, accion, citasInfo, onConfirmar, cerrarModal]);
 
     return (
       <>
@@ -86,7 +113,7 @@ const ModalConfirmarEstado = memo(
           className="modal-toggle"
         />
         <div className="modal" role="dialog">
-          <div className="modal-box max-w-md">
+          <div className="modal-box max-w-md" translate="no">
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-lg font-bold text-[#263238]">
                 Confirmar {accion}
@@ -115,32 +142,44 @@ const ModalConfirmarEstado = memo(
               </div>
             )}
 
-            {accion === "Inactivar" && !verificandoCitas && citasInfo?.tieneCitasActivas && (
-              <div className="flex flex-col gap-2 text-yellow-700 bg-yellow-50 p-3 rounded border border-yellow-200 mb-4">
-                <div className="flex items-start gap-2">
-                  <Calendar className="w-5 h-5 mt-0.5" />
-                  <div className="flex-1">
-                    <p className="font-semibold">⚠️ El cliente tiene {citasInfo.citas?.length || 0} cita(s) activa(s)</p>
-                    <p className="text-sm mt-1">Debe cancelar o reagendar las citas antes de dar de baja.</p>
-                    {citasInfo.citas && citasInfo.citas.length > 0 && (
-                      <ul className="text-sm mt-2 space-y-1">
-                        {citasInfo.citas.map((cita, idx) => (
-                          <li key={idx} className="flex items-center gap-2">
-                            • {cita.nombreServicio} - {new Date(cita.fecha).toLocaleDateString('es-CR')}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
+            {accion === "Inactivar" &&
+              !verificandoCitas &&
+              citasInfo?.tieneCitasActivas && (
+                <div className="flex flex-col gap-2 text-yellow-700 bg-yellow-50 p-3 rounded border border-yellow-200 mb-4">
+                  <div className="flex items-start gap-2">
+                    <Calendar className="w-5 h-5 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-semibold">
+                        ⚠️ El cliente tiene {citasInfo.citas?.length || 0}{" "}
+                        cita(s) activa(s)
+                      </p>
+                      <p className="text-sm mt-1">
+                        Debe cancelar o reagendar las citas antes de dar de
+                        baja.
+                      </p>
+                      {citasInfo.citas && citasInfo.citas.length > 0 && (
+                        <ul className="text-sm mt-2 space-y-1">
+                          {citasInfo.citas.map((cita, idx) => (
+                            <li key={idx} className="flex items-center gap-2">
+                              • {cita.nombreServicio} -{" "}
+                              {new Date(cita.fecha).toLocaleDateString("es-CR")}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            {accion === "Inactivar" && !verificandoCitas && !citasInfo?.tieneCitasActivas && citasInfo !== null && (
-              <div className="flex items-center gap-2 text-green-700 bg-green-50 p-3 rounded border border-green-200 mb-4">
-                <p>✅ No hay citas activas. Puede proceder con la baja.</p>
-              </div>
-            )}
+            {accion === "Inactivar" &&
+              !verificandoCitas &&
+              !citasInfo?.tieneCitasActivas &&
+              citasInfo !== null && (
+                <div className="flex items-center gap-2 text-green-700 bg-green-50 p-3 rounded border border-green-200 mb-4">
+                  <p>✅ No hay citas activas. Puede proceder con la baja.</p>
+                </div>
+              )}
 
             {errorVerificacion && (
               <div className="flex items-start gap-2 text-red-700 bg-red-50 p-3 rounded border border-red-200 mb-4">
@@ -188,9 +227,17 @@ const ModalConfirmarEstado = memo(
                 type="button"
                 className="btn btn-error"
                 onClick={handleConfirmar}
-                disabled={verificandoCitas || (accion === "Inactivar" && citasInfo?.tieneCitasActivas)}
+                disabled={
+                  confirmando ||
+                  verificandoCitas ||
+                  (accion === "Inactivar" && citasInfo?.tieneCitasActivas)
+                }
               >
-                {verificandoCitas ? 'Verificando...' : 'Confirmar'}
+                {confirmando
+                  ? "Guardando..."
+                  : verificandoCitas
+                    ? "Verificando..."
+                    : "Confirmar"}
               </button>
               <label htmlFor="modal-confirmar-estado" className="btn">
                 Cancelar
@@ -200,7 +247,7 @@ const ModalConfirmarEstado = memo(
         </div>
       </>
     );
-  }
+  },
 );
 
 ModalConfirmarEstado.displayName = "ModalConfirmarEstado";

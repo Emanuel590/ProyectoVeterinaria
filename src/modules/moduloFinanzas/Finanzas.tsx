@@ -26,6 +26,10 @@ import {
   chartDistribucion,
 } from "./utils/mockData";
 import { columnsFac } from "./utils/tablaFactinfo";
+import Servicios from "../moduloServicios/Servicios";
+import ModalAgregarServicio from "../moduloServicios/components/ModalAgregarServicio";
+
+
 
 const CHART_COLORS = ["#8884d8", "#82ca9d", "#ffc658", "#ff8042", "#8dd1e1"];
 
@@ -58,6 +62,7 @@ const parseFechaLocal = (valor: string) => {
 };
 
 const Finanzas = memo(() => {
+  const { data: dataServicios, refetch: refetchServicios } = useFetch<ServicioResponse[]>('Servicios')
   const iconoAgregar = useMemo(() => <CirclePlus />, []);
   const { data } = useFetch<FacturasResponse[]>("Facturas");
   const { data: proveedores } = useFetch<ProveedorResponse[]>("Proveedor");
@@ -309,10 +314,26 @@ const Finanzas = memo(() => {
                 color="#73B2D9"
                 modalName="ModalAgregarProveedor"
               />
+
+            </div>
+            <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold py-4">Servicios</h1>
+                <BtnAgregar
+                  title="Agregar Servicio"
+                  icon={iconoAgregar}
+                  color="#73B2D9"
+                  modalName="AgregarServicio"
+                />
+              </div>
+              <Servicios  data={dataServicios ?? []} />
             </div>
 
             <CuentasPorCobrar />
           </div>
+
+
+
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
@@ -331,7 +352,7 @@ const Finanzas = memo(() => {
       <ModalAgregarTransaccion idModal="AgregarTransaccion" />
       <ModalAgregarFactura idModal="AgregarFactura" />
       <ModalAgregarCobro idModal="AgregarCobro" />
-      <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
+            <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
 
       <ModalReporteMensual
         idModal="ModalReporteMensual"
@@ -339,6 +360,7 @@ const Finanzas = memo(() => {
       />
 
       <ModalFacturaDetalle idModal="FacDetalle" factura={facturaSel} />
+      <ModalAgregarServicio idModal="AgregarServicio" onSuccess={refetchServicios} />
     </div>
   );
 });

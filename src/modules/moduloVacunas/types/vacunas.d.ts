@@ -53,4 +53,12 @@ export interface VacunaFormData {
   estadoID: number;
 }
 
+// Request para actualizar vacuna
+export interface VacunaUpdateRequest {
+  tipoVacunaID: number;
+  fechaAplicacion: string;
+  diasParaProximaDosis?: number;
+  observaciones?: string;
+}
+
 export type TipoVacuna = typeof TIPOS_VACUNAS[number];

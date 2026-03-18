@@ -2,11 +2,14 @@ export interface Mascota {
   id: string;
   nombre: string;
   especie: string;
+  especieID: number;
   raza: string;
+  razaID: number;
   edad: number;
   clienteId: string;
   clienteNombre: string;
   estado: "Activa" | "Inactiva" | "Fallecida";
+  estadoID: number;
   fechaRegistro: string;
 }
 
@@ -38,4 +41,20 @@ export interface MetricaMascota {
   cambio: number;
   icono: any;
   color: string;
+}
+
+
+export interface MascotaID {
+  mascotaID: string;
+  userID: string;
+  nombreCliente: string;
+  nombre: string;
+  razaID: number;
+  nombreRaza: string;
+  especieID: number;
+  nombreEspecie: string;
+  edad: number;
+  fechaRegistro: string;
+  estadoID: number;
+  estado: string;
 }

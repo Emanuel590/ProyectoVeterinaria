@@ -1,6 +1,7 @@
 import {
   Box,
   CalendarDaysIcon,
+  ClockArrowDown,
   Dog,
   HomeIcon,
   IdCardLanyard,
@@ -13,7 +14,7 @@ export const sidebarInfo = [
     id: 1,
     title: "Inicio",
     icon: HomeIcon,
-    route: "/inicio",
+    route: "/",
     color: "#F1F7FE",
   },
   {

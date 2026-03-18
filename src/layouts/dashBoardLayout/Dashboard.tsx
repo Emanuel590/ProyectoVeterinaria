@@ -7,6 +7,7 @@ import Citas from "../../modules/moduloCitas/Citas";
 import Clientes from "../../modules/moduloClientes/Clientes";
 import Inventario from "../../modules/moduloInventario/Inventario";
 import Mascotas from "../../modules/moduloMascotas/Mascotas";
+import Profile from "../../modules/moduloProfile/Profile";
 import { Bounce, ToastContainer } from "react-toastify";
 
 const Dashboard = () => {
@@ -15,15 +16,15 @@ const Dashboard = () => {
       <div className="flex h-screen overflow-hidden">
         <Sidebar />
         <Routes>
-          <Route path="/inicio" element={<Inicio />} />
+          <Route path="/" element={<Inicio />} />
           <Route path="/clientes" element={<Clientes />} />
           <Route path="/empleados" element={<Empleados />} />
           <Route path="/mascotas" element={<Mascotas />} />
           <Route path="/citas" element={<Citas />} />
           <Route path="/inventario" element={<Inventario />} />
           <Route path="/finanzas" element={<Finanzas />} />
+          <Route path="/perfil" element={<Profile />} />
         </Routes>
-
       </div>
       <ToastContainer
         position="top-right"

@@ -1,20 +1,29 @@
 
 export type Citas = {
-    tipo : string,
-    nMascotas : number,
-    fecha : string,
+    nMascotas: number,
+    fecha: string,
 }
 
 export type CitasRequest = Citas & {
-    userID : string,
-    servicioID : number,
-    estadoID : number,
+    userID: string,
+    tipo: number,
+    servicioID: number,
+    estadoID: number,
 }
 
 export type CitasResponse = Citas & {
-    citaID : string,
-    usuario : string,
-    servicio : string,
-    estado : string,
+    citaID: string,
+    usuario: string,
+    tipo: string,
+    servicio: string,
+    estado: string,
 }
 
+export type EstadoEditar = {
+    estadoID : int
+}
+
+export type EstadosPendientesCitas = {
+    fecha: string,
+    estado: string,
+}

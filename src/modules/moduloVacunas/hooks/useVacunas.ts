@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import { vacunasService } from '../services/vacunas.service';
-import type { VacunaResponse, TipoVacunaResponse } from '../types/vacunas';
+import { useState, useEffect } from "react";
+import { vacunasService } from "../services/vacunas.service";
+import type { VacunaResponse, TipoVacunaResponse } from "../types/vacunas";
 
 /**
  * Hook para obtener todas las vacunas
@@ -17,8 +17,7 @@ export const useVacunas = () => {
       const data = await vacunasService.obtenerTodas();
       setVacunas(data);
     } catch (err) {
-      setError('Error al cargar las vacunas');
-      console.error(err);
+      setError("Error al cargar las vacunas");
     } finally {
       setLoading(false);
     }
@@ -51,8 +50,7 @@ export const useVacunasPorMascota = (mascotaID: string | null) => {
       const data = await vacunasService.obtenerPorMascota(mascotaID);
       setVacunas(data);
     } catch (err) {
-      setError('Error al cargar las vacunas de la mascota');
-      console.error(err);
+      setError("Error al cargar las vacunas de la mascota");
       setVacunas([]);
     } finally {
       setLoading(false);
@@ -81,8 +79,7 @@ export const useVacunasVencidas = () => {
       const data = await vacunasService.obtenerVencidas();
       setVacunas(data);
     } catch (err) {
-      setError('Error al cargar las vacunas vencidas');
-      console.error(err);
+      setError("Error al cargar las vacunas vencidas");
     } finally {
       setLoading(false);
     }
@@ -115,8 +112,7 @@ export const useVacunasPorCliente = (clienteID: string | null) => {
       const data = await vacunasService.obtenerPorCliente(clienteID);
       setVacunas(data);
     } catch (err) {
-      setError('Error al cargar las vacunas del cliente');
-      console.error(err);
+      setError("Error al cargar las vacunas del cliente");
       setVacunas([]);
     } finally {
       setLoading(false);
@@ -145,8 +141,7 @@ export const useTiposVacunas = () => {
       const data = await vacunasService.obtenerTiposVacunas();
       setTiposVacunas(data);
     } catch (err) {
-      setError('Error al cargar los tipos de vacunas');
-      console.error(err);
+      setError("Error al cargar los tipos de vacunas");
     } finally {
       setLoading(false);
     }
@@ -157,4 +152,32 @@ export const useTiposVacunas = () => {
   }, []);
 
   return { tiposVacunas, loading, error, refetch: fetchTiposVacunas };
+};
+
+/**
+ * Hook para obtener tipos de vacunas activas desde inventario (stock > 0)
+ */
+export const useTiposVacunasInventario = () => {
+  const [tiposVacunas, setTiposVacunas] = useState<TipoVacunaResponse[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchTipos = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await vacunasService.obtenerTiposVacunasInventario();
+      setTiposVacunas(data);
+    } catch (err) {
+      setError("Error al cargar las vacunas de inventario");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTipos();
+  }, []);
+
+  return { tiposVacunas, loading, error, refetch: fetchTipos };
 };

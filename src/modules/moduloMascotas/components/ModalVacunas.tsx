@@ -3,15 +3,19 @@ import ModalAgregarVacuna from "../../moduloVacunas/components/ModalAgregarVacun
 
 interface ModalVacunasProps {
   onSuccess?: () => void;
+  mascotaID?: string;
+  nombreMascota?: string;
 }
 
-const ModalVacunas = memo(({ onSuccess }: ModalVacunasProps) => {
+const ModalVacunas = memo(({ onSuccess, mascotaID, nombreMascota }: ModalVacunasProps) => {
   // Este componente reutiliza el ModalAgregarVacuna con un modalId personalizado
   // para que funcione con el BtnAgregar que usa "modal-vacunas"
   return (
     <ModalAgregarVacuna 
       modalId="modal-vacunas"
       onSuccess={onSuccess}
+      mascotaID={mascotaID}
+      nombreMascota={nombreMascota}
       // empleadoID debe venir del contexto de autenticación
       // Por ahora lo dejamos opcional y se maneja en el modal
     />

@@ -1,4 +1,5 @@
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { ChartErrorBoundary } from "./ChartErrorBoundary";
 
 type OrderStatusDatum = {
     name: string;
@@ -12,8 +13,9 @@ interface PieChartBoardProps {
 
 const PieChartBoard = ({ orderStatusData, COLORS }: PieChartBoardProps) => {
     return (
+        <ChartErrorBoundary>
         <div style={{ width: "100%", height: 300 }}>
-            <ResponsiveContainer>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
                 <PieChart>
                     <Pie
                         data={orderStatusData}
@@ -22,11 +24,12 @@ const PieChartBoard = ({ orderStatusData, COLORS }: PieChartBoardProps) => {
                         outerRadius={80}
                         fill="#8884d8"
                         dataKey="value"
+                        isAnimationActive={false}
                         label={({ name, percent = 0 }) =>
                             `${name} ${(percent * 100).toFixed(0)}%`
                         }
                     >
-                        {orderStatusData.map((entry: OrderStatusDatum, index: number) => (
+                        {orderStatusData.map((_entry: OrderStatusDatum, index: number) => (
                             <Cell
                                 key={`cell-${index}`}
                                 fill={COLORS[index % COLORS.length]}
@@ -45,6 +48,7 @@ const PieChartBoard = ({ orderStatusData, COLORS }: PieChartBoardProps) => {
                 </PieChart>
             </ResponsiveContainer>
         </div>
+        </ChartErrorBoundary>
     );
 };
 

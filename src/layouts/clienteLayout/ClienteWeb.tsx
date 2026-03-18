@@ -6,11 +6,15 @@ import InicioCliente from '../../modules/moduloInicio/InicioCliente'
 import Login from '../../modules/moduloLogin/Login'
 import Header from './Header/Header'
 import { Route, Routes, Navigate } from 'react-router-dom'
-import { isActive } from './Header/utils/isActive'
 import Profile from '../../modules/moduloProfile/Profile'
 import { Bounce, ToastContainer } from 'react-toastify'
+import { useAuth } from '../../modules/moduloLogin/components/AuthContext'
 
 const ClienteWeb = () => {
+
+  const { usuario } = useAuth();
+
+  const role = usuario?.roleID ?? 0;
 
 
   return (
@@ -20,8 +24,16 @@ const ClienteWeb = () => {
       <Routes>
         <Route path="/" element={<InicioCliente />} />
         <Route path="/perfil" element={<Profile />} />
-        <Route path="/servicios" element={<CatalogoServicios />} />
-        <Route path="/mis-citas" element={<MisCitas />} />
+        {role === 3  ? (
+          <Route path="/servicios" element={<CatalogoServicios />} />
+        ) : (
+          <Route path="/servicios" element={<Navigate to="/login" replace />} />
+        )}
+        {role === 3 ? (
+          <Route path="/mis-citas" element={<MisCitas />} />
+        ) : (
+          <Route path="/mis-citas" element={<Navigate to="/login" replace />} />
+        )}
         <Route
           path="/campanas-castracion"
           element={<CampanasCastracion />}
@@ -30,7 +42,7 @@ const ClienteWeb = () => {
         <Route
           path="/agendar-citas"
           element={
-            isActive ? (
+            role ===  3 ? (
               <AgendarCitas />
             ) : (
               <Navigate to="/login" replace />
