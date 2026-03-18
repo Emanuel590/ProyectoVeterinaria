@@ -12,7 +12,7 @@ import "react-toastify/dist/ReactToastify.css";
 function App() {
   const { usuario } = useAuth();
 
-  const role = usuario?.roleID ?? 0;
+  const role = usuario?.roleID ?? 1;
 
 
   return (
@@ -40,7 +40,6 @@ function App() {
           <Route path="/*" element={<Dashboard />} />
         )}
       </Routes>
-
     </div>
   );
 }
