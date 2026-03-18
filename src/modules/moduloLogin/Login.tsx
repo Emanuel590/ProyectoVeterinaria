@@ -1,13 +1,25 @@
 import { Eye, EyeOff } from "lucide-react"
 import { motion } from "framer-motion"
 import { useState } from "react";
-import { Link } from "react-router-dom";
-
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "./components/AuthContext";
 
 const Login = () => {
     const [showPassword, setShowPassword] = useState(false);
+    const [correo, setCorreo]             = useState("");
+    const [contrasena, setContrasena]     = useState("");
 
+    const { login, loading, error } = useAuth();
+    const navigate = useNavigate();
 
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        try {
+            await login(correo, contrasena);
+            navigate("/"); 
+        } catch {
+        }
+    };
 
     return (
         <div className="flex items-center justify-center min-h-screen bg-linear-to-br from-[#30618C] to-blue-300">
@@ -22,7 +34,7 @@ const Login = () => {
                     <p className="text-gray-500 text-sm">Inicia sesión para continuar</p>
                 </div>
 
-                <form >
+                <form onSubmit={handleSubmit}>
                     <div className="form-control mb-4">
                         <label className="label">
                             <span className="label-text font-medium">Correo electrónico</span>
@@ -31,8 +43,9 @@ const Login = () => {
                             type="email"
                             placeholder="ejemplo@correo.com"
                             className="input input-bordered w-full"
+                            value={correo}
+                            onChange={e => setCorreo(e.target.value)}
                             required
-
                         />
                     </div>
 
@@ -44,9 +57,10 @@ const Login = () => {
                             type={showPassword ? 'text' : 'password'}
                             placeholder="********"
                             className="input input-bordered w-full pr-10"
+                            value={contrasena}
+                            onChange={e => setContrasena(e.target.value)}
                             required
                         />
-
                         <button
                             type="button"
                             onClick={() => setShowPassword(!showPassword)}
@@ -55,19 +69,28 @@ const Login = () => {
                             {showPassword ? <Eye size={22} /> : <EyeOff size={22} />}
                         </button>
                     </div>
+
+                    {error && (
+                        <p className="text-red-500 text-sm text-center mb-2">{error}</p>
+                    )}
+
                     <div className="text-center">
-                        <Link to={"/registro"} className="text-gray-500 w-full mt-2">No tienes cuenta, create una</Link>
+                        <Link to={"/registro"} className="text-gray-500 w-full mt-2">
+                            No tienes cuenta, create una
+                        </Link>
                     </div>
 
-
-                    <button type="submit" className="btn bg-[#73B2D9] w-full mt-2 text-white">
-                        Iniciar sesión
+                    <button
+                        type="submit"
+                        className="btn bg-[#73B2D9] w-full mt-2 text-white"
+                        disabled={loading}
+                    >
+                        {loading ? "Ingresando..." : "Iniciar sesión"}
                     </button>
                 </form>
             </motion.div>
         </div>
-
-    )
+    );
 }
 
-export default Login
+export default Login;

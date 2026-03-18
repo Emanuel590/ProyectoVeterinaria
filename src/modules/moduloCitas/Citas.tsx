@@ -26,15 +26,15 @@ const Citas = () => {
     const cita = (data ?? []).find((x) => x.citaID === id);
     if (!cita) return toast.error("No se encontró la cita");
 
-    let estadoIDActual = 4;
-    if (cita.estado === "Pendiente") estadoIDActual = 4;
-    else if (cita.estado === "Completada") estadoIDActual = 5;
-    else if (cita.estado === "Cancelada") estadoIDActual = 6;
+    let estadoIDActual = 3;
+    if (cita.estado === "Pendiente") estadoIDActual = 3;
+    else if (cita.estado === "Completada") estadoIDActual = 4;
+    else if (cita.estado === "Cancelada") estadoIDActual = 5;
 
-    let nuevoEstadoID = 4;
-    if (estadoIDActual === 4) nuevoEstadoID = 5;
-    else if (estadoIDActual === 5) nuevoEstadoID = 6;
-    else if (estadoIDActual === 6) nuevoEstadoID = 4;
+    let nuevoEstadoID = 3;
+    if (estadoIDActual === 3) nuevoEstadoID = 4;
+    else if (estadoIDActual === 4) nuevoEstadoID = 5;
+    else if (estadoIDActual === 5) nuevoEstadoID = 3;
 
     try {
       await EditarCitaEstado(id, { estadoID: nuevoEstadoID });

@@ -1,6 +1,6 @@
-import { Calendar, ClockArrowDown, Key, X } from "lucide-react";
-import { ModalIncapacidad } from "./ModalIncapacidad";
+import { Calendar, Clock, X } from "lucide-react";
 import { useState } from "react";
+import ModalDetalleIncapacidades from "./ModalDetalleIncapacidades";
 
 type Props = {
   idModal: string;
@@ -13,23 +13,17 @@ export const ModalAcciones = ({
   idModal,
   empleadoId,
   empleadoNombre,
-  onExitoIncapacidad,
 }: Props) => {
-  const [modalIncapacidadAbierto, setModalIncapacidadAbierto] = useState(false);
+  const [modalDetalleAbierto, setModalDetalleAbierto] = useState(false);
 
   const cerrarDialogo = () => {
     const dialog = document.getElementById(idModal) as HTMLDialogElement | null;
     dialog?.close();
   };
 
-  const handleAbrirIncapacidad = () => {
+  const handleAbrirDetalle = () => {
     cerrarDialogo();
-    setModalIncapacidadAbierto(true);
-  };
-
-  const handleExitoIncapacidad = () => {
-    setModalIncapacidadAbierto(false);
-    onExitoIncapacidad();
+    setModalDetalleAbierto(true);
   };
 
   return (
@@ -44,37 +38,29 @@ export const ModalAcciones = ({
               </button>
             </form>
           </div>
-          <div className="flex justify-between gap-2">
+          <div className="flex justify-center gap-4">
             <button className="btn rounded-2xl border-blue-500 text-blue-500 hover:bg-blue-500 hover:text-white">
               <Calendar className="w-4 h-4" />
               <span>Ver Horario</span>
             </button>
 
-            {/* CA-1: Abrir modal de incapacidad con el empleado seleccionado */}
             <button
               className="btn rounded-2xl border-green-500 text-green-500 hover:bg-green-500 hover:text-white"
-              onClick={handleAbrirIncapacidad}
+              onClick={handleAbrirDetalle}
             >
-              <ClockArrowDown className="w-4 h-4" />
+              <Clock className="w-4 h-4" />
               <span>Incapacidad</span>
-            </button>
-
-            <button className="btn rounded-2xl border-red-500 text-red-500 hover:bg-red-500 hover:text-white">
-              <Key className="w-4 h-4" />
-              <span>Cambio Contraseña</span>
             </button>
           </div>
           <div className="modal-action"></div>
         </div>
       </dialog>
 
-      {/* Modal de incapacidad — se abre al hacer clic en el botón */}
-      <ModalIncapacidad
-        isOpen={modalIncapacidadAbierto}
-        onClose={() => setModalIncapacidadAbierto(false)}
+      <ModalDetalleIncapacidades
+        isOpen={modalDetalleAbierto}
+        onClose={() => setModalDetalleAbierto(false)}
         empleadoId={empleadoId}
         empleadoNombre={empleadoNombre}
-        onExito={handleExitoIncapacidad}
       />
     </>
   );

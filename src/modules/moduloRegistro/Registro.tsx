@@ -2,18 +2,55 @@ import { Eye, EyeOff } from "lucide-react"
 import { motion } from "framer-motion"
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import type { ClienteRequest } from "../moduloClientes/types/clientesinfo";
+import { AgregarCliente } from "./services/RegistroServices";
+import { sha256 } from "js-sha256";
+import { toast } from "react-toastify";
 
 
 const Registro = () => {
     const [showPassword, setShowPassword] = useState(false);
+    const [form, setForm] = useState<ClienteRequest>({
+        nombre: '',
+        primerApellido: '',
+        segundoApellido: '',
+        correo: '',
+        telefono: 0,
+        contrasenaHASH: '',
+        fecha: '',
+        estadoID: 1,
+    })
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { name, value } = e.target;
+        setForm(prev => ({
+            ...prev,
+            [name]: name === "telefono" ? +value : value,
+        }));
+    };
+
+
+
+
 
     const navigate = useNavigate();
+
 
 
     const nav = () => {
         navigate("/login")
     }
 
+        const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        try {
+            await AgregarCliente(form);
+            toast.success("Registrado con éxito");
+            nav();
+        }catch(err){
+            console.log(err)
+        }
+    };
 
 
     return (
@@ -29,7 +66,7 @@ const Registro = () => {
                     <p className="text-gray-500 text-sm">Registrarse para crear una cuenta</p>
                 </div>
 
-                <form >
+                <form onSubmit={handleSubmit}>
                     <div className="form-control mb-4">
                         <label className="label">
                             <span className="label-text font-medium">Nombre</span>
@@ -38,18 +75,40 @@ const Registro = () => {
                             type="text"
                             placeholder="Nombre"
                             className="input input-bordered w-full"
+                            name="nombre"
+                            value={form.nombre}
+                            onChange={handleChange}
+                            required
+
+
+                        />
+                    </div>
+                    <div className="form-control mb-4">
+                        <label className="label">
+                            <span className="label-text font-medium">Primer Apellido</span>
+                        </label>
+                        <input
+                            type="text"
+                            placeholder="Apellido"
+                            className="input input-bordered w-full"
+                            name="primerApellido"
+                            value={form.primerApellido}
+                            onChange={handleChange}
                             required
 
                         />
                     </div>
                     <div className="form-control mb-4">
                         <label className="label">
-                            <span className="label-text font-medium">Apellido</span>
+                            <span className="label-text font-medium">Segundo Apellido</span>
                         </label>
                         <input
                             type="text"
                             placeholder="Apellido"
                             className="input input-bordered w-full"
+                            name="segundoApellido"
+                            value={form.segundoApellido}
+                            onChange={handleChange}
                             required
 
                         />
@@ -62,6 +121,9 @@ const Registro = () => {
                             type="number"
                             placeholder="Telefono"
                             className="input input-bordered w-full"
+                            name="telefono"
+                            value={form.telefono}
+                            onChange={handleChange}
                             required
 
                         />
@@ -74,6 +136,9 @@ const Registro = () => {
                             type="date"
                             placeholder="Fecha de nacimiento"
                             className="input input-bordered w-full"
+                            name="fecha"
+                            value={form.fecha}
+                            onChange={handleChange}
                             required
                             min="1900-01-01"
                             max="2007-01-01"
@@ -87,6 +152,9 @@ const Registro = () => {
                             type="email"
                             placeholder="ejemplo@correo.com"
                             className="input input-bordered w-full"
+                            name="correo"
+                            value={form.correo}
+                            onChange={handleChange}
                             required
 
                         />
@@ -100,6 +168,9 @@ const Registro = () => {
                             type={showPassword ? 'text' : 'password'}
                             placeholder="********"
                             className="input input-bordered w-full pr-10"
+                            name="contrasenaHASH"
+                            value={form.contrasenaHASH}
+                            onChange={handleChange}
                             required
                         />
 
@@ -112,7 +183,7 @@ const Registro = () => {
                         </button>
                     </div>
 
-                    <button  type="submit" className="btn bg-[#73B2D9] w-full mt-2 text-white">
+                    <button type="submit" className="btn bg-[#73B2D9] w-full mt-2 text-white">
                         Registrarse
                     </button>
                 </form>

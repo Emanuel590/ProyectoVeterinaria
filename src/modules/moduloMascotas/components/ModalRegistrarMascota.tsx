@@ -2,9 +2,9 @@ import { memo, useState, useEffect, useCallback } from "react";
 import { X } from "lucide-react";
 import { useFetch } from "../../../global/hooks/useFetch";
 import type { ClienteResponse } from "../../moduloClientes/types/clientesinfo";
-import ComboBox from "./ComboBox";
+import ComboBox from "../../../global/components/ComboBox";
+import type { EspeciesResponse } from "../../moduloEspecies/types/EspeciesType";
 import { mascotasService } from "../services/mascotas.service";
-
 interface EspecieResponse {
   especieID: number;
   nombre: string;
@@ -19,14 +19,13 @@ interface RazaResponse {
 interface Props {
   onGuardado?: () => void;
 }
-
 const ModalRegistrarMascota = memo(({ onGuardado }: Props) => {
   const { data: clientes } = useFetch<ClienteResponse[]>('Clientes');
-  const { data: especies } = useFetch<EspecieResponse[]>('Mascotas/especies');
+  const { data: especies } = useFetch<EspeciesResponse[]>('Mascotas/especies');
 
   const [nombre, setNombre] = useState("");
   const [edad, setEdad] = useState<number | "">("");
-  const [especieSeleccionada, setEspecieSeleccionada] = useState<EspecieResponse | null>(null);
+  const [especieSeleccionada, setEspecieSeleccionada] = useState<EspeciesResponse | null>(null);
   const [razasDisponibles, setRazasDisponibles] = useState<RazaResponse[]>([]);
   const [razaSeleccionada, setRazaSeleccionada] = useState<RazaResponse | null>(null);
   const [razaNombre, setRazaNombre] = useState("");
@@ -184,12 +183,12 @@ const ModalRegistrarMascota = memo(({ onGuardado }: Props) => {
             </div>
             <div className="col-span-2">
               <ComboBox
-                value={clientesActivos.find(c => c.userID === clienteId)?.nombreCompleto || ""}
+                value={clientesActivos.find(c => c.userID === clienteId)?.nombre || ""}
                 onChange={(nombreCompleto) => {
-                  const cliente = clientesActivos.find(c => c.nombreCompleto === nombreCompleto);
+                  const cliente = clientesActivos.find(c => c.nombre === nombreCompleto);
                   setClienteId(cliente?.userID || "");
                 }}
-                options={clientesActivos.map(c => c.nombreCompleto)}
+                options={clientesActivos.map(c => c.nombre)}
                 placeholder="Seleccionar o buscar cliente..."
                 label="Cliente (Dueño)"
                 allowCustom={false}
