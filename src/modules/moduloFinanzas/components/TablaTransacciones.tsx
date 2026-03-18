@@ -7,23 +7,23 @@ const columnsTransacciones: ColumnDef<Transaccion, any>[] = [
   {
     accessorKey: "fecha",
     header: "Fecha",
-    cell: ({ getValue }) => new Date(getValue()).toLocaleDateString("es-ES"),
+    cell: ({ getValue }) => {
+      const value = getValue() as string;
+      const fecha = new Date(value);
+
+      return isNaN(fecha.getTime()) ? "-" : fecha.toLocaleDateString("es-CR");
+    },
   },
-  { accessorKey: "concepto", header: "Concepto" },
   {
-    accessorKey: "categoria",
-    header: "Categoría",
-    cell: ({ getValue }) => (
-      <span className="px-2 py-1 bg-gray-100 text-gray-700 rounded text-xs">
-        {getValue()}
-      </span>
-    ),
+    accessorKey: "concepto",
+    header: "Concepto",
   },
   {
     accessorKey: "tipo",
     header: "Tipo",
     cell: ({ getValue }) => {
-      const t = getValue() as string;
+      const t = getValue() as Transaccion["tipo"];
+
       return (
         <span
           className={`px-2 py-1 rounded text-xs font-medium ${
@@ -42,13 +42,15 @@ const columnsTransacciones: ColumnDef<Transaccion, any>[] = [
     header: "Monto",
     cell: ({ row }) => {
       const { tipo, monto } = row.original;
+      const valor = Math.abs(Number(monto) || 0);
+
       return (
         <span
           className={`font-semibold ${
             tipo === "Ingreso" ? "text-green-600" : "text-red-600"
           }`}
         >
-          {tipo === "Ingreso" ? "+" : "-"}₡{monto.toLocaleString()}
+          {tipo === "Ingreso" ? "+" : "-"}₡{valor.toLocaleString("es-CR")}
         </span>
       );
     },
@@ -64,6 +66,7 @@ const TablaTransacciones = memo(
     />
   )
 );
+
 TablaTransacciones.displayName = "TablaTransacciones";
 
 export default TablaTransacciones;
