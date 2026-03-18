@@ -121,7 +121,6 @@ export const transaccionesMock: Transaccion[] = [
 export const chartDistribucion = [
   { name: "Sueldos", value: 85000 },
   { name: "Insumos", value: 45000 },
-  { name: "Servicios", value: 25000 },
   { name: "Alquiler", value: 25000 },
   { name: "Otros", value: 18450 },
 ];
