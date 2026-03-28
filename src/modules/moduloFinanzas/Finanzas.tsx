@@ -21,15 +21,10 @@ import type { ProveedorResponse } from "./types/proveedorInfo";
 import { calcularCajaYProyeccion } from "./utils/cajaCalculos";
 import { useFetch } from "../../global/hooks/useFetch";
 import TableLayout from "../../layouts/dashBoardLayout/table/tableLayout";
-import {
-  metricasFinancieras,
-  chartDistribucion,
-} from "./utils/mockData";
+import { metricasFinancieras, chartDistribucion } from "./utils/mockData";
 import { columnsFac } from "./utils/tablaFactinfo";
 import Servicios from "../moduloServicios/Servicios";
 import ModalAgregarServicio from "../moduloServicios/components/ModalAgregarServicio";
-
-
 
 const CHART_COLORS = ["#8884d8", "#82ca9d", "#ffc658", "#ff8042", "#8dd1e1"];
 
@@ -45,13 +40,11 @@ const parseFechaLocal = (valor: string) => {
 
   const limpio = valor.trim();
 
-  // yyyy-mm-dd
   if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) {
     const [year, month, day] = limpio.split("-").map(Number);
     return new Date(year, month - 1, day);
   }
 
-  // yyyy-mm-ddTHH:mm:ss
   if (/^\d{4}-\d{2}-\d{2}T/.test(limpio)) {
     const soloFecha = limpio.slice(0, 10);
     const [year, month, day] = soloFecha.split("-").map(Number);
@@ -62,7 +55,7 @@ const parseFechaLocal = (valor: string) => {
 };
 
 const Finanzas = memo(() => {
-  const { data: dataServicios, refetch: refetchServicios } = useFetch<ServicioResponse[]>('Servicios')
+  const { data: dataServicios, refetch: refetchServicios } = useFetch<ServicioResponse[]>("Servicios");
   const iconoAgregar = useMemo(() => <CirclePlus />, []);
   const { data } = useFetch<FacturasResponse[]>("Facturas");
   const { data: proveedores } = useFetch<ProveedorResponse[]>("Proveedor");
@@ -78,9 +71,7 @@ const Finanzas = memo(() => {
     const transProveedores = (proveedores ?? []).map((p) => ({
       fecha: String((p as any).fechaCompra ?? (p as any).fecha ?? ""),
       concepto: String(
-        (p as any).producto ??
-          (p as any).nombreProducto ??
-          "Sin producto"
+        (p as any).producto ?? (p as any).nombreProducto ?? "Sin producto"
       ),
       tipo: "Egreso" as const,
       monto: Math.abs(
@@ -249,7 +240,6 @@ const Finanzas = memo(() => {
 
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
               <h1 className="text-2xl font-bold py-4">Distribución de Egresos</h1>
-
               <div className="w-full h-[300px] min-w-0">
                 <PieChartBoard
                   orderStatusData={chartDistribucion}
@@ -261,15 +251,11 @@ const Finanzas = memo(() => {
 
           <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mb-6">
             <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-bold py-4">
-                Transacciones Recientes
-              </h1>
-
+              <h1 className="text-2xl font-bold py-4">Transacciones Recientes</h1>
               <button className="btn" onClick={abrirReporteMensual}>
-                Open Modal
+                Reportes
               </button>
             </div>
-
             <TablaTransacciones transacciones={transaccionesRecientes} />
           </div>
 
@@ -291,9 +277,7 @@ const Finanzas = memo(() => {
                   className={`btn btn-sm ${soloUltimos15 ? "btn-primary" : "btn-outline"}`}
                   onClick={() => setSoloUltimos15((v) => !v)}
                 >
-                  {soloUltimos15
-                    ? "Mostrando últimos 15 días"
-                    : "Últimos 15 días"}
+                  {soloUltimos15 ? "Mostrando últimos 15 días" : "Últimos 15 días"}
                 </button>
               </div>
             </div>
@@ -305,17 +289,20 @@ const Finanzas = memo(() => {
             />
           </div>
 
-          <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mb-6">
-            <div className="flex justify-between items-center">
-              <h1 className="text-2xl font-bold py-4">Cuentas proveedores</h1>
-              <BtnAgregar
-                title="Agregar Cobro"
-                icon={iconoAgregar}
-                color="#73B2D9"
-                modalName="ModalAgregarProveedor"
-              />
-
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
+              <div className="flex justify-between items-center">
+                <h1 className="text-2xl font-bold py-4">Cuentas por Cobrar</h1>
+                <BtnAgregar
+                  title="Agregar Cobro"
+                  icon={iconoAgregar}
+                  color="#73B2D9"
+                  modalName="AgregarCobro"
+                />
+              </div>
+              <CuentasPorCobrar />
             </div>
+
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
               <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold py-4">Servicios</h1>
@@ -326,14 +313,9 @@ const Finanzas = memo(() => {
                   modalName="AgregarServicio"
                 />
               </div>
-              <Servicios  data={dataServicios ?? []} />
+              <Servicios data={dataServicios ?? []} />
             </div>
-
-            <CuentasPorCobrar />
           </div>
-
-
-
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
@@ -352,17 +334,17 @@ const Finanzas = memo(() => {
       <ModalAgregarTransaccion idModal="AgregarTransaccion" />
       <ModalAgregarFactura idModal="AgregarFactura" />
       <ModalAgregarCobro idModal="AgregarCobro" />
-            <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
-
+      <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
       <ModalReporteMensual
         idModal="ModalReporteMensual"
         transacciones={transaccionesRecientes}
       />
-
       <ModalFacturaDetalle idModal="FacDetalle" factura={facturaSel} />
       <ModalAgregarServicio idModal="AgregarServicio" onSuccess={refetchServicios} />
     </div>
   );
 });
+
+Finanzas.displayName = "Finanzas";
 
 export default Finanzas;
