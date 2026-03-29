@@ -28,6 +28,7 @@ import {
 import { columnsFac } from "./utils/tablaFactinfo";
 import Servicios from "../moduloServicios/Servicios";
 import ModalAgregarServicio from "../moduloServicios/components/ModalAgregarServicio";
+import { EditarFacturaEstado } from "./components/services/facturas.service";
 
 
 
@@ -39,6 +40,7 @@ export type Transaccion = {
   tipo: "Ingreso" | "Egreso";
   monto: number;
 };
+
 
 const parseFechaLocal = (valor: string) => {
   if (!valor) return new Date("invalid");
@@ -64,8 +66,10 @@ const parseFechaLocal = (valor: string) => {
 const Finanzas = memo(() => {
   const { data: dataServicios, refetch: refetchServicios } = useFetch<ServicioResponse[]>('Servicios')
   const iconoAgregar = useMemo(() => <CirclePlus />, []);
-  const { data } = useFetch<FacturasResponse[]>("Facturas");
+  const { data, refetch: refetchFacturas } = useFetch<FacturasResponse[]>("Facturas");
   const { data: proveedores } = useFetch<ProveedorResponse[]>("Proveedor");
+
+
 
   const transaccionesRecientes = useMemo<Transaccion[]>(() => {
     const transFacturas = (data ?? []).map((f) => ({
@@ -79,8 +83,8 @@ const Finanzas = memo(() => {
       fecha: String((p as any).fechaCompra ?? (p as any).fecha ?? ""),
       concepto: String(
         (p as any).producto ??
-          (p as any).nombreProducto ??
-          "Sin producto"
+        (p as any).nombreProducto ??
+        "Sin producto"
       ),
       tipo: "Egreso" as const,
       monto: Math.abs(
@@ -102,6 +106,9 @@ const Finanzas = memo(() => {
       aperturaManual: 0,
     });
   }, [data]);
+
+
+
 
   const chartIngresosEgresosFacturas = useMemo(() => {
     const facturas = data ?? [];
@@ -148,6 +155,8 @@ const Finanzas = memo(() => {
       actual.egresos += monto;
     }
 
+
+
     const out: Array<{ name: string; ingresos: number; egresos: number }> = [];
 
     for (let i = 0; i < 12; i++) {
@@ -170,9 +179,47 @@ const Finanzas = memo(() => {
     return out;
   }, [data, proveedores]);
 
-  const [facturaSel, setFacturaSel] = useState<FacturasResponse | null>(null);
-  const cols = useMemo(() => columnsFac(setFacturaSel), []);
 
+  //facturas 
+
+
+  const onEstadoFactura = async (id: string) => {
+    const factura = (data ?? []).find((x) => x.facturaID === id);
+    if (!factura) {
+      console.error("No se encontró la factura");
+      return;
+    }
+
+    console.log("Estado actual factura:", factura.estado);
+
+    let estadoIDActual = 3;
+    if (factura.estado === "Pendiente") estadoIDActual = 3;
+    else if (factura.estado === "Completada") estadoIDActual = 4;
+    else if (factura.estado === "Cancelada") estadoIDActual = 5;
+
+    let nuevoEstadoID = 3;
+    if (estadoIDActual === 3) nuevoEstadoID = 4;
+    else if (estadoIDActual === 4) nuevoEstadoID = 5;
+    else if (estadoIDActual === 5) nuevoEstadoID = 3;
+
+    console.log("Nuevo estadoID:", nuevoEstadoID);
+
+    try {
+      await EditarFacturaEstado(id, { estadoID: nuevoEstadoID });
+      await refetchFacturas();
+      console.log("Estado actualizado");
+    } catch (e: any) {
+      console.error("No se pudo actualizar el estado", e?.response?.data ?? e);
+    }
+  };
+
+
+  const [facturaSel, setFacturaSel] = useState<FacturasResponse | null>(null);
+
+  const cols = useMemo(
+    () => columnsFac(setFacturaSel, onEstadoFactura),
+    [setFacturaSel, onEstadoFactura]
+  );
   const [busqueda, setBusqueda] = useState("");
   const [soloUltimos15, setSoloUltimos15] = useState(false);
 
@@ -201,6 +248,8 @@ const Finanzas = memo(() => {
 
     modal?.showModal();
   };
+
+
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
@@ -266,12 +315,14 @@ const Finanzas = memo(() => {
               </h1>
 
               <button className="btn" onClick={abrirReporteMensual}>
-                Open Modal
+                Transacciones del mes
               </button>
             </div>
 
             <TablaTransacciones transacciones={transaccionesRecientes} />
           </div>
+
+
 
           <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mb-6">
             <div className="flex justify-between items-center">
@@ -305,6 +356,8 @@ const Finanzas = memo(() => {
             />
           </div>
 
+
+
           <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mb-6">
             <div className="flex justify-between items-center">
               <h1 className="text-2xl font-bold py-4">Cuentas proveedores</h1>
@@ -326,7 +379,7 @@ const Finanzas = memo(() => {
                   modalName="AgregarServicio"
                 />
               </div>
-              <Servicios  data={dataServicios ?? []} />
+              <Servicios data={dataServicios ?? []} />
             </div>
 
             <CuentasPorCobrar />
@@ -341,10 +394,7 @@ const Finanzas = memo(() => {
               <OtrasGestiones resumenCaja={resumenCaja} />
             </div>
 
-            <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-bold py-4">Correcciones</h1>
-              <RegistrosModificados />
-            </div>
+           
           </div>
         </motion.div>
       </main>
@@ -352,7 +402,7 @@ const Finanzas = memo(() => {
       <ModalAgregarTransaccion idModal="AgregarTransaccion" />
       <ModalAgregarFactura idModal="AgregarFactura" />
       <ModalAgregarCobro idModal="AgregarCobro" />
-            <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
+      <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
 
       <ModalReporteMensual
         idModal="ModalReporteMensual"

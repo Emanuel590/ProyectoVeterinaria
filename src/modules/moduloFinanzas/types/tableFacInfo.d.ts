@@ -15,4 +15,6 @@ export type FacturasResponse = Facturas & {
     estado : string,
 
 }
-
+export type EstadoEditarFac = {
+    estadoID : int
+}
