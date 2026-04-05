@@ -1,10 +1,16 @@
 import { type FormEvent, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, Phone, Lock, User, LogOut } from "lucide-react";
+import { Mail, Phone, Lock, User, LogOut, PawPrint, Cat, Bone, Dog, CirclePlus, ChevronRight } from "lucide-react";
 import { useFetchID } from "../../global/hooks/useFetchID";
 import type { ClienteResponse } from "../../services/clientes.service";
 import { useAuth } from "../moduloLogin/components/AuthContext";
 import { EditarContrasenaAsync, EditarCorreoAsync, EditarTelefonoAsync } from "./services/Profile.Service";
+import type { MascotaAPIResponse } from "../moduloMascotas/services/mascotas.service";
+import { formatFecha } from "../../global/utils/formatFecha";
+import BtnAgregar from "../../global/components/BTN/BtnAgregar";
+import ModalRegistrarMascotaPerfil from "./components/ModalRegistrarMascotaPerfil";
+import ModalEditarMascota from "../moduloMascotas/components/ModalEditarMascota";
+import type { Mascota } from "../moduloMascotas/types/mascota";
 
 interface ProfileFormErrors {
   correo?: string;
@@ -25,12 +31,16 @@ const Profile = () => {
     usuario?.userID ?? ""
   );
 
+  const { dataID: mascotasInfo, refetchID: recargarMascotas } = useFetchID<MascotaAPIResponse[]>("Mascotas/usuario", usuario?.userID ?? "");
+
   // --- Estado del formulario de perfil ---
   const [correo, setCorreo] = useState("");
   const [telefono, setTelefono] = useState("");
   const [profileErrors, setProfileErrors] = useState<ProfileFormErrors>({});
   const [mensajePerfil, setMensajePerfil] = useState<string | null>(null);
   const [loadingPerfil, setLoadingPerfil] = useState(false);
+  const [mascotasUsuario, setMascotasUsuario] = useState<MascotaAPIResponse[]>([]);
+  const [mascotaSeleccionada, setMascotaSeleccionada] = useState<Mascota | null>(null);
 
   // --- Estado del formulario de contraseña ---
   const [passActual, setPassActual] = useState("");
@@ -47,6 +57,12 @@ const Profile = () => {
       setTelefono(String(clienteInfo.telefono ?? ""));
     }
   }, [clienteInfo]);
+
+  useEffect(() => {
+    if (mascotasInfo) {
+      setMascotasUsuario(mascotasInfo);
+    }
+  }, [mascotasInfo]);
 
   // --- Validación de perfil ---
   const validatePerfil = (): boolean => {
@@ -86,7 +102,6 @@ const Profile = () => {
 
     setLoadingPerfil(true);
     try {
-      // TODO: reemplaza con tu servicio real cuando lo tengas
       await EditarTelefonoAsync(usuario!.userID, { telefono: +telefono });
 
       await EditarCorreoAsync(usuario!.userID, { correo });
@@ -113,14 +128,13 @@ const Profile = () => {
     }
   };
 
-  // --- Submit contraseña ---
   const handleCambiarPass = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setPassErrors({});
     setErrorPass(null);
     setMensajePass(null);
 
-    if (!validatePass()) return; 
+    if (!validatePass()) return;
 
     try {
       await EditarContrasenaAsync(usuario!.userID, {
@@ -149,6 +163,7 @@ const Profile = () => {
     logout();
     navigate("/");
   };
+
 
   const nombreCompleto = clienteInfo?.nombreCompleto ?? `${clienteInfo?.nombre ?? ""} ${clienteInfo?.primerApellido ?? ""} ${clienteInfo?.segundoApellido ?? ""}`.trim();
 
@@ -346,7 +361,109 @@ const Profile = () => {
             </section>
           </aside>
         </div>
+        <div>
+          <header>
+            <h2 className="text-2xl font-semibold text-[#123553] m-4 mb-0 flex items-center gap-2">
+              Tus Mascotas <PawPrint size={24} className="text-[#30618C] font-bold" />
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4C5A6D] ml-4">
+              Aquí podés ver, agregar y actualizar tus mascotas registradas.
+            </p>
+          </header>
+          <section>
+            {
+              mascotasUsuario.length <= 0 ?
+                <>
+                  <div className="text-center text-xs text-[#4C5A6D] bg-[#F8FAFF] border border-[#D5E2F5] rounded-xl px-3 py-2 mt-4">
+                    No tienes mascotas registradas.
+                  </div>
+                  <div className="flex items-center justify-end mt-4">
+                    <BtnAgregar
+                      icon={<CirclePlus />}
+                      title="Agregar Mascota"
+                      color="#30618C"
+                      modalName="modal-registrar-mascota-perfil"
+                    />
+                  </div>
+                </>
+                :
+                <>
+                  <div className="bg-white rounded-3xl shadow-md border border-[#D5E2F5] px-4 py-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {mascotasUsuario.map((mascota) => (
+                        <div key={mascota.mascotaID} className="card bg-base-100 shadow-sm border-t-4 border-[#3E7FB0]">
+                          <div className="card-body p-4">
+                            <h2 className="card-title text-xl font-bold text-[#123553]">
+                              <Bone size={18} /> {mascota.nombre}
+                            </h2>
+                            <div className="flex flex-wrap gap-2">
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold tracking-wide uppercase text-[#30618C] bg-[#E3EFFB] px-2 py-1 rounded-full">
+                                <Dog size={13} />
+                                {mascota.nombreEspecie}
+                              </span>
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold tracking-wide uppercase text-[#30618C] bg-[#E3EFFB] px-2 py-1 rounded-full">
+                                <Cat size={13} />
+                                {mascota.nombreRaza}
+                              </span>
+                            </div>
+                            <p className="text-xs text-[#4C5A6D] flex items-center"><ChevronRight size={10}  /> {mascota.edad} años de edad</p>
+                            <p className="text-xs text-[#4C5A6D] flex items-center"><ChevronRight size={10}  /> Registro: {formatFecha(mascota.fechaRegistro)}</p>
+                            {mascota.estadoID === 1
+                              ? <p className="text-xs font-bold text-green-500 ">Activo</p>
+                              : <p className="text-xs font-bold text-red-400 ">Inactivo</p>}
+                            <div className="justify-end card-actions mt-1">
+                              <button
+                                onClick={() => {
+                                  setMascotaSeleccionada({
+                                    id: mascota.mascotaID,
+                                    nombre: mascota.nombre,
+                                    edad: mascota.edad,
+                                    razaID: mascota.razaID,
+                                    especieID: mascota.especieID,
+                                    estadoID: mascota.estadoID,
+                                    especie: mascota.nombreEspecie,
+                                    raza: mascota.nombreRaza,
+                                    clienteId: usuario?.userID ?? "",
+                                    clienteNombre: mascota.nombreCliente ?? "",
+                                    estado: mascota.estadoID === 1 ? "Activa" : "Inactiva",
+                                    fechaRegistro: mascota.fechaRegistro,
+                                  });
+                                  const el = document.getElementById("modal-editar-mascota") as HTMLInputElement | null;
+                                  if (el) el.checked = true;
+                                }}
+                                className="btn btn-sm text-[#30618C]"
+                              >
+                                Editar
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-end mt-4">
+                      <BtnAgregar
+                        icon={<CirclePlus />}
+                        title="Agregar Mascota"
+                        color="#30618C"
+                        modalName="modal-registrar-mascota-perfil"
+                      />
+                    </div>
+                  </div>
+                </>
+
+
+            }
+
+
+          </section>
+
+        </div>
       </section>
+      <ModalRegistrarMascotaPerfil onGuardado={recargarMascotas} />
+      <ModalEditarMascota
+        mascota={mascotaSeleccionada}
+        onGuardado={recargarMascotas}
+      />
     </main>
   );
 };

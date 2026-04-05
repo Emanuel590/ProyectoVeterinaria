@@ -1,29 +1,29 @@
 import { User } from "lucide-react";
 import type { CardsInfo } from "../../../global/types/cardsInfoType";
 
-export const cardsInfo : CardsInfo[] = [
+export const cardsInfo = (pendientes : number, clientesActivos : number, clientesInactivos : number): CardsInfo[] => [
     {
         nombre: 'Total Clientes',
         icon: User,
         color: '#4ED636',   
-        valor: 10
+        valor: clientesActivos + clientesInactivos
     },
     {
         nombre: 'Clientes Activos',
         icon: User,
         color: '#1FB7C4',
-        valor: 10
+        valor: clientesActivos
     },
     {
         nombre: 'Clientes con citas pendientes',
         icon: User,
         color: '#D9CD07',
-        valor: 10
+        valor: pendientes
     },
     {
         nombre: 'Clientes Inactivos',
         icon: User,
         color: '#FF000C',
-        valor: 10
+        valor: clientesInactivos
     }
 ];

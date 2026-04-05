@@ -9,7 +9,7 @@ export const columnsCita = (
 ): ColumnDef<CitasResponse, any>[] => [
         columnHelper<CitasResponse>().accessor("usuario", {
             header: "Nombre",
-            cell: ({ getValue }) => <label className="cursor-pointer">{getValue()}</label>,
+            cell: ({ getValue }) => <label>{getValue()}</label>,
         }),
 
         columnHelper<CitasResponse>().accessor("tipo", {
@@ -17,12 +17,24 @@ export const columnsCita = (
             cell: (info) => info.getValue(),
         }),
 
-        columnHelper<CitasResponse>().accessor("nMascotas", {
+        columnHelper<CitasResponse>().accessor("nombreMascota", {
             header: "Mascotas",
             cell: (info) => info.getValue(),
         }),
 
-        columnHelper<CitasResponse>().accessor("fecha", { header: "Fecha" }),
+        columnHelper<CitasResponse>().accessor("fecha", { 
+            header: "Fecha" ,
+            cell: (info) => {
+                const fecha = info.getValue();
+                let fechaFormateada : string = fecha.split('T')[0];
+                let hora : string = fecha.split('T')[1];
+                const stringCompuesto : string = fechaFormateada + ' a las ' + hora;
+                if (hora >= '12:00:00') return stringCompuesto.concat(' p.m.');
+                if (hora < '12:00:00') return stringCompuesto.concat(' a.m.');
+                return stringCompuesto;
+            },
+            
+        }),
         columnHelper<CitasResponse>().accessor("servicio", { header: "Servicio" }),
 
         columnHelper<CitasResponse>().accessor("estado", {

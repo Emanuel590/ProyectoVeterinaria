@@ -1,16 +1,16 @@
 import type { ChartInfo } from "../../moduloCitas/types/chartInfo";
 
-export const chartInfo : ChartInfo[] = [
+export const chartInfo = (clientesActivos : number, clientesInactivos : number, pendientes : number) : ChartInfo[] => [
     {
-        name: 'Activo',
-        value: 10,
+        name: 'Activos',
+        value: clientesActivos,
     },
     {
-        name: 'Inactivo',
-        value: 10,
+        name: 'Inactivos',
+        value: clientesInactivos,
     },
     {
         name: 'Pendiente de Citas',
-        value: 10,
+        value: pendientes,
     },
 ]
