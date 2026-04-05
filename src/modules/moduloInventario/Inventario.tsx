@@ -96,8 +96,18 @@ const Inventario = () => {
       await EditarEstadoCategoriaService(id, { estadoID: nuevoEstadoID });
       toast.success("Estado de categoría actualizado");
       refetchCategorias();
-    } catch {
-      toast.error("No se pudo actualizar el estado");
+    } catch (err: unknown) {
+      const axiosErr = err as {
+        response?: { status?: number; data?: { message?: string } };
+      };
+      if (axiosErr?.response?.status === 409) {
+        toast.error(
+          axiosErr.response.data?.message ??
+            "No se puede desactivar: la categoría tiene productos activos.",
+        );
+      } else {
+        toast.error("No se pudo actualizar el estado de la categoría");
+      }
     }
   };
 

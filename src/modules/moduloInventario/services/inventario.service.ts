@@ -4,6 +4,7 @@ import type {
   InventarioUpdateRequest,
   EditarEstadoInventario,
   InventarioInfo,
+  InventarioPorCategoriaItem,
 } from "../types/inventarioType";
 import type {
   CategoriaRequest,
@@ -73,4 +74,13 @@ export const EliminarInventarioService = async (
   inventarioID: string,
 ): Promise<void> => {
   await axios.delete(`${API}/Inventario/${inventarioID}`);
+};
+
+export const ObtenerInventarioPorCategoria = async (
+  categoriaID: number,
+): Promise<InventarioPorCategoriaItem[]> => {
+  const { data: res } = await axios.get<InventarioPorCategoriaItem[]>(
+    `${API}/Inventario/PorCategoria/${categoriaID}`,
+  );
+  return res;
 };

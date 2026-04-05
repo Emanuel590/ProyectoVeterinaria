@@ -1,14 +1,17 @@
 import { memo, useState, useEffect } from "react";
 import { X } from "lucide-react";
+import ComboBox from "../../../global/components/ComboBox";
 import { toast } from "react-toastify";
 import { vacunasService } from "../services/vacunas.service";
-import { useTiposVacunasInventario } from "../hooks/useVacunas";
 import { useAuth } from "../../moduloLogin/components/AuthContext";
 import { useFetch } from "../../../global/hooks/useFetch";
+import { ObtenerInventarioPorCategoria } from "../../moduloInventario/services/inventario.service";
 import { mascotasService } from "../../moduloMascotas/services/mascotas.service";
 import type { Mascota } from "../../moduloMascotas/types/mascota";
 import type { ClienteResponse } from "../../moduloClientes/types/clientesinfo";
 import type { VacunaRequest } from "../types/vacunas";
+import type { CategoriaInfo } from "../../moduloInventario/types/categoriaType";
+import type { InventarioPorCategoriaItem } from "../../moduloInventario/types/inventarioType";
 
 interface ModalAgregarVacunaProps {
   mascotaID?: string;
@@ -26,13 +29,13 @@ const ModalAgregarVacuna = memo(
     onSuccess,
     modalId = "modal-agregar-vacuna",
   }: ModalAgregarVacunaProps) => {
-    // Hook para obtener tipos de vacunas del backend
-    const {
-      tiposVacunas,
-      loading: loadingTipos,
-      refetch: refetchTipos,
-    } = useTiposVacunasInventario();
     const { usuario } = useAuth();
+
+    // Categorías de inventario (activas)
+    const { data: categoriasData, loading: loadingCategorias } = useFetch<
+      CategoriaInfo[]
+    >("Inventario/Categorias");
+    const categorias = (categoriasData ?? []).filter((c) => c.estadoID === 1);
 
     // Clientes desde la API
     const { data: clientesData, loading: loadingClientes } =
@@ -45,10 +48,19 @@ const ModalAgregarVacuna = memo(
       fechaAplicacion: new Date().toISOString().split("T")[0],
       empleadoID: empleadoID || usuario?.userID || "",
       observaciones: "",
-      estadoID: 1, // 1 = Activo
+      estadoID: 1,
+      diasParaProximaAplicacion: 7,
     });
 
     const [loading, setLoading] = useState(false);
+
+    // Flujo Categoría → Items
+    const [categoriaSeleccionada, setCategoriaSeleccionada] =
+      useState<number>(0);
+    const [itemsPorCategoria, setItemsPorCategoria] = useState<
+      InventarioPorCategoriaItem[]
+    >([]);
+    const [loadingItems, setLoadingItems] = useState(false);
 
     // Estados para el flujo: Cliente -> Mascota
     const [clienteSeleccionado, setClienteSeleccionado] = useState<string>("");
@@ -64,7 +76,6 @@ const ModalAgregarVacuna = memo(
             const mascotasData =
               await mascotasService.obtenerPorUsuario(clienteSeleccionado);
             setMascotasDelCliente(mascotasData);
-            // Limpiar mascota seleccionada cuando cambia el cliente
             setFormData((prev) => ({ ...prev, mascotaID: "" }));
           } catch (err) {
             toast.error("Error al cargar las mascotas del cliente");
@@ -76,6 +87,31 @@ const ModalAgregarVacuna = memo(
       };
       cargarMascotasDelCliente();
     }, [clienteSeleccionado, mascotaID]);
+
+    // Cargar items de inventario al seleccionar una categoría
+    useEffect(() => {
+      if (categoriaSeleccionada <= 0) {
+        setItemsPorCategoria([]);
+        setFormData((prev) => ({ ...prev, tipoVacunaID: 0 }));
+        return;
+      }
+      const cargarItems = async () => {
+        try {
+          setLoadingItems(true);
+          setFormData((prev) => ({ ...prev, tipoVacunaID: 0 }));
+          const items = await ObtenerInventarioPorCategoria(
+            categoriaSeleccionada,
+          );
+          setItemsPorCategoria(items);
+        } catch {
+          toast.error("Error al cargar los productos de la categoría");
+          setItemsPorCategoria([]);
+        } finally {
+          setLoadingItems(false);
+        }
+      };
+      cargarItems();
+    }, [categoriaSeleccionada]);
 
     // Actualizar mascotaID en el form cuando cambia el prop (pre-selección desde el tab)
     useEffect(() => {
@@ -120,12 +156,19 @@ const ModalAgregarVacuna = memo(
           empleadoID: empleadoID || usuario?.userID || "",
           observaciones: "",
           estadoID: 1,
+          diasParaProximaAplicacion: 7,
         });
         setClienteSeleccionado("");
         setMascotasDelCliente([]);
 
-        // Refrescar tipos disponibles (por si el stock llegó a 0)
-        await refetchTipos();
+        // Refrescar items de la categoría seleccionada (por si el stock llegó a 0)
+        if (categoriaSeleccionada > 0) {
+          const items = await ObtenerInventarioPorCategoria(
+            categoriaSeleccionada,
+          );
+          setItemsPorCategoria(items);
+        }
+        setCategoriaSeleccionada(0);
 
         const checkbox = document.getElementById(modalId) as HTMLInputElement;
         if (checkbox) checkbox.checked = false;
@@ -174,25 +217,21 @@ const ModalAgregarVacuna = memo(
                           1. Seleccionar Dueño *
                         </span>
                       </label>
-                      <select
-                        className="select select-bordered w-full"
+                      <ComboBox
                         value={clienteSeleccionado}
-                        onChange={(e) => setClienteSeleccionado(e.target.value)}
-                        disabled={loadingClientes}
-                        required
-                      >
-                        <option value="">
-                          {loadingClientes
+                        onChange={(val) => setClienteSeleccionado(val)}
+                        optionItems={clientes.map((c) => ({
+                          label: c.nombre,
+                          value: c.userID,
+                        }))}
+                        placeholder={
+                          loadingClientes
                             ? "Cargando clientes..."
-                            : "Seleccione un dueño"}
-                        </option>
-                        {clientes.map((cliente) => (
-                          <option key={cliente.userID} value={cliente.userID}>
-                            {cliente.nombreCompleto ||
-                              `${cliente.nombre} ${cliente.primerApellido} ${cliente.segundoApellido}`}
-                          </option>
-                        ))}
-                      </select>
+                            : "Seleccione un dueño"
+                        }
+                        disabled={loadingClientes}
+                        allowCustom={false}
+                      />
                     </div>
 
                     {/* Selector de Mascota (aparece después de seleccionar cliente) */}
@@ -202,31 +241,25 @@ const ModalAgregarVacuna = memo(
                           2. Seleccionar Mascota *
                         </span>
                       </label>
-                      <select
-                        className="select select-bordered w-full"
+                      <ComboBox
                         value={formData.mascotaID}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            mascotaID: e.target.value,
-                          })
+                        onChange={(val) =>
+                          setFormData({ ...formData, mascotaID: val })
                         }
-                        disabled={!clienteSeleccionado || loadingMascotas}
-                        required
-                      >
-                        <option value="">
-                          {!clienteSeleccionado
+                        optionItems={mascotasDelCliente.map((m) => ({
+                          label: `${m.nombre} - ${m.especie} (${m.raza})`,
+                          value: m.id,
+                        }))}
+                        placeholder={
+                          !clienteSeleccionado
                             ? "Primero seleccione un dueño"
                             : loadingMascotas
                               ? "Cargando mascotas..."
-                              : "Seleccione una mascota"}
-                        </option>
-                        {mascotasDelCliente.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.nombre} - {m.especie} ({m.raza})
-                          </option>
-                        ))}
-                      </select>
+                              : "Seleccione una mascota"
+                        }
+                        disabled={!clienteSeleccionado || loadingMascotas}
+                        allowCustom={false}
+                      />
                       {clienteSeleccionado &&
                         mascotasDelCliente.length === 0 &&
                         !loadingMascotas && (
@@ -256,70 +289,94 @@ const ModalAgregarVacuna = memo(
                 )}
 
                 {/* Estado vacío: sin vacunas en inventario */}
-                {!loadingTipos && tiposVacunas.length === 0 ? (
-                  <div className="col-span-2 flex flex-col items-center gap-3 py-6 text-center">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="w-12 h-12 text-warning opacity-70"
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
-                      />
-                    </svg>
-                    <p className="font-semibold text-base-content">
-                      Sin vacunas disponibles
-                    </p>
-                    <p className="text-sm text-base-content/60">
-                      No hay vacunas activas con stock en inventario.
-                      <br />
-                      Agrega productos con categoría <strong>
-                        "Vacuna"
-                      </strong>{" "}
-                      para poder registrar aplicaciones.
-                    </p>
-                  </div>
-                ) : (
+                {false ? null : (
                   <>
-                    {/* Tipo de vacuna */}
+                    {/* Categoría de inventario */}
                     <div className="col-span-2">
                       <label className="label">
                         <span className="label-text">
-                          Tipo de Vacuna o Desparasitación *
+                          Categoría del producto *
                         </span>
                       </label>
-                      <select
-                        className="select select-bordered w-full"
-                        value={formData.tipoVacunaID}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            tipoVacunaID: parseInt(e.target.value),
-                          })
+                      <ComboBox
+                        value={
+                          categoriaSeleccionada > 0
+                            ? String(categoriaSeleccionada)
+                            : ""
                         }
-                        required
-                        disabled={loadingTipos}
-                      >
-                        <option value={0}>
-                          {loadingTipos
-                            ? "Cargando tipos..."
-                            : "Seleccione un tipo"}
-                        </option>
-                        {tiposVacunas.map((tipo) => (
-                          <option
-                            key={tipo.tipoVacunaID}
-                            value={tipo.tipoVacunaID}
-                          >
-                            {tipo.nombre}
-                          </option>
-                        ))}
-                      </select>
+                        onChange={(val) =>
+                          setCategoriaSeleccionada(Number(val) || 0)
+                        }
+                        optionItems={categorias.map((c) => ({
+                          label: c.nombre,
+                          value: String(c.categoriaID),
+                        }))}
+                        placeholder={
+                          loadingCategorias
+                            ? "Cargando categorías..."
+                            : "Seleccione una categoría"
+                        }
+                        disabled={loadingCategorias}
+                        allowCustom={false}
+                      />
                     </div>
+
+                    {/* Tipo de vacuna / tratamiento (filtrado por categoría) */}
+                    {categoriaSeleccionada > 0 && (
+                      <div className="col-span-2">
+                        <label className="label">
+                          <span className="label-text">
+                            Tipo de Vacuna o Desparasitación *
+                          </span>
+                        </label>
+                        {loadingItems ? (
+                          <div className="flex items-center gap-2 py-2">
+                            <span className="loading loading-spinner loading-sm"></span>
+                            <span className="text-sm text-base-content/70">
+                              Cargando productos...
+                            </span>
+                          </div>
+                        ) : itemsPorCategoria.length === 0 ? (
+                          <div className="flex items-center gap-2 py-2 text-warning text-sm">
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              className="w-5 h-5 shrink-0"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={1.5}
+                                d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"
+                              />
+                            </svg>
+                            No hay productos disponibles en esta categoría.
+                          </div>
+                        ) : (
+                          <ComboBox
+                            value={
+                              formData.tipoVacunaID > 0
+                                ? String(formData.tipoVacunaID)
+                                : ""
+                            }
+                            onChange={(val) =>
+                              setFormData({
+                                ...formData,
+                                tipoVacunaID: parseInt(val) || 0,
+                              })
+                            }
+                            optionItems={itemsPorCategoria.map((item) => ({
+                              label: `${item.nombre} (Stock: ${item.stock})`,
+                              value: String(item.tipoVacunaID),
+                            }))}
+                            placeholder="Seleccione un producto"
+                            allowCustom={false}
+                          />
+                        )}
+                      </div>
+                    )}
 
                     {/* Fecha de aplicación */}
                     <div>
@@ -343,20 +400,49 @@ const ModalAgregarVacuna = memo(
                       />
                     </div>
 
-                    {/* Días para próxima dosis */}
+                    {/* Próxima dosis */}
                     <div>
                       <label className="label">
-                        <span className="label-text">
-                          Días para próxima dosis
-                        </span>
+                        <span className="label-text">Próxima dosis</span>
                       </label>
-                      <input
-                        type="number"
-                        className="input input-bordered w-full"
-                        value={30}
-                        disabled
-                        title="Se calcula automáticamente en 30 días"
-                      />
+                      <select
+                        className="select select-bordered w-full"
+                        title="Próxima dosis"
+                        value={formData.diasParaProximaAplicacion ?? 0}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            diasParaProximaAplicacion: Number(e.target.value),
+                          })
+                        }
+                      >
+                        <option value={0}>No aplica otra dosis</option>
+                        <optgroup label="Semanas">
+                          <option value={7}>1 semana</option>
+                          <option value={14}>2 semanas</option>
+                          <option value={21}>3 semanas</option>
+                          <option value={28}>4 semanas</option>
+                        </optgroup>
+                        <optgroup label="Meses">
+                          <option value={30}>1 mes</option>
+                          <option value={60}>2 meses</option>
+                          <option value={90}>3 meses</option>
+                          <option value={120}>4 meses</option>
+                          <option value={150}>5 meses</option>
+                          <option value={180}>6 meses</option>
+                          <option value={210}>7 meses</option>
+                          <option value={240}>8 meses</option>
+                          <option value={270}>9 meses</option>
+                          <option value={300}>10 meses</option>
+                          <option value={330}>11 meses</option>
+                          <option value={365}>12 meses</option>
+                        </optgroup>
+                        <optgroup label="Años">
+                          <option value={365}>1 año</option>
+                          <option value={730}>2 años</option>
+                          <option value={1095}>3 años</option>
+                        </optgroup>
+                      </select>
                     </div>
 
                     {/* Observaciones */}
@@ -376,29 +462,21 @@ const ModalAgregarVacuna = memo(
                         placeholder="Observaciones adicionales (opcional)"
                         rows={3}
                       />
-                      <label className="label">
-                        <span className="label-text-alt">
-                          La próxima aplicación se calculará automáticamente (30
-                          días después)
-                        </span>
-                      </label>
                     </div>
                   </>
                 )}
               </div>
 
               <div className="modal-action">
-                {!loadingTipos && tiposVacunas.length > 0 && (
-                  <button
-                    type="submit"
-                    className={`btn bg-emerald-600 hover:bg-emerald-700 text-white border-none ${loading ? "loading" : ""}`}
-                    disabled={
-                      loading || !formData.mascotaID || !formData.tipoVacunaID
-                    }
-                  >
-                    {loading ? "Registrando..." : "Registrar Vacuna"}
-                  </button>
-                )}
+                <button
+                  type="submit"
+                  className={`btn bg-emerald-600 hover:bg-emerald-700 text-white border-none ${loading ? "loading" : ""}`}
+                  disabled={
+                    loading || !formData.mascotaID || !formData.tipoVacunaID
+                  }
+                >
+                  {loading ? "Registrando..." : "Registrar Vacuna"}
+                </button>
                 <label
                   htmlFor={modalId}
                   className="btn bg-red-500 hover:bg-red-600 text-white border-none"
