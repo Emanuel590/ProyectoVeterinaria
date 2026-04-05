@@ -6,7 +6,7 @@ const Servicios = ({ data } : { data : ServicioResponse[] }) => {
 
     return (
         <>
-            <TableLayout<ServicioResponse> columns={columnsServicio()} data={data ?? []} />
+            <TableLayout<ServicioResponse> columns={columnsServicio()} pageSizeInicial={5} data={data ?? []} />
         </>
     )
 }

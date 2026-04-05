@@ -2,19 +2,30 @@ import { useState, useEffect } from 'react';
 import { Calendar, Users, CheckCircle, XCircle, AlertCircle, RefreshCw, PawPrint } from 'lucide-react';
 import { serviciosClienteService, type CitaDetallada } from '../../services/serviciosCliente.service';
 import { toast } from 'react-toastify';
+import { useAuth } from '../moduloLogin/components/AuthContext';
+import { useFetchID } from '../../global/hooks/useFetchID';
 
 const MisCitas = () => {
   const [citas, setCitas] = useState<CitaDetallada[]>([]);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<'todas' | 'proximas' | 'pasadas'>('proximas');
 
-  // UserID hardcodeado - en producción vendría del contexto de autenticación
-  const userID = '6399AD92-356B-48CA-9438-6A4B337A87F2';
+  const { usuario } = useAuth();
+
+
+
+
+
+
+
+
+
+
 
   const cargarCitas = async () => {
     try {
       setLoading(true);
-      const data = await serviciosClienteService.obtenerMisCitas(userID);
+      const data = await serviciosClienteService.obtenerMisCitas(usuario?.userID ?? '');
       setCitas(data);
     } catch (error) {
       toast.error('Error al cargar las citas');
@@ -47,9 +58,9 @@ const MisCitas = () => {
   });
 
   const getEstadoIcon = (nombreEstado: string) => {
+    console.log(nombreEstado);
     switch (nombreEstado.toLowerCase()) {
-      case 'activo':
-      case 'confirmada':
+      case 'completada':
         return <CheckCircle className="w-5 h-5 text-green-600" />;
       case 'cancelada':
         return <XCircle className="w-5 h-5 text-red-600" />;
@@ -63,8 +74,7 @@ const MisCitas = () => {
   const getEstadoBadge = (nombreEstado: string) => {
     const baseClasses = 'px-3 py-1 rounded-full text-xs font-semibold';
     switch (nombreEstado.toLowerCase()) {
-      case 'activo':
-      case 'confirmada':
+      case 'completada':
         return `${baseClasses} bg-green-100 text-green-800`;
       case 'cancelada':
         return `${baseClasses} bg-red-100 text-red-800`;
@@ -170,7 +180,7 @@ const MisCitas = () => {
                 <div
                   className={`h-2 bg-gradient-to-r ${
                     cita.esPasada
-                      ? 'from-gray-400 to-gray-600'
+                      ? 'from-yellow-400 to-yellow-600'
                       : cita.esProxima
                       ? 'from-[#3E7FB0] to-[#30618C]'
                       : 'from-green-500 to-teal-600'
@@ -196,6 +206,12 @@ const MisCitas = () => {
                         Próxima
                       </span>
                     )}
+                    {
+                      cita.esPasada &&
+                      <span className="ml-2 px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">
+                        Pasada
+                      </span>
+                    }
                   </div>
 
                   {/* Detalles */}
@@ -215,7 +231,7 @@ const MisCitas = () => {
                     <div className="flex items-center gap-2">
                       <Users size={16} className="text-green-600 flex-shrink-0" />
                       <span>
-                        {cita.nMascotas} {cita.nMascotas === 1 ? 'mascota' : 'mascotas'}
+                        {cita.nombreMascota} 
                       </span>
                     </div>
                   </div>
