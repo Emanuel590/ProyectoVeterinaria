@@ -1,30 +1,40 @@
 import { motion } from "framer-motion";
-import { memo, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import Cards from "../../layouts/dashBoardLayout/cards/Cards";
 import PieChartBoard from "../../layouts/dashBoardLayout/charts/PieChartBoard";
 import BarChartLayout from "../../layouts/dashBoardLayout/charts/BarChartLayout";
 import TablaTransacciones from "./components/TablaTransacciones";
-import CuentasPorCobrar from "./components/CuentasPorCobrar";
-import RegistrosModificados from "./components/RegistrosModificados";
 import OtrasGestiones from "./components/OtrasGestiones";
 import BtnAgregar from "../../global/components/BTN/BtnAgregar";
-import { CirclePlus } from "lucide-react";
-import ModalAgregarTransaccion from "./components/ModalAgregarTransaccion";
+import {
+  CirclePlus,
+  TrendingUp,
+  TrendingDown,
+  DollarSign,
+  Clock,
+  PackagePlus,
+  PackageOpen,
+  PackageX,
+} from "lucide-react"; import ModalAgregarTransaccion from "./components/ModalAgregarTransaccion";
 import ModalAgregarFactura from "./components/ModalAgregarFactura";
 import ModalAgregarProveedor from "./components/ModalAgregarProveedor";
 import ModalAgregarCobro from "./components/ModalAgregarCobro";
 import ModalFacturaDetalle from "./components/ModalFacturaDetalle";
 import ModalReporteMensual from "./components/ModalReporteMensual";
-import type { FacturasResponse } from "./types/tableFacInfo";
+import type { Facturas, FacturasResponse } from "./types/tableFacInfo";
 import type { ProveedorResponse } from "./types/proveedorInfo";
-import { calcularCajaYProyeccion } from "./utils/cajaCalculos";
 import { useFetch } from "../../global/hooks/useFetch";
 import TableLayout from "../../layouts/dashBoardLayout/table/tableLayout";
 import { metricasFinancieras, chartDistribucion } from "./utils/mockData";
 import { columnsFac } from "./utils/tablaFactinfo";
+import { columnsProv } from "./utils/tablaproveedor";
 import Servicios from "../moduloServicios/Servicios";
 import ModalAgregarServicio from "../moduloServicios/components/ModalAgregarServicio";
+import { EditarFacturaEstado } from "./components/services/facturas.service";
+import { EditarProveedorEstado } from "./components/services/proveedor.service";
+import ModalEditarFactura from "./components/ModalEditarFactura";
+import ModalEditarProveedor from "./components/ModalEditarProveedor";
 
 const CHART_COLORS = ["#8884d8", "#82ca9d", "#ffc658", "#ff8042", "#8dd1e1"];
 
@@ -55,11 +65,21 @@ const parseFechaLocal = (valor: string) => {
 };
 
 const Finanzas = memo(() => {
-  const { data: dataServicios, refetch: refetchServicios } = useFetch<ServicioResponse[]>("Servicios");
-  const iconoAgregar = useMemo(() => <CirclePlus />, []);
-  const { data } = useFetch<FacturasResponse[]>("Facturas");
-  const { data: proveedores } = useFetch<ProveedorResponse[]>("Proveedor");
+  const { data: dataServicios, refetch: refetchServicios } =
+    useFetch<ServicioResponse[]>("Servicios");
 
+  const { data, refetch: refetchFacturas } =
+    useFetch<FacturasResponse[]>("Facturas");
+
+  const { data: proveedores, refetch: refetchProveedores } =
+    useFetch<ProveedorResponse[]>("Proveedor");
+
+  const iconoAgregar = useMemo(() => <CirclePlus />, []);
+
+
+
+
+  /// TRANSACCIONES ///
   const transaccionesRecientes = useMemo<Transaccion[]>(() => {
     const transFacturas = (data ?? []).map((f) => ({
       fecha: String((f as any).fecha ?? ""),
@@ -71,7 +91,9 @@ const Finanzas = memo(() => {
     const transProveedores = (proveedores ?? []).map((p) => ({
       fecha: String((p as any).fechaCompra ?? (p as any).fecha ?? ""),
       concepto: String(
-        (p as any).producto ?? (p as any).nombreProducto ?? "Sin producto"
+        (p as any).producto ??
+        (p as any).nombreProducto ??
+        "Sin producto"
       ),
       tipo: "Egreso" as const,
       monto: Math.abs(
@@ -87,13 +109,18 @@ const Finanzas = memo(() => {
       );
   }, [data, proveedores]);
 
-  const resumenCaja = useMemo(() => {
-    return calcularCajaYProyeccion(data ?? [], {
-      mesesHistoricos: 6,
-      aperturaManual: 0,
-    });
-  }, [data]);
 
+
+  const abrirReporteMensual = () => {
+    const modal = document.getElementById(
+      "ModalReporteMensual"
+    ) as HTMLDialogElement | null;
+
+    modal?.showModal();
+  };
+
+
+  /// INGRESOS EGRESSOS ///
   const chartIngresosEgresosFacturas = useMemo(() => {
     const facturas = data ?? [];
     const comprasProveedor = proveedores ?? [];
@@ -161,11 +188,69 @@ const Finanzas = memo(() => {
     return out;
   }, [data, proveedores]);
 
-  const [facturaSel, setFacturaSel] = useState<FacturasResponse | null>(null);
-  const cols = useMemo(() => columnsFac(setFacturaSel), []);
 
+  /// ESTADO DE LA FACTURA ///
+  const onEstadoFactura = useCallback(
+    async (id: string) => {
+      const factura = (data ?? []).find((x) => x.facturaID === id);
+      if (!factura) {
+        console.error("No se encontró la factura");
+        return;
+      }
+
+      let estadoIDActual = 3;
+      if (factura.estado === "Pendiente") estadoIDActual = 3;
+      else if (factura.estado === "Completada") estadoIDActual = 4;
+      else if (factura.estado === "Cancelada") estadoIDActual = 5;
+
+      let nuevoEstadoID = 3;
+      if (estadoIDActual === 3) nuevoEstadoID = 4;
+      else if (estadoIDActual === 4) nuevoEstadoID = 5;
+      else if (estadoIDActual === 5) nuevoEstadoID = 3;
+
+      try {
+        await EditarFacturaEstado(id, { estadoID: nuevoEstadoID });
+        await refetchFacturas();
+        console.log("Estado actualizado");
+      } catch (e: any) {
+        console.error("No se pudo actualizar el estado", e?.response?.data ?? e);
+      }
+    },
+    [data, refetchFacturas]
+  );
+  /// FACTURAS ///
+  const [facturaSel, setFacturaSel] = useState<FacturasResponse | null>(null);
   const [busqueda, setBusqueda] = useState("");
   const [soloUltimos15, setSoloUltimos15] = useState(false);
+
+  const [facturaEditar, setFacturaEditar] = useState<string>("");
+  const [proveedorEditar, setProveedorEditar] = useState<string>("");
+
+  const onEditFactura = useCallback((id: string) => {
+    setFacturaEditar(id);
+    setTimeout(() => {
+      const modal = document.getElementById("EditarFactura") as HTMLInputElement | null;
+      if (modal) modal.checked = true;
+    }, 0);
+  }, []);
+
+  const onEditProveedor = useCallback((id: string) => {
+    setProveedorEditar(id);
+    setTimeout(() => {
+      const modal = document.getElementById("EditarProveedor") as HTMLInputElement | null;
+      if (modal) modal.checked = true;
+    }, 0);
+  }, []);
+
+  const cols = useMemo(
+    () => columnsFac(
+      (factura) => setFacturaSel(factura),
+      onEstadoFactura,
+      onEditFactura
+    ),
+    [onEstadoFactura, onEditFactura]
+  );
+
 
   const dataFiltrada = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -185,13 +270,154 @@ const Finanzas = memo(() => {
     });
   }, [data, busqueda, soloUltimos15]);
 
-  const abrirReporteMensual = () => {
-    const modal = document.getElementById(
-      "ModalReporteMensual"
-    ) as HTMLDialogElement | null;
 
-    modal?.showModal();
-  };
+
+  /// PROVEEDORES ///
+  const onDetalleProveedor = useCallback(
+    (proveedor: ProveedorResponse) => {
+      const factura = (data ?? []).find(
+        (x) => x.facturaID === proveedor.proveedorID
+      );
+
+      if (factura) {
+        setFacturaSel(factura);
+      } else {
+        console.error("No se encontró una factura relacionada con ese proveedor");
+      }
+    },
+    [data]
+  );
+
+  const onEstadoProveedor = useCallback(
+    async (id: string) => {
+      const proveedor = (proveedores ?? []).find((x) => x.proveedorID === id);
+      if (!proveedor) {
+        console.error("No se encontró el proveedor");
+        return;
+      }
+
+      let estadoIDActual = 3;
+      if (proveedor.estado === "Pendiente") estadoIDActual = 3;
+      else if (proveedor.estado === "Completada") estadoIDActual = 4;
+      else if (proveedor.estado === "Cancelada") estadoIDActual = 5;
+
+      let nuevoEstadoID = 3;
+      if (estadoIDActual === 3) nuevoEstadoID = 4;
+      else if (estadoIDActual === 4) nuevoEstadoID = 5;
+      else if (estadoIDActual === 5) nuevoEstadoID = 3;
+
+      try {
+        await EditarProveedorEstado(id, { estadoID: nuevoEstadoID });
+        await refetchProveedores();
+      } catch (e: any) {
+        console.error(
+          "No se pudo actualizar el estado del proveedor",
+          e?.response?.data ?? e
+        );
+      }
+    },
+    [proveedores, refetchProveedores]
+  );
+
+  const colsProveedor = useMemo(
+    () => columnsProv(onDetalleProveedor, onEstadoProveedor, onEditProveedor),
+    [onDetalleProveedor, onEstadoProveedor, onEditProveedor]
+  );
+
+  //piechart
+  const chartEstadosFinanzas = useMemo(() => {
+    const conteo = {
+      Pendiente: 0,
+      Completada: 0,
+      Cancelada: 0,
+    };
+
+    const normalizarEstado = (estado: string) => {
+      const e = estado.trim().toLowerCase();
+
+      if (e === "pendiente") return "Pendiente";
+      if (e === "completada") return "Completada";
+      if (e === "cancelada") return "Cancelada";
+
+      return null;
+    };
+
+    for (const f of data ?? []) {
+      const estado = normalizarEstado(String(f.estado ?? ""));
+      if (estado) conteo[estado]++;
+    }
+
+    for (const p of proveedores ?? []) {
+      const estado = normalizarEstado(String(p.estado ?? ""));
+      if (estado) conteo[estado]++;
+    }
+
+    return [
+      { name: "Pendiente", value: conteo.Pendiente },
+      { name: "Completada", value: conteo.Completada },
+      { name: "Cancelada", value: conteo.Cancelada },
+    ].filter((item) => item.value > 0);
+  }, [data, proveedores]);
+
+
+
+
+  //cards 
+  const metricasCards = useMemo(() => {
+    const facturasLista = data ?? [];
+    const proveedoresLista = proveedores ?? [];
+
+    const totalIngresos = facturasLista.reduce(
+      (acc, item) => acc + Number(item.monto ?? 0),
+      0
+    );
+
+    const totalEgresos = proveedoresLista.reduce(
+      (acc, item) => acc + Number(item.precio ?? 0),
+      0
+    );
+
+    const utilidad = totalIngresos - totalEgresos;
+
+    const pendientes =
+      facturasLista.filter((x) => x.estado === "Pendiente").length +
+      proveedoresLista.filter((x) => x.estado === "Pendiente").length;
+
+    return [
+      {
+        nombre: "Ingresos",
+        icon: TrendingUp,
+        color: "#27F5D3",
+        valor: totalIngresos,
+        moneda: true,
+      },
+      {
+        nombre: "Egresos",
+        icon: TrendingDown,
+        color: "#F5A623",
+        valor: totalEgresos,
+        moneda: true,
+      },
+      {
+        nombre: "Utilidad",
+        icon: DollarSign,
+        color: "#73B2D9",
+        valor: utilidad,
+        moneda: true,
+      },
+      {
+        nombre: "Pendientes",
+        icon: Clock,
+        color: "#F52727",
+        valor: pendientes,
+        moneda: false,
+      },
+    ];
+  }, [data, proveedores]);
+
+
+
+
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
@@ -208,41 +434,37 @@ const Finanzas = memo(() => {
           transition={{ duration: 0.5 }}
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-            {metricasFinancieras.map((item) => (
+            {metricasCards.map((item) => (
               <Cards
-                key={item.titulo}
-                nombre={item.titulo}
-                icon={item.icono}
+                key={item.nombre}
+                nombre={item.nombre}
+                icon={item.icon}
                 color={item.color}
                 valor={item.valor}
-                moneda={
-                  item.titulo.toLowerCase().includes("ingresos") ||
-                  item.titulo.toLowerCase().includes("egresos") ||
-                  item.titulo.toLowerCase().includes("utilidad") ||
-                  item.titulo.toLowerCase().includes("cobrar")
-                }
+                moneda={item.moneda}
               />
             ))}
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
               <h1 className="text-2xl font-bold py-4">Ingresos vs Egresos</h1>
-              <BarChartLayout
-                data={chartIngresosEgresosFacturas}
-                bar1Key="ingresos"
-                bar1Name="Ingresos"
-                bar2Key="egresos"
-                bar2Name="Egresos"
-                isAnimationActive={false}
-              />
+              <div className="w-full h-[300px] min-w-0">
+                <BarChartLayout
+                  data={chartIngresosEgresosFacturas}
+                  bar1Key="ingresos"
+                  bar1Name="Ingresos"
+                  bar2Key="egresos"
+                  bar2Name="Egresos"
+                  isAnimationActive={false}
+                />
+              </div>
             </div>
 
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-bold py-4">Distribución de Egresos</h1>
+              <h1 className="text-2xl font-bold py-4">Actualización de Estados</h1>
               <div className="w-full h-[300px] min-w-0">
                 <PieChartBoard
-                  orderStatusData={chartDistribucion}
+                  orderStatusData={chartEstadosFinanzas}
                   COLORS={CHART_COLORS}
                 />
               </div>
@@ -253,7 +475,7 @@ const Finanzas = memo(() => {
             <div className="flex justify-between items-center">
               <h1 className="text-2xl font-bold py-4">Transacciones Recientes</h1>
               <button className="btn" onClick={abrirReporteMensual}>
-                Reportes
+                Transacciones del mes
               </button>
             </div>
             <TablaTransacciones transacciones={transaccionesRecientes} />
@@ -271,7 +493,12 @@ const Finanzas = memo(() => {
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                 />
-
+                <BtnAgregar
+                  title="Agregar"
+                  icon={iconoAgregar}
+                  color="#73B2D9"
+                  modalName="AgregarFactura"
+                />
                 <button
                   type="button"
                   className={`btn btn-sm ${soloUltimos15 ? "btn-primary" : "btn-outline"}`}
@@ -283,7 +510,7 @@ const Finanzas = memo(() => {
             </div>
 
             <TableLayout<FacturasResponse>
-              data={dataFiltrada}
+              data={dataFiltrada ?? []}
               columns={cols}
               pageSizeInicial={5}
             />
@@ -292,7 +519,7 @@ const Finanzas = memo(() => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
               <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold py-4">Cuentas por Cobrar</h1>
+                <h1 className="text-2xl font-bold py-4">Proveedores</h1>
                 <BtnAgregar
                   title="Agregar Cobro"
                   icon={iconoAgregar}
@@ -300,7 +527,12 @@ const Finanzas = memo(() => {
                   modalName="AgregarCobro"
                 />
               </div>
-              <CuentasPorCobrar />
+
+              <TableLayout<ProveedorResponse>
+                data={proveedores ?? []}
+                columns={colsProveedor}
+                pageSizeInicial={5}
+              />
             </div>
 
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
@@ -320,27 +552,48 @@ const Finanzas = memo(() => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
               <h1 className="text-2xl font-bold py-4">Gestión de Caja</h1>
-              <OtrasGestiones resumenCaja={resumenCaja} />
-            </div>
-
-            <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
-              <h1 className="text-2xl font-bold py-4">Correcciones</h1>
-              <RegistrosModificados />
+              <OtrasGestiones transacciones={transaccionesRecientes} />
             </div>
           </div>
         </motion.div>
       </main>
 
       <ModalAgregarTransaccion idModal="AgregarTransaccion" />
-      <ModalAgregarFactura idModal="AgregarFactura" />
-      <ModalAgregarCobro idModal="AgregarCobro" />
+      <ModalAgregarFactura
+        idModal="AgregarFactura"
+        onSuccess={(refetchFacturas)}
+      />
+      <ModalAgregarCobro
+        idModal="AgregarCobro"
+        onSuccess={refetchProveedores}
+      />
+
       <ModalAgregarProveedor idModal="ModalAgregarProveedor" />
+
       <ModalReporteMensual
         idModal="ModalReporteMensual"
         transacciones={transaccionesRecientes}
       />
+
       <ModalFacturaDetalle idModal="FacDetalle" factura={facturaSel} />
-      <ModalAgregarServicio idModal="AgregarServicio" onSuccess={refetchServicios} />
+
+      <ModalAgregarServicio
+        idModal="AgregarServicio"
+        onSuccess={refetchServicios}
+      />
+
+      <ModalEditarProveedor
+        idModal="EditarProveedor"
+        proveedorID={proveedorEditar}
+        onSuccess={refetchProveedores}
+      />
+
+      <ModalEditarFactura
+        idModal="EditarFactura"
+        facturaID={facturaEditar}
+        onSuccess={refetchFacturas}
+      />
+
     </div>
   );
 });
