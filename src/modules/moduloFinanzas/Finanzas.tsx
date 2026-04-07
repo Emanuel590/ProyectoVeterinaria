@@ -13,13 +13,16 @@ import {
   TrendingDown,
   DollarSign,
   Clock,
-} from "lucide-react";import ModalAgregarTransaccion from "./components/ModalAgregarTransaccion";
+  PackagePlus,
+  PackageOpen,
+  PackageX,
+} from "lucide-react"; import ModalAgregarTransaccion from "./components/ModalAgregarTransaccion";
 import ModalAgregarFactura from "./components/ModalAgregarFactura";
 import ModalAgregarProveedor from "./components/ModalAgregarProveedor";
 import ModalAgregarCobro from "./components/ModalAgregarCobro";
 import ModalFacturaDetalle from "./components/ModalFacturaDetalle";
 import ModalReporteMensual from "./components/ModalReporteMensual";
-import type { FacturasResponse } from "./types/tableFacInfo";
+import type { Facturas, FacturasResponse } from "./types/tableFacInfo";
 import type { ProveedorResponse } from "./types/proveedorInfo";
 import { useFetch } from "../../global/hooks/useFetch";
 import TableLayout from "../../layouts/dashBoardLayout/table/tableLayout";
@@ -75,7 +78,7 @@ const Finanzas = memo(() => {
 
 
 
-  
+
   /// TRANSACCIONES ///
   const transaccionesRecientes = useMemo<Transaccion[]>(() => {
     const transFacturas = (data ?? []).map((f) => ({
@@ -187,142 +190,142 @@ const Finanzas = memo(() => {
 
 
   /// ESTADO DE LA FACTURA ///
-const onEstadoFactura = useCallback(
-  async (id: string) => {
-    const factura = (data ?? []).find((x) => x.facturaID === id);
-    if (!factura) {
-      console.error("No se encontró la factura");
-      return;
-    }
+  const onEstadoFactura = useCallback(
+    async (id: string) => {
+      const factura = (data ?? []).find((x) => x.facturaID === id);
+      if (!factura) {
+        console.error("No se encontró la factura");
+        return;
+      }
 
-    let estadoIDActual = 3;
-    if (factura.estado === "Pendiente") estadoIDActual = 3;
-    else if (factura.estado === "Completada") estadoIDActual = 4;
-    else if (factura.estado === "Cancelada") estadoIDActual = 5;
+      let estadoIDActual = 3;
+      if (factura.estado === "Pendiente") estadoIDActual = 3;
+      else if (factura.estado === "Completada") estadoIDActual = 4;
+      else if (factura.estado === "Cancelada") estadoIDActual = 5;
 
-    let nuevoEstadoID = 3;
-    if (estadoIDActual === 3) nuevoEstadoID = 4;
-    else if (estadoIDActual === 4) nuevoEstadoID = 5;
-    else if (estadoIDActual === 5) nuevoEstadoID = 3;
+      let nuevoEstadoID = 3;
+      if (estadoIDActual === 3) nuevoEstadoID = 4;
+      else if (estadoIDActual === 4) nuevoEstadoID = 5;
+      else if (estadoIDActual === 5) nuevoEstadoID = 3;
 
-    try {
-      await EditarFacturaEstado(id, { estadoID: nuevoEstadoID });
-      await refetchFacturas();
-      console.log("Estado actualizado");
-    } catch (e: any) {
-      console.error("No se pudo actualizar el estado", e?.response?.data ?? e);
-    }
-  },
-  [data, refetchFacturas]
-);
-/// FACTURAS ///
-const [facturaSel, setFacturaSel] = useState<FacturasResponse | null>(null);
-const [busqueda, setBusqueda] = useState("");
-const [soloUltimos15, setSoloUltimos15] = useState(false);
+      try {
+        await EditarFacturaEstado(id, { estadoID: nuevoEstadoID });
+        await refetchFacturas();
+        console.log("Estado actualizado");
+      } catch (e: any) {
+        console.error("No se pudo actualizar el estado", e?.response?.data ?? e);
+      }
+    },
+    [data, refetchFacturas]
+  );
+  /// FACTURAS ///
+  const [facturaSel, setFacturaSel] = useState<FacturasResponse | null>(null);
+  const [busqueda, setBusqueda] = useState("");
+  const [soloUltimos15, setSoloUltimos15] = useState(false);
 
-const [facturaEditar, setFacturaEditar] = useState<string>("");
-const [proveedorEditar, setProveedorEditar] = useState<string>("");
+  const [facturaEditar, setFacturaEditar] = useState<string>("");
+  const [proveedorEditar, setProveedorEditar] = useState<string>("");
 
-const onEditFactura = useCallback((id: string) => {
-  setFacturaEditar(id);
-  setTimeout(() => {
-    const modal = document.getElementById("EditarFactura") as HTMLInputElement | null;
-    if (modal) modal.checked = true;
-  }, 0);
-}, []);
+  const onEditFactura = useCallback((id: string) => {
+    setFacturaEditar(id);
+    setTimeout(() => {
+      const modal = document.getElementById("EditarFactura") as HTMLInputElement | null;
+      if (modal) modal.checked = true;
+    }, 0);
+  }, []);
 
-const onEditProveedor = useCallback((id: string) => {
-  setProveedorEditar(id);
-  setTimeout(() => {
-    const modal = document.getElementById("EditarProveedor") as HTMLInputElement | null;
-    if (modal) modal.checked = true;
-  }, 0);
-}, []);
+  const onEditProveedor = useCallback((id: string) => {
+    setProveedorEditar(id);
+    setTimeout(() => {
+      const modal = document.getElementById("EditarProveedor") as HTMLInputElement | null;
+      if (modal) modal.checked = true;
+    }, 0);
+  }, []);
 
-const cols = useMemo(
-  () => columnsFac(
-    (factura) => setFacturaSel(factura),
-    onEstadoFactura,
-    onEditFactura
-  ),
-  [onEstadoFactura, onEditFactura]
-);
-
-
-const dataFiltrada = useMemo(() => {
-  const q = busqueda.trim().toLowerCase();
-  const hoy = new Date();
-  const hace15 = new Date();
-  hace15.setDate(hoy.getDate() - 15);
-
-  return (data ?? []).filter((f) => {
-    const nombreOk = !q || (f.usuario ?? "").toLowerCase().includes(q);
-
-    if (!soloUltimos15) return nombreOk;
-
-    const fechaFactura = parseFechaLocal(String(f.fecha));
-    const fechaOk = fechaFactura >= hace15 && fechaFactura <= hoy;
-
-    return nombreOk && fechaOk;
-  });
-}, [data, busqueda, soloUltimos15]);
+  const cols = useMemo(
+    () => columnsFac(
+      (factura) => setFacturaSel(factura),
+      onEstadoFactura,
+      onEditFactura
+    ),
+    [onEstadoFactura, onEditFactura]
+  );
 
 
+  const dataFiltrada = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    const hoy = new Date();
+    const hace15 = new Date();
+    hace15.setDate(hoy.getDate() - 15);
 
-/// PROVEEDORES ///
-const onDetalleProveedor = useCallback(
-  (proveedor: ProveedorResponse) => {
-    const factura = (data ?? []).find(
-      (x) => x.facturaID === proveedor.proveedorID
-    );
+    return (data ?? []).filter((f) => {
+      const nombreOk = !q || (f.usuario ?? "").toLowerCase().includes(q);
 
-    if (factura) {
-      setFacturaSel(factura);
-    } else {
-      console.error("No se encontró una factura relacionada con ese proveedor");
-    }
-  },
-  [data]
-);
+      if (!soloUltimos15) return nombreOk;
 
-const onEstadoProveedor = useCallback(
-  async (id: string) => {
-    const proveedor = (proveedores ?? []).find((x) => x.proveedorID === id);
-    if (!proveedor) {
-      console.error("No se encontró el proveedor");
-      return;
-    }
+      const fechaFactura = parseFechaLocal(String(f.fecha));
+      const fechaOk = fechaFactura >= hace15 && fechaFactura <= hoy;
 
-    let estadoIDActual = 3;
-    if (proveedor.estado === "Pendiente") estadoIDActual = 3;
-    else if (proveedor.estado === "Completada") estadoIDActual = 4;
-    else if (proveedor.estado === "Cancelada") estadoIDActual = 5;
+      return nombreOk && fechaOk;
+    });
+  }, [data, busqueda, soloUltimos15]);
 
-    let nuevoEstadoID = 3;
-    if (estadoIDActual === 3) nuevoEstadoID = 4;
-    else if (estadoIDActual === 4) nuevoEstadoID = 5;
-    else if (estadoIDActual === 5) nuevoEstadoID = 3;
 
-    try {
-      await EditarProveedorEstado(id, { estadoID: nuevoEstadoID });
-      await refetchProveedores();
-    } catch (e: any) {
-      console.error(
-        "No se pudo actualizar el estado del proveedor",
-        e?.response?.data ?? e
+
+  /// PROVEEDORES ///
+  const onDetalleProveedor = useCallback(
+    (proveedor: ProveedorResponse) => {
+      const factura = (data ?? []).find(
+        (x) => x.facturaID === proveedor.proveedorID
       );
-    }
-  },
-  [proveedores, refetchProveedores]
-);
 
-const colsProveedor = useMemo(
-  () => columnsProv(onDetalleProveedor, onEstadoProveedor, onEditProveedor),
-  [onDetalleProveedor, onEstadoProveedor, onEditProveedor]
-);
+      if (factura) {
+        setFacturaSel(factura);
+      } else {
+        console.error("No se encontró una factura relacionada con ese proveedor");
+      }
+    },
+    [data]
+  );
 
-//piechart
-const chartEstadosFinanzas = useMemo(() => {
+  const onEstadoProveedor = useCallback(
+    async (id: string) => {
+      const proveedor = (proveedores ?? []).find((x) => x.proveedorID === id);
+      if (!proveedor) {
+        console.error("No se encontró el proveedor");
+        return;
+      }
+
+      let estadoIDActual = 3;
+      if (proveedor.estado === "Pendiente") estadoIDActual = 3;
+      else if (proveedor.estado === "Completada") estadoIDActual = 4;
+      else if (proveedor.estado === "Cancelada") estadoIDActual = 5;
+
+      let nuevoEstadoID = 3;
+      if (estadoIDActual === 3) nuevoEstadoID = 4;
+      else if (estadoIDActual === 4) nuevoEstadoID = 5;
+      else if (estadoIDActual === 5) nuevoEstadoID = 3;
+
+      try {
+        await EditarProveedorEstado(id, { estadoID: nuevoEstadoID });
+        await refetchProveedores();
+      } catch (e: any) {
+        console.error(
+          "No se pudo actualizar el estado del proveedor",
+          e?.response?.data ?? e
+        );
+      }
+    },
+    [proveedores, refetchProveedores]
+  );
+
+  const colsProveedor = useMemo(
+    () => columnsProv(onDetalleProveedor, onEstadoProveedor, onEditProveedor),
+    [onDetalleProveedor, onEstadoProveedor, onEditProveedor]
+  );
+
+  //piechart
+  const chartEstadosFinanzas = useMemo(() => {
     const conteo = {
       Pendiente: 0,
       Completada: 0,
@@ -359,11 +362,58 @@ const chartEstadosFinanzas = useMemo(() => {
 
 
 
+  //cards 
+  const metricasCards = useMemo(() => {
+    const facturasLista = data ?? [];
+    const proveedoresLista = proveedores ?? [];
 
+    const totalIngresos = facturasLista.reduce(
+      (acc, item) => acc + Number(item.monto ?? 0),
+      0
+    );
 
+    const totalEgresos = proveedoresLista.reduce(
+      (acc, item) => acc + Number(item.precio ?? 0),
+      0
+    );
 
+    const utilidad = totalIngresos - totalEgresos;
 
+    const pendientes =
+      facturasLista.filter((x) => x.estado === "Pendiente").length +
+      proveedoresLista.filter((x) => x.estado === "Pendiente").length;
 
+    return [
+      {
+        nombre: "Ingresos",
+        icon: TrendingUp,
+        color: "#27F5D3",
+        valor: totalIngresos,
+        moneda: true,
+      },
+      {
+        nombre: "Egresos",
+        icon: TrendingDown,
+        color: "#F5A623",
+        valor: totalEgresos,
+        moneda: true,
+      },
+      {
+        nombre: "Utilidad",
+        icon: DollarSign,
+        color: "#73B2D9",
+        valor: utilidad,
+        moneda: true,
+      },
+      {
+        nombre: "Pendientes",
+        icon: Clock,
+        color: "#F52727",
+        valor: pendientes,
+        moneda: false,
+      },
+    ];
+  }, [data, proveedores]);
 
 
 
@@ -384,23 +434,17 @@ const chartEstadosFinanzas = useMemo(() => {
           transition={{ duration: 0.5 }}
         >
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
-            {metricasFinancieras.map((item) => (
+            {metricasCards.map((item) => (
               <Cards
-                key={item.titulo}
-                nombre={item.titulo}
-                icon={item.icono}
+                key={item.nombre}
+                nombre={item.nombre}
+                icon={item.icon}
                 color={item.color}
                 valor={item.valor}
-                moneda={
-                  item.titulo.toLowerCase().includes("ingresos") ||
-                  item.titulo.toLowerCase().includes("egresos") ||
-                  item.titulo.toLowerCase().includes("utilidad") ||
-                  item.titulo.toLowerCase().includes("cobrar")
-                }
+                moneda={item.moneda}
               />
             ))}
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
             <div className="bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6">
               <h1 className="text-2xl font-bold py-4">Ingresos vs Egresos</h1>
@@ -538,17 +582,17 @@ const chartEstadosFinanzas = useMemo(() => {
         onSuccess={refetchServicios}
       />
 
-  <ModalEditarProveedor
-    idModal="EditarProveedor"
-    proveedorID={proveedorEditar}
-    onSuccess={refetchProveedores}
-  />
+      <ModalEditarProveedor
+        idModal="EditarProveedor"
+        proveedorID={proveedorEditar}
+        onSuccess={refetchProveedores}
+      />
 
-<ModalEditarFactura
-  idModal="EditarFactura"
-  facturaID={facturaEditar}
-  onSuccess={refetchFacturas}
-/>
+      <ModalEditarFactura
+        idModal="EditarFactura"
+        facturaID={facturaEditar}
+        onSuccess={refetchFacturas}
+      />
 
     </div>
   );

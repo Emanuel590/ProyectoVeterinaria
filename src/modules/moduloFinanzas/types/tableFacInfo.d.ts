@@ -2,6 +2,8 @@ export type Facturas = {
   fecha: string;
   monto: number;
   detalle: string;
+    estado: string;
+
 };
 
 export type FacturasRequest = Facturas & {
