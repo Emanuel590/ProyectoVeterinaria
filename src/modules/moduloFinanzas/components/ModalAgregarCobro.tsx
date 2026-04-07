@@ -67,7 +67,7 @@ const ModalAgregarCobro = ({ idModal, onSuccess }: Props) => {
         inventarioID,
         precio: Number(precio),
         cantidad: Number(cantidad),
-        numero: Number(numero),
+        numero: String(numero),
         email: email.trim(),
         fechaCompra: fechaCompra,
         pagado: Number(pagado),
