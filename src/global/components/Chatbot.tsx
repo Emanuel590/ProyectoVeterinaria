@@ -1,235 +1,500 @@
-import { useState, useRef, useEffect } from "react";
+﻿import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, X, Send, Minimize2, Maximize2 } from "lucide-react";
-import { calendarInfo } from "../../modules/moduloInicio/utils/calendarInfo";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../modules/moduloLogin/components/AuthContext";
+import {
+  buildSystemPrompt,
+  callChat,
+  calcularSlots,
+  cargarFeriadosCR,
+  obtenerFechaCR,
+  parsearRespuesta,
+  vetApi,
+  type MensajeLLM,
+  type ServicioVet,
+  type SlotDisponible,
+  type EspecieBot,
+  type MascotaBot,
+  type OpcionBoton,
+  type BotParsed,
+} from "../services/chatbotService";
 
 interface Mensaje {
   id: string;
   texto: string;
   esUsuario: boolean;
   timestamp: Date;
+  botones?: OpcionBoton[];
+  tipo?: "texto" | "error" | "exito";
 }
 
-interface ConfiguracionBot {
-  nombre: string;
-  emoji?: string;
-  avatarUrl?: string;
-  estado: "en_linea" | "ausente" | "ocupado";
-  modoDemo: boolean;
-}
+const crearMensajeInicial = (nombre?: string): Mensaje => ({
+  id: "welcome",
+  texto: nombre
+    ? `¡Hola, ${nombre}! 🐾 Soy Roky, tu asistente virtual de la Veterinaria Drs. Villalobos.\n\n¿En qué puedo ayudarte hoy? Puedo informarte sobre nuestros horarios, servicios, ubicación o ayudarte a agendar una cita. 😊`
+    : "¡Hola! 🐾 Soy Roky, tu asistente virtual de la Veterinaria Drs. Villalobos.\n\n¿En qué puedo ayudarte hoy? Puedo informarte sobre nuestros horarios, servicios, ubicación o ayudarte a agendar una cita. 😊",
+  esUsuario: false,
+  timestamp: new Date(),
+  botones: [
+    { id: "q_horario", texto: "⏰ Horarios de atención", valor: "q_horario" },
+    { id: "q_cita", texto: "📅 Agendar una cita", valor: "q_cita" },
+    { id: "q_servicios", texto: "🔧 Ver servicios", valor: "q_servicios" },
+    { id: "q_ubicacion", texto: "📍 Ubicación", valor: "q_ubicacion" },
+  ],
+});
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [configuracion] = useState<ConfiguracionBot>({
-    nombre: "Roky",
-    avatarUrl: "/images/roky-avatar.png",
-    emoji: "🐕", // Fallback si no carga la imagen
-    estado: "en_linea",
-    modoDemo: true,
-  });
-  const [mensajes, setMensajes] = useState<Mensaje[]>([
-    {
-      id: "1",
-      texto:
-        "¡Hola! 🐾 Soy Roky, tu asistente virtual de la Veterinaria Drs. Villalobos. ¿En qué puedo ayudarte hoy?\n\n💡 Puedo mostrarte las próximas citas disponibles, horarios, servicios y más.",
-      esUsuario: false,
-      timestamp: new Date(),
-    },
-  ]);
+  const [mensajes, setMensajes] = useState<Mensaje[]>([crearMensajeInicial()]);
   const [inputMensaje, setInputMensaje] = useState("");
   const [escribiendo, setEscribiendo] = useState(false);
+  const [historialGemini, setHistorialGemini] = useState<MensajeLLM[]>([]);
+  const [servicios, setServicios] = useState<ServicioVet[]>([]);
+  const [slots, setSlots] = useState<SlotDisponible[]>([]);
+  const [especies, setEspecies] = useState<EspecieBot[]>([]);
+  const [mascotas, setMascotas] = useState<MascotaBot[]>([]);
+  const [cargandoDatos, setCargandoDatos] = useState(false);
+
   const mensajesEndRef = useRef<HTMLDivElement>(null);
+  const pendingRetomar = useRef(false);
+  const prevUsuarioIDRef = useRef<string | undefined>(undefined);
+  // Evita primar el historial más de una vez por usuario/sesión de chat
+  const autoPrimedForRef = useRef<string | undefined>(undefined);
+  const { usuario } = useAuth();
+  const navigate = useNavigate();
 
-  // Respuestas predefinidas para modo presentación
-  const respuestasPredefinidas: Record<string, string> = {
-    hola: "¡Hola! 👋 Es un placer saludarte. ¿Cómo puedo asistirte hoy?",
-    horario:
-      "⏰ Nuestro horario de atención es:\n\n• Lunes a Viernes: 8:00 AM - 6:00 PM\n• Sábados: 9:00 AM - 2:00 PM\n• Domingos: Cerrado\n\n¡Te esperamos!",
-    servicios:
-      "🏥 Ofrecemos los siguientes servicios:\n\n• Consultas veterinarias\n• Vacunación y desparasitación\n• Cirugías\n• Peluquería canina y felina\n• Urgencias 24/7\n• Hospitalización\n• Análisis de laboratorio",
-    cita: "📅 Para agendar una cita, puedo mostrarte los espacios disponibles. Solo pregúntame: '¿Cuándo hay citas disponibles?'\n\nTambién puedes:\n1. Llamar al: 2286-6263\n2. Usar nuestro sistema de citas en línea\n3. Visitarnos directamente",
-    precio:
-      "💰 Los precios varían según el servicio. Te recomiendo contactar directamente para una cotización personalizada.\n\n¿Te gustaría información sobre algún servicio específico?",
-    ubicacion:
-      "📍 Nos encontramos en:\n\nSan José, Costa Rica\n800m norte de la Rotonda de Paso Ancho\nLocal esquinero a la par del Bar Su Sitio\n\n🗺️ Encuéntranos en Waze como 'Veterinaria Dr Villalobos'\n\n¿Necesitas más indicaciones?",
-    emergencia:
-      "🚨 Para emergencias urgentes:\n\n• Llama al: 2286-6263 (24/7)\n• Si es grave, acude directamente a nuestra clínica\n• Mantén la calma y sigue las indicaciones del veterinario\n\n📍 800m norte de la Rotonda de Paso Ancho, local esquinero a la par del Bar Su Sitio\n\n¿Tu mascota necesita atención urgente ahora?",
-    gracias:
-      "😊 ¡De nada! Es un placer ayudarte. Si necesitas algo más, aquí estaré. ¡Cuida mucho a tu mascota! 🐾",
-    ayuda:
-      "❓ Puedo ayudarte con información sobre:\n\n• Horarios de atención\n• Servicios disponibles\n• Próximas citas disponibles 📅\n• Precios y costos\n• Ubicación\n• Emergencias\n• Consejos para mascotas\n\n¿Qué te gustaría saber?",
-    consejos:
-      "💡 Algunos consejos para el cuidado de tu mascota:\n\n• Mantén sus vacunas al día\n• Alimentación balanceada\n• Ejercicio diario\n• Visitas veterinarias regulares\n• Mucho amor y atención 🐾\n\n¿Quieres consejos sobre algo específico?",
+  const scrollToBottom = (instant = false) => {
+    mensajesEndRef.current?.scrollIntoView({
+      behavior: instant ? "instant" : "smooth",
+    });
   };
 
-  const scrollToBottom = () => {
-    mensajesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
+  // Scroll suave cuando llega un mensaje nuevo
   useEffect(() => {
-    scrollToBottom();
+    if (isOpen) scrollToBottom();
   }, [mensajes]);
 
-  // Función para obtener próximas citas disponibles
-  const obtenerProximasCitasDisponibles = (): string => {
-    const ahora = new Date();
+  // Scroll instantáneo al abrir el chat (sin animación para que no se vea el salto)
+  useEffect(() => {
+    if (isOpen) scrollToBottom(true);
+  }, [isOpen]);
 
-    // Horarios de atención de la veterinaria
-    const horariosAtencion = [
-      { dia: 1, inicio: 8, fin: 18 }, // Lunes
-      { dia: 2, inicio: 8, fin: 18 }, // Martes
-      { dia: 3, inicio: 8, fin: 18 }, // Miércoles
-      { dia: 4, inicio: 8, fin: 18 }, // Jueves
-      { dia: 5, inicio: 8, fin: 18 }, // Viernes
-      { dia: 6, inicio: 9, fin: 14 }, // Sábado
-    ];
-
-    // Obtener citas ocupadas
-    const citasOcupadas = calendarInfo.map((cita) => ({
-      inicio: new Date(cita.start),
-      fin: new Date(cita.end),
-    }));
-
-    // Buscar próximos 3 espacios disponibles
-    const espaciosDisponibles: { fecha: Date; hora: string }[] = [];
-    let diasBuscados = 0;
-    const fechaBusqueda = new Date(ahora);
-
-    while (espaciosDisponibles.length < 3 && diasBuscados < 14) {
-      const diaSemana = fechaBusqueda.getDay();
-      const horario = horariosAtencion.find((h) => h.dia === diaSemana);
-
-      if (horario) {
-        // Revisar cada hora del día
-        for (let hora = horario.inicio; hora < horario.fin; hora++) {
-          const fechaHora = new Date(fechaBusqueda);
-          fechaHora.setHours(hora, 0, 0, 0);
-
-          // Verificar si es una hora futura
-          if (fechaHora <= ahora) continue;
-
-          // Verificar si NO está ocupada
-          const estaOcupada = citasOcupadas.some((cita) => {
-            return fechaHora >= cita.inicio && fechaHora < cita.fin;
-          });
-
-          if (!estaOcupada) {
-            espaciosDisponibles.push({
-              fecha: new Date(fechaHora),
-              hora: `${hora.toString().padStart(2, "0")}:00`,
-            });
-
-            if (espaciosDisponibles.length >= 3) break;
-          }
-        }
+  // Cargar datos reales del backend cuando se abre el chat
+  useEffect(() => {
+    if (!isOpen || cargandoDatos) return;
+    const cargarDatos = async () => {
+      setCargandoDatos(true);
+      try {
+        const añoActual = obtenerFechaCR().getFullYear();
+        const [backendResults] = await Promise.all([
+          Promise.all([
+            vetApi.obtenerServicios(),
+            vetApi.obtenerCitasPendientes(),
+            vetApi.obtenerEspecies(),
+          ]),
+          cargarFeriadosCR(añoActual),
+          cargarFeriadosCR(añoActual + 1),
+        ]);
+        const [servs, pendientes, esps] = backendResults;
+        setServicios(servs);
+        setSlots(calcularSlots(pendientes));
+        setEspecies(esps);
+      } catch {
+        // Si falla, el system prompt usará los fallback internos
+      } finally {
+        setCargandoDatos(false);
       }
-
-      fechaBusqueda.setDate(fechaBusqueda.getDate() + 1);
-      diasBuscados++;
-    }
-
-    // Formatear respuesta
-    if (espaciosDisponibles.length === 0) {
-      return "😅 Lo siento, no encontré espacios disponibles en los próximos días. Te recomiendo llamar al 2286-6263 para consultar disponibilidad.";
-    }
-
-    let respuesta = "📅 Aquí están las próximas citas disponibles:\n\n";
-    espaciosDisponibles.forEach((espacio, index) => {
-      const fecha = espacio.fecha.toLocaleDateString("es-CR", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-      });
-      respuesta += `${index + 1}. ${
-        fecha.charAt(0).toUpperCase() + fecha.slice(1)
-      } a las ${espacio.hora}\n`;
-    });
-
-    respuesta +=
-      "\n💡 ¿Te gustaría que te ayude a agendar una de estas citas? Llama al 2286-6263 o usa nuestro sistema en línea.";
-
-    return respuesta;
-  };
-
-  const obtenerRespuesta = (mensaje: string): string => {
-    const mensajeNormalizado = mensaje.toLowerCase().trim();
-
-    // Detectar consultas sobre citas disponibles
-    if (
-      mensajeNormalizado.includes("proxima") ||
-      mensajeNormalizado.includes("próxima") ||
-      mensajeNormalizado.includes("disponible") ||
-      mensajeNormalizado.includes("disponibilidad") ||
-      mensajeNormalizado.includes("espacio") ||
-      (mensajeNormalizado.includes("cuando") &&
-        mensajeNormalizado.includes("cita")) ||
-      mensajeNormalizado.includes("agenda") ||
-      mensajeNormalizado.includes("agendar")
-    ) {
-      return obtenerProximasCitasDisponibles();
-    }
-
-    // Buscar coincidencias en las palabras clave
-    for (const [clave, respuesta] of Object.entries(respuestasPredefinidas)) {
-      if (mensajeNormalizado.includes(clave)) {
-        return respuesta;
-      }
-    }
-
-    // Respuesta por defecto
-    return "🤔 Interesante pregunta. Actualmente estoy en modo presentación, pero pronto podré ayudarte mejor. Por ahora, puedo darte información sobre:\n\n• Horarios\n• Servicios\n• Citas\n• Ubicación\n• Emergencias\n\n¿Sobre cuál te gustaría saber?";
-  };
-
-  const handleEnviarMensaje = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputMensaje.trim()) return;
-
-    // Agregar mensaje del usuario
-    const nuevoMensajeUsuario: Mensaje = {
-      id: Date.now().toString(),
-      texto: inputMensaje,
-      esUsuario: true,
-      timestamp: new Date(),
     };
+    cargarDatos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
-    setMensajes((prev) => [...prev, nuevoMensajeUsuario]);
+  // Cargar mascotas cuando hay usuario autenticado
+  useEffect(() => {
+    if (!isOpen || !usuario?.userID) return;
+    vetApi
+      .obtenerMascotasUsuario(usuario.userID)
+      .then(setMascotas)
+      .catch(() => setMascotas([]));
+  }, [isOpen, usuario?.userID]);
+
+  // Primar el historial de Gemini con el contexto de autenticación cuando el chat
+  // abre con un usuario ya logueado (ej. recarga de página con sesión activa).
+  // Sin esto, Gemini no tiene evidencia en la conversación de que el usuario
+  // está autenticado y puede ignorar o dudar del system prompt.
+  useEffect(() => {
+    if (!isOpen || !usuario?.userID) return;
+    if (autoPrimedForRef.current === usuario.userID) return;
+    // Solo primar si el historial está vacío (no se ha conversado aún)
+    setHistorialGemini((prev) => {
+      if (prev.length > 0) return prev;
+      autoPrimedForRef.current = usuario.userID;
+      return [
+        {
+          role: "assistant" as const,
+          content: `[CONTEXTO DEL SISTEMA] El usuario ${usuario.nombre} está correctamente autenticado (userID: ${usuario.userID}). La sesión fue restaurada desde las credenciales guardadas.`,
+        },
+      ];
+    });
+  }, [isOpen, usuario?.userID, usuario?.nombre]);
+
+  // Actualizar saludo inicial cuando el chat se abre o cuando cambia el usuario.
+  // Usando isOpen como disparador garantiza que el nombre correcto se muestre
+  // sin importar si el auth cargó antes o después del primer render (cookie async).
+  useEffect(() => {
+    if (!isOpen) return;
+    setMensajes((prev) => {
+      if (prev.length === 1 && prev[0].id === "welcome") {
+        return [crearMensajeInicial(usuario?.nombre)];
+      }
+      return prev;
+    });
+  }, [isOpen, usuario?.nombre]);
+
+  // Detectar inicio de sesión post-navegación y retomar flujo
+  useEffect(() => {
+    const curr = usuario?.userID;
+    const prev = prevUsuarioIDRef.current;
+    prevUsuarioIDRef.current = curr;
+    if (!prev && curr && pendingRetomar.current) {
+      pendingRetomar.current = false;
+      setIsOpen(true);
+      const nombre = usuario?.nombre ?? "usuario";
+      setHistorialGemini((h) => [
+        ...h,
+        {
+          role: "assistant" as const,
+          content: `Sistema: El usuario ${nombre} acaba de iniciar sesión y regresó al chat.`,
+        },
+      ]);
+      setMensajes((m) => [
+        ...m,
+        {
+          id: Date.now().toString(),
+          texto: `¡Bienvenido/a de regreso, ${nombre}! 🎉 Ya estás autenticado/a. ¿Continuamos con lo que estábamos?`,
+          esUsuario: false,
+          timestamp: new Date(),
+          botones: [
+            {
+              id: "q_continuar",
+              texto: "✅ Sí, continuar el proceso",
+              valor: "q_continuar",
+            },
+            {
+              id: "q_cita_nueva",
+              texto: "📅 Agendar una cita",
+              valor: "Quiero agendar una cita",
+            },
+          ],
+        },
+      ]);
+    }
+  }, [usuario?.userID, usuario?.nombre]);
+
+  // Construir el system prompt con datos actuales
+  const buildContexto = useCallback(() => {
+    return buildSystemPrompt({
+      usuarioNombre: usuario?.nombre,
+      usuarioEmail: usuario?.correo,
+      usuarioID: usuario?.userID,
+      slots,
+      servicios,
+      especies,
+      mascotas: mascotas.length > 0 ? mascotas : undefined,
+      historialLen: historialGemini.length,
+    });
+  }, [usuario, slots, servicios, especies, mascotas, historialGemini.length]);
+
+  // Ejecutar la creación real de la cita cuando Gemini la solicita
+  const ejecutarCrearCita = async (
+    accion: NonNullable<BotParsed["accionCrearCita"]>,
+  ) => {
+    if (!usuario?.userID || accion.userID === "NO_AUTH") {
+      agregarMensajeBot(
+        "⚠️ Para agendar la cita necesitas iniciar sesión primero.",
+        [
+          { id: "ir_login", texto: "🔑 Iniciar Sesión", valor: "ir_login" },
+          { id: "ir_registro", texto: "📝 Registrarse", valor: "ir_registro" },
+        ],
+      );
+      return;
+    }
+
+    setEscribiendo(true);
+    try {
+      const ok = await vetApi.crearCita({
+        userID: accion.userID,
+        tipo: accion.tipo,
+        nMascotas: accion.nMascotas,
+        fecha: accion.fechaISO,
+        servicioID: accion.servicioID,
+        estadoID: 3,
+      });
+
+      if (ok) {
+        // Refrescar slots después de crear la cita
+        const pendientes = await vetApi.obtenerCitasPendientes();
+        setSlots(calcularSlots(pendientes));
+
+        agregarMensajeBot(
+          "✅ ¡Tu cita ha sido agendada exitosamente! 🎉\n\nPuedes ver el detalle y gestionar tus citas desde la sección correspondiente. ¿Necesitas algo más?",
+          [{ id: "ir_citas", texto: "📅 Ver Mis Citas", valor: "ir_citas" }],
+        );
+
+        // Añadir confirmación al historial de IA
+        setHistorialGemini((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: "La cita fue agendada exitosamente.",
+          },
+        ]);
+      } else {
+        agregarMensajeBot(
+          "❌ Hubo un problema al agendar la cita. Por favor intenta de nuevo o llama al 2286-6263.",
+          [],
+        );
+      }
+    } catch {
+      agregarMensajeBot(
+        "❌ Error al conectar con el sistema. Por favor llama al 2286-6263.",
+        [],
+      );
+    } finally {
+      setEscribiendo(false);
+    }
+  };
+
+  // Registrar mascota rápida solicitada por Gemini
+  const ejecutarRegistrarMascota = async (
+    accion: NonNullable<BotParsed["accionRegistrarMascota"]>,
+  ) => {
+    if (!usuario?.userID) return;
+    setEscribiendo(true);
+    try {
+      const nuevaMascota = await vetApi.registrarMascotaRapida(
+        usuario.userID,
+        accion.nombre,
+        accion.especieID,
+      );
+      if (nuevaMascota) {
+        const updatedMascotas = await vetApi.obtenerMascotasUsuario(
+          usuario.userID,
+        );
+        setMascotas(updatedMascotas);
+        agregarMensajeBot(
+          `✅ ¡Mascota "${accion.nombre}" registrada! 🐾 Continuamos con la cita.`,
+          [],
+        );
+        setHistorialGemini((prev) => [
+          ...prev,
+          {
+            role: "assistant",
+            content: `Mascota ${accion.nombre} registrada exitosamente con mascotaID: ${nuevaMascota.mascotaID}.`,
+          },
+        ]);
+      } else {
+        agregarMensajeBot(
+          "❌ No pude registrar la mascota. Puedes intentarlo de nuevo o llamar al 2286-6263.",
+          [],
+        );
+      }
+    } catch {
+      agregarMensajeBot(
+        "❌ Error al registrar la mascota. Por favor llama al 2286-6263.",
+        [],
+      );
+    } finally {
+      setEscribiendo(false);
+    }
+  };
+
+  const agregarMensajeBot = (texto: string, botones: OpcionBoton[] = []) => {
+    setMensajes((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        texto,
+        esUsuario: false,
+        timestamp: new Date(),
+        botones,
+      },
+    ]);
+  };
+
+  // Enviar mensaje al bot (puede ser texto libre o desde botón)
+  const handleEnviarMensaje = async (textoOverride?: string) => {
+    const textoRaw = textoOverride ?? inputMensaje;
+    const texto = textoRaw.trim();
+    if (!texto || escribiendo) return;
+
+    // Mapear acciones de botones de inicio rápido a texto legible
+    const textosRapidos: Record<string, string> = {
+      q_horario: "¿Cuál es el horario de atención?",
+      q_cita: "Quiero agendar una cita",
+      q_servicios: "¿Qué servicios ofrecen?",
+      q_ubicacion: "¿Dónde están ubicados?",
+      q_continuar:
+        "Ya inicié sesión, por favor continúa el proceso que teníamos pendiente.",
+      q_urgencia: "¿Cómo funciona la atención de urgencias?",
+      q_nueva_mascota: "Quiero registrar una nueva mascota para la cita",
+    };
+    const textoFinal = textosRapidos[texto] ?? texto;
+
+    // Agregar mensaje del usuario a la UI
+    setMensajes((prev) => [
+      ...prev,
+      {
+        id: Date.now().toString(),
+        texto: textoFinal,
+        esUsuario: true,
+        timestamp: new Date(),
+      },
+    ]);
     setInputMensaje("");
     setEscribiendo(true);
 
-    // Simular tiempo de respuesta
-    setTimeout(() => {
-      const respuesta = obtenerRespuesta(inputMensaje);
-      const nuevoMensajeBot: Mensaje = {
-        id: (Date.now() + 1).toString(),
-        texto: respuesta,
-        esUsuario: false,
-        timestamp: new Date(),
-      };
-      setMensajes((prev) => [...prev, nuevoMensajeBot]);
+    const nuevoHistorial: MensajeLLM[] = [
+      ...historialGemini.slice(-20),
+      { role: "user", content: textoFinal },
+    ];
+    setHistorialGemini(nuevoHistorial);
+
+    try {
+      const systemPrompt = buildContexto();
+      const respuestaRaw = await callChat(nuevoHistorial, systemPrompt);
+      const {
+        texto: textoLimpio,
+        botones,
+        accionCrearCita,
+        accionRegistrarMascota,
+      } = parsearRespuesta(respuestaRaw);
+
+      // Actualizar historial con la respuesta real de IA
+      setHistorialGemini((prev) => [
+        ...prev,
+        { role: "assistant", content: respuestaRaw },
+      ]);
+
+      agregarMensajeBot(textoLimpio, botones);
+
+      // Si Gemini pidió registrar una mascota rápida, ejecutarlo
+      if (accionRegistrarMascota) {
+        await ejecutarRegistrarMascota(accionRegistrarMascota);
+      }
+
+      // Si Gemini pidió crear una cita, ejecutarla
+      if (accionCrearCita) {
+        await ejecutarCrearCita(accionCrearCita);
+      }
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "Error desconocido";
+      agregarMensajeBot(
+        `❌ Lo siento, tuve un problema al procesar tu mensaje. Por favor intenta de nuevo o llama al 2286-6263.\n\n_${msg}_`,
+        [],
+      );
+    } finally {
       setEscribiendo(false);
-    }, 1000);
+    }
+  };
+
+  // Manejar clic en botones de respuesta rápida
+  const handleOpcionClick = async (opcion: OpcionBoton) => {
+    const v = opcion.valor;
+
+    // Navegación interna
+    if (v === "ir_login") {
+      pendingRetomar.current = historialGemini.length > 1;
+      setIsOpen(false);
+      navigate("/login");
+      return;
+    }
+    if (v === "ir_registro") {
+      pendingRetomar.current = historialGemini.length > 1;
+      setIsOpen(false);
+      navigate("/registro");
+      return;
+    }
+    if (v === "ir_citas") {
+      setIsOpen(false);
+      navigate("/citas");
+      return;
+    }
+    if (v === "ir_perfil") {
+      setIsOpen(false);
+      navigate("/perfil");
+      return;
+    }
+
+    // Botones externos (WhatsApp, teléfono, link)
+    if (opcion.url) {
+      window.open(opcion.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    // Selección de mascota registrada → enviar al chat
+    if (v.startsWith("pet_")) {
+      const mascotaID = v.substring(4);
+      const mascota = mascotas.find((m) => m.mascotaID === mascotaID);
+      if (mascota) {
+        const especieID =
+          mascota.especieID ??
+          especies.find(
+            (e) =>
+              e.nombre.toLowerCase() === mascota.nombreEspecie?.toLowerCase(),
+          )?.especieID ??
+          0;
+        await handleEnviarMensaje(
+          `Selecciono mi mascota: ${mascota.nombre} (${mascota.nombreEspecie ?? "tipo desconocido"}, especieID: ${especieID}, mascotaID: ${mascotaID})`,
+        );
+      }
+      return;
+    }
+
+    // Selección de servicio → enviar al chat
+    if (v.startsWith("srv_")) {
+      const srvID = parseInt(v.substring(4));
+      const srv = servicios.find((s) => s.servicioID === srvID);
+      await handleEnviarMensaje(
+        `Selecciono el servicio: ${srv?.nombre ?? v} (servicioID: ${srvID})`,
+      );
+      return;
+    }
+
+    // Selección de slot → enviar al chat
+    if (v.startsWith("slot_")) {
+      const fechaISO = v.substring(5);
+      const slot = slots.find((s) => s.fechaISO === fechaISO);
+      await handleEnviarMensaje(
+        `Selecciono el horario: ${slot?.fechaLabel ?? fechaISO} (fecha: ${fechaISO})`,
+      );
+      return;
+    }
+
+    // Botón de pregunta rápida o genérico → enviar su texto como mensaje
+    await handleEnviarMensaje(v);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleEnviarMensaje();
   };
 
   const toggleChat = () => {
     if (isMinimized) {
       setIsMinimized(false);
-    } else {
-      setIsOpen(!isOpen);
-      if (!isOpen) {
-        setIsMinimized(false);
-      }
+      return;
     }
-  };
-
-  const handleMinimize = () => {
-    setIsMinimized(!isMinimized);
+    setIsOpen((o) => !o);
+    if (!isOpen) setIsMinimized(false);
   };
 
   const obtenerUltimoMensaje = (): string => {
     if (mensajes.length === 0) return "Inicia una conversación";
     const ultimo = mensajes[mensajes.length - 1];
-    const preview = ultimo.texto.substring(0, 35);
+    const preview = ultimo.texto.substring(0, 40);
     return preview.length < ultimo.texto.length ? `${preview}...` : preview;
   };
 
@@ -238,12 +503,13 @@ const Chatbot = () => {
       {/* Botón flotante */}
       <motion.button
         onClick={toggleChat}
-        className="fixed bottom-6 right-6 z-50 bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110"
+        className="fixed bottom-6 right-6 z-50 bg-gradient-to-r from-blue-500 to-blue-600 text-white p-4 rounded-full shadow-lg hover:shadow-xl transition-all duration-300"
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         initial={{ opacity: 0, scale: 0 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.5, delay: 0.5 }}
+        aria-label="Abrir chat con Roky"
       >
         <AnimatePresence mode="wait">
           {isOpen ? (
@@ -266,8 +532,7 @@ const Chatbot = () => {
               className="relative"
             >
               <MessageCircle className="w-6 h-6" />
-              {/* Indicador de nuevo mensaje */}
-              <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse"></span>
+              <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full animate-pulse" />
             </motion.div>
           )}
         </AnimatePresence>
@@ -289,49 +554,34 @@ const Chatbot = () => {
             className="fixed bottom-24 right-6 z-40 w-96 bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 text-white flex items-center justify-between">
+            <div className="bg-gradient-to-r from-blue-500 to-blue-600 p-4 text-white flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-3">
                 <div className="relative">
                   <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center overflow-hidden">
-                    {configuracion.avatarUrl ? (
-                      <img
-                        src={configuracion.avatarUrl}
-                        alt={configuracion.nombre}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          // Si la imagen no carga, mostrar emoji como fallback
-                          e.currentTarget.style.display = "none";
-                          e.currentTarget.parentElement!.innerHTML = `<span class="text-2xl">${configuracion.emoji}</span>`;
-                        }}
-                      />
-                    ) : (
-                      <span className="text-2xl">{configuracion.emoji}</span>
-                    )}
+                    <img
+                      src="/images/roky-avatar.png"
+                      alt="Roky"
+                      className="w-full h-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                        e.currentTarget.parentElement!.innerHTML = `<span class="text-2xl">🐕</span>`;
+                      }}
+                    />
                   </div>
-                  <span
-                    className={`absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white ${
-                      configuracion.estado === "en_linea"
-                        ? "bg-green-400"
-                        : configuracion.estado === "ocupado"
-                        ? "bg-yellow-400"
-                        : "bg-gray-400"
-                    }`}
-                  ></span>
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-white bg-green-400" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-lg">{configuracion.nombre}</h3>
+                  <h3 className="font-bold text-lg">Roky</h3>
                   <p className="text-xs text-blue-100">
-                    {configuracion.estado === "en_linea"
-                      ? "Asistente Virtual • En línea"
-                      : configuracion.estado === "ocupado"
-                      ? "Asistente Virtual • Ocupado"
-                      : "Asistente Virtual • Ausente"}
+                    {cargandoDatos
+                      ? "Cargando datos..."
+                      : "Asistente Virtual • En línea"}
                   </p>
                 </div>
               </div>
               <div className="flex gap-2">
                 <button
-                  onClick={handleMinimize}
+                  onClick={() => setIsMinimized((m) => !m)}
                   className="hover:bg-white/20 p-2 rounded-lg transition-colors"
                   title={isMinimized ? "Expandir" : "Minimizar"}
                 >
@@ -351,7 +601,7 @@ const Chatbot = () => {
               </div>
             </div>
 
-            {/* Vista minimizada mejorada */}
+            {/* Vista minimizada */}
             {isMinimized ? (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -361,13 +611,13 @@ const Chatbot = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <p className="text-xs text-gray-500 font-medium mb-1">
-                      Conversación con {configuracion.nombre}
+                      Conversación con Roky
                     </p>
                     <p className="text-sm text-gray-700 truncate pr-2">
                       {obtenerUltimoMensaje()}
                     </p>
                     <div className="flex items-center gap-2 mt-2">
-                      <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                      <span className="inline-block w-2 h-2 bg-green-400 rounded-full animate-pulse" />
                       <span className="text-xs text-gray-500">
                         {mensajes.length} mensaje
                         {mensajes.length !== 1 ? "s" : ""}
@@ -379,22 +629,19 @@ const Chatbot = () => {
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <motion.button
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.9 }}
-                      onClick={handleMinimize}
-                      className="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors shadow-md"
-                      title="Expandir chat"
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                    </motion.button>
-                  </div>
+                  <motion.button
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => setIsMinimized(false)}
+                    className="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors shadow-md"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                  </motion.button>
                 </div>
               </motion.div>
             ) : (
               <>
-                {/* Mensajes */}
+                {/* Área de mensajes */}
                 <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
                   {mensajes.map((mensaje) => (
                     <motion.div
@@ -402,32 +649,54 @@ const Chatbot = () => {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.3 }}
-                      className={`flex ${
-                        mensaje.esUsuario ? "justify-end" : "justify-start"
-                      }`}
+                      className={`flex ${mensaje.esUsuario ? "justify-end" : "justify-start"}`}
                     >
-                      <div
-                        className={`max-w-[80%] p-3 rounded-2xl ${
-                          mensaje.esUsuario
-                            ? "bg-blue-500 text-white rounded-br-none"
-                            : "bg-white text-gray-800 rounded-bl-none shadow-md"
-                        }`}
-                      >
-                        <p className="text-sm whitespace-pre-line">
-                          {mensaje.texto}
-                        </p>
-                        <span
-                          className={`text-xs mt-1 block ${
+                      <div className="max-w-[85%]">
+                        <div
+                          className={`p-3 rounded-2xl ${
                             mensaje.esUsuario
-                              ? "text-blue-100"
-                              : "text-gray-400"
+                              ? "bg-blue-500 text-white rounded-br-none"
+                              : mensaje.tipo === "error"
+                                ? "bg-red-50 text-red-800 rounded-bl-none shadow-md border border-red-100"
+                                : "bg-white text-gray-800 rounded-bl-none shadow-md"
                           }`}
                         >
-                          {mensaje.timestamp.toLocaleTimeString("es-CR", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </span>
+                          <p className="text-sm whitespace-pre-line">
+                            {mensaje.texto}
+                          </p>
+                          <span
+                            className={`text-xs mt-1 block ${mensaje.esUsuario ? "text-blue-100" : "text-gray-400"}`}
+                          >
+                            {mensaje.timestamp.toLocaleTimeString("es-CR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
+
+                        {/* Botones de opciones rápidas */}
+                        {!mensaje.esUsuario &&
+                          mensaje.botones &&
+                          mensaje.botones.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {mensaje.botones.map((btn) => (
+                                <button
+                                  key={btn.id}
+                                  onClick={() => handleOpcionClick(btn)}
+                                  disabled={escribiendo}
+                                  className={`text-xs border rounded-full px-3 py-1.5 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed ${
+                                    btn.valor.startsWith("wa_")
+                                      ? "bg-green-500 hover:bg-green-600 text-white border-green-500"
+                                      : btn.valor.startsWith("tel_")
+                                        ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600"
+                                        : "bg-white hover:bg-blue-50 text-blue-700 border-blue-200"
+                                  }`}
+                                >
+                                  {btn.texto}
+                                </button>
+                              ))}
+                            </div>
+                          )}
                       </div>
                     </motion.div>
                   ))}
@@ -440,34 +709,22 @@ const Chatbot = () => {
                       className="flex justify-start"
                     >
                       <div className="bg-white text-gray-800 p-3 rounded-2xl rounded-bl-none shadow-md">
-                        <div className="flex gap-1">
-                          <motion.span
-                            className="w-2 h-2 bg-gray-400 rounded-full"
-                            animate={{ y: [0, -5, 0] }}
-                            transition={{
-                              duration: 0.6,
-                              repeat: Infinity,
-                              delay: 0,
-                            }}
-                          />
-                          <motion.span
-                            className="w-2 h-2 bg-gray-400 rounded-full"
-                            animate={{ y: [0, -5, 0] }}
-                            transition={{
-                              duration: 0.6,
-                              repeat: Infinity,
-                              delay: 0.2,
-                            }}
-                          />
-                          <motion.span
-                            className="w-2 h-2 bg-gray-400 rounded-full"
-                            animate={{ y: [0, -5, 0] }}
-                            transition={{
-                              duration: 0.6,
-                              repeat: Infinity,
-                              delay: 0.4,
-                            }}
-                          />
+                        <div className="flex gap-1 items-center">
+                          {[0, 0.2, 0.4].map((delay, i) => (
+                            <motion.span
+                              key={i}
+                              className="w-2 h-2 bg-gray-400 rounded-full"
+                              animate={{ y: [0, -5, 0] }}
+                              transition={{
+                                duration: 0.6,
+                                repeat: Infinity,
+                                delay,
+                              }}
+                            />
+                          ))}
+                          <span className="text-xs text-gray-400 ml-1">
+                            Roky está escribiendo...
+                          </span>
                         </div>
                       </div>
                     </motion.div>
@@ -477,8 +734,8 @@ const Chatbot = () => {
 
                 {/* Input */}
                 <form
-                  onSubmit={handleEnviarMensaje}
-                  className="p-4 bg-white border-t border-gray-200"
+                  onSubmit={handleSubmit}
+                  className="p-4 bg-white border-t border-gray-200 flex-shrink-0"
                 >
                   <div className="flex gap-2">
                     <input
@@ -486,22 +743,21 @@ const Chatbot = () => {
                       value={inputMensaje}
                       onChange={(e) => setInputMensaje(e.target.value)}
                       placeholder="Escribe tu mensaje..."
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all"
+                      disabled={escribiendo}
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all disabled:opacity-50 text-sm"
                     />
                     <motion.button
                       type="submit"
                       whileHover={{ scale: 1.05 }}
                       whileTap={{ scale: 0.95 }}
+                      disabled={!inputMensaje.trim() || escribiendo}
                       className="bg-blue-500 text-white p-2 rounded-full hover:bg-blue-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={!inputMensaje.trim()}
                     >
                       <Send className="w-5 h-5" />
                     </motion.button>
                   </div>
-                  <p className="text-xs text-gray-400 mt-2 text-center">
-                    {configuracion.modoDemo
-                      ? "🎭 Modo Presentación • Respuestas básicas"
-                      : "🤖 IA Conectada"}
+                  <p className="text-[10px] text-gray-400 mt-2 text-center">
+                    Impulsado por Gemini AI · Veterinaria Drs. Villalobos
                   </p>
                 </form>
               </>
