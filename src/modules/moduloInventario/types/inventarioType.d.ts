@@ -28,3 +28,12 @@ export type InventarioUpdateRequest = {
 export type EditarEstadoInventario = {
   estadoID: number;
 };
+
+export type InventarioPorCategoriaItem = {
+  inventarioID: string;
+  nombre: string;
+  categoriaID: number;
+  stock: number;
+  descripcion: string;
+  tipoVacunaID: number;
+};
