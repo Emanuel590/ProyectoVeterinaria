@@ -27,7 +27,7 @@ export interface CitaDetallada {
   userID: string;
   nombreUsuario: string;
   tipo: string;
-  nMascotas: number;
+  nombreMascota: string;
   fecha: string;
   servicioID: number;
   nombreServicio: string;

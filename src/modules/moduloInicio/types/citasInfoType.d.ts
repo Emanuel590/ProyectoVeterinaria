@@ -1,6 +1,6 @@
 export type Citas = {
     tipo : string,
-    nMascotas : number,
+    mascotaID : string,
     fecha : string,
 }
 

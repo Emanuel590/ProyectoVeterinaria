@@ -16,10 +16,12 @@ import { useFetch } from '../../global/hooks/useFetch'
 import { useState } from 'react'
 import { toast } from 'react-toastify'
 import { EditarClienteEstado } from './services/ClienteServices'
+import type { CitasResponse } from '../moduloCitas/types/citasInfo'
 
 const Clientes = () => {
 
     const { data, refetch } = useFetch<ClienteResponse[]>('Clientes')
+    const { data : dataCitas } = useFetch<CitasResponse[]>('Citas')
     const [clienteEditar, setClienteEditar] = useState<string>("");
     const [clienteDetalle, setClienteDetalle] = useState<string>("");
 
@@ -54,6 +56,10 @@ const Clientes = () => {
         }
     };
 
+    const pendientes = (dataCitas ?? []).filter(x => x.estado === "Pendiente").length
+    const clientesActivos = (data ?? []).filter(c => c.estado === "Activo").length;
+    const clientesInactivos = (data ?? []).filter(c => c.estado === "Inactivo").length;
+
 
 
 
@@ -78,7 +84,7 @@ const Clientes = () => {
                     transition={{ duration: 1 }}
                 >
                     {
-                        cardsInfo.map((item) => (
+                        cardsInfo(pendientes, clientesActivos, clientesInactivos).map((item) => (
                             <Cards key={item.nombre} nombre={item.nombre} icon={item.icon} color={item.color} valor={item.valor} />
                         ))
                     }
@@ -99,7 +105,7 @@ const Clientes = () => {
                     </div>
                     <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                         <h1 className='text-2xl font-bold py-4'>Mayor indice de Clientes</h1>
-                        <PieChartBoard orderStatusData={chartInfo} COLORS={['#00B87C', '#FF0000', '#DEDB21']} />
+                        <PieChartBoard orderStatusData={chartInfo(clientesActivos, clientesInactivos, pendientes)} COLORS={['#00B87C', '#FF0000', '#DEDB21']} />
 
                     </div>
 
