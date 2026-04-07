@@ -3,7 +3,6 @@ import Header from '../../layouts/dashBoardLayout/Header/Header'
 import Cards from '../../layouts/dashBoardLayout/cards/Cards'
 import { cardsInfo } from './utils/cardsInfo'
 import { localizerConst } from '../../layouts/dashBoardLayout/calendar/constants/localizerConstant'
-import { calendarInfo } from './utils/calendarInfo'
 import CalendarLayout from '../../layouts/dashBoardLayout/calendar/CalendarLayout'
 import TableLayout from '../../layouts/dashBoardLayout/table/tableLayout'
 import { columnsCitasDia } from './utils/tableInfo'
@@ -16,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { CalendarOff } from 'lucide-react'
 import { EditarCitaEstado } from '../moduloCitas/services/citas.service'
 import { toast } from 'react-toastify'
+import { useCalendarInfo } from './utils/calendarInfo'
 
 const Inicio = () => {
     const { data, refetch } = useFetch<CitasResponse[]>('Citas/citasDiarias')
@@ -24,6 +24,7 @@ const Inicio = () => {
     const info = (data: CitasResponse[]) => {
         setDataDiaria(data)
     }
+    const evento = useCalendarInfo()
 
     useEffect(() => {
         if (data) {
@@ -55,6 +56,8 @@ const Inicio = () => {
         console.log("Editar cita:", id);
     };
 
+    const pendientes = (data ?? []).filter(x => x.estado === "Pendiente").length
+
 
 
     return (
@@ -75,7 +78,7 @@ const Inicio = () => {
                     transition={{ duration: 1 }}
                 >
                     {
-                        cardsInfo.map((item) => (
+                        cardsInfo(pendientes).map((item) => (
                             <Cards key={item.nombre} nombre={item.nombre} icon={item.icon} color={item.color} valor={item.valor} />
                         ))
                     }
@@ -114,7 +117,7 @@ const Inicio = () => {
                         </div>
                         <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                             <h1 className='text-2xl font-bold py-4'>Calendario</h1>
-                            <CalendarLayout eventos={calendarInfo} localizer={localizerConst} />
+                            <CalendarLayout eventos={evento} localizer={localizerConst} />
                         </div>
                     </div>
                 </motion.div>

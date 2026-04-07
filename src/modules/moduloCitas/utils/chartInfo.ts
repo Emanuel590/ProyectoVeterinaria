@@ -1,21 +1,21 @@
 import type { ChartInfo, ChartInfoBar } from "../types/chartInfo";
 
-export const chartInfo : ChartInfo[] = [
+export const chartInfo = (pendientes: number, completadas: number, canceladas: number): ChartInfo[] => [
     {
         name: 'Realizadas',
-        value: 22,
+        value: completadas,
     },
     {
         name: 'Canceladas',
-        value: 29,
+        value: canceladas,
     },
     {
         name: 'Pendiente',
-        value: 15,
+        value: pendientes,
     },
 ]
 
-export const chartInfoBar : ChartInfoBar[] = [
+export const chartInfoBar = (fecha : string, orden : number) : ChartInfoBar[] => [
     {
         date: '2022-01-01',
         orders: 11,

@@ -13,12 +13,12 @@ export const columnsCitasDia = (
         }),
 
         columnHelper<CitasResponse>().accessor("tipo", {
-            header: "Mascota",
+            header: "Tipo",
             cell: (info) => info.getValue(),
         }),
 
-        columnHelper<CitasResponse>().accessor("nMascotas", {
-            header: "Cantidad de Mascotas",
+        columnHelper<CitasResponse>().accessor("nombreMascota", {
+            header: "Mascota",
         }),
 
         columnHelper<CitasResponse>().accessor("servicio", {
