@@ -8,7 +8,8 @@ columnHelper<FacturasResponse>()
 
 export const columnsFac = (
   onDetalle: (factura: FacturasResponse) => void,
-  onEstado: (id: string) => void
+  onEstado: (id: string) => void,
+  onEdit: (id: string) => void
 ): ColumnDef<FacturasResponse, any>[] => [
   columnHelper<FacturasResponse>().accessor("usuario", {
     header: "Nombre",
