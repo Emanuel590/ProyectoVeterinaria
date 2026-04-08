@@ -190,15 +190,30 @@ export const vetApi = {
   async registrarMascotaRapida(
     userID: string,
     nombre: string,
+    especieID: number,
   ): Promise<MascotaBot | null> {
     try {
+      // Buscar un razaID válido para la especie indicada
+      let razaID = 1;
+      try {
+        const razasRes = await fetch(
+          `${API_URL}/Mascotas/razas?especieID=${especieID}`,
+        );
+        if (razasRes.ok) {
+          const razas = (await razasRes.json()) as { razaID: number }[];
+          if (razas.length > 0) razaID = razas[0].razaID;
+        }
+      } catch {
+        // Fallback a razaID=1 si falla la consulta
+      }
+
       const res = await fetch(`${API_URL}/Mascotas`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userID,
           nombre,
-          razaID: 1,
+          razaID,
           edad: 0,
           estadoID: 1,
         }),
@@ -494,11 +509,11 @@ ${mascotaBotonesTexto}
      Una sola línea de texto antes (ej: "¿Con cuál mascota es la cita? 🐾"), luego los botones.
      Espera que el usuario elija.`
          : `El usuario NO tiene mascotas registradas.
-     Informa que para agendar necesita tener una mascota registrada. Pídele el NOMBRE de su mascota
-     y el TIPO (usa la lista de especies de arriba). Con esos datos, incluye al FINAL:
-       [REGISTRAR_MASCOTA:nombre|especieID]
-     Ejemplo: [REGISTRAR_MASCOTA:Luna|2]
-     También ofrece: [BTN:ir_perfil|👤 Registrar mascota en Mi Perfil]`
+     Informa que para agendar una cita primero necesita registrar una mascota en su perfil.
+     Indícale que puede hacerlo desde la sección "Mi Perfil" del sitio, con el siguiente botón:
+       [BTN:ir_perfil|👤 Registrar mascota en Mi Perfil]
+     NO intentes registrar la mascota directamente. NO uses [REGISTRAR_MASCOTA]. NO uses [CREAR_CITA].
+     Espera que vuelva con una mascota registrada para continuar.`
      }
 
    PASO E — Confirmar y crear cita:

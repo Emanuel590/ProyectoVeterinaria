@@ -281,6 +281,7 @@ const Chatbot = () => {
       const nuevaMascota = await vetApi.registrarMascotaRapida(
         usuario.userID,
         accion.nombre,
+        accion.especieID,
       );
       if (nuevaMascota) {
         const updatedMascotas = await vetApi.obtenerMascotasUsuario(
@@ -454,7 +455,7 @@ const Chatbot = () => {
       navigate("/mis-citas");
       return;
     }
-    if (v === "ir_perfil") {
+    if (v === "ir_perfil" || v === "q_nueva_mascota") {
       setIsOpen(false);
       navigate("/perfil");
       return;
