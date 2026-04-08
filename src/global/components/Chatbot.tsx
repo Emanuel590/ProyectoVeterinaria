@@ -274,8 +274,8 @@ const Chatbot = () => {
   // Registrar mascota rápida solicitada por Gemini
   const ejecutarRegistrarMascota = async (
     accion: NonNullable<BotParsed["accionRegistrarMascota"]>,
-  ) => {
-    if (!usuario?.userID) return;
+  ): Promise<string | null> => {
+    if (!usuario?.userID) return null;
     setEscribiendo(true);
     try {
       const nuevaMascota = await vetApi.registrarMascotaRapida(
@@ -298,17 +298,20 @@ const Chatbot = () => {
             content: `Mascota ${accion.nombre} registrada exitosamente con mascotaID: ${nuevaMascota.mascotaID}.`,
           },
         ]);
+        return nuevaMascota.mascotaID;
       } else {
         agregarMensajeBot(
           "❌ No pude registrar la mascota. Puedes intentarlo de nuevo o llamar al 2286-6263.",
           [],
         );
+        return null;
       }
     } catch {
       agregarMensajeBot(
         "❌ Error al registrar la mascota. Por favor llama al 2286-6263.",
         [],
       );
+      return null;
     } finally {
       setEscribiendo(false);
     }
@@ -399,13 +402,24 @@ const Chatbot = () => {
       }
 
       // Si Gemini pidió registrar una mascota rápida, ejecutarlo
+      let idNuevaMascota: string | null = null;
       if (accionRegistrarMascota) {
-        await ejecutarRegistrarMascota(accionRegistrarMascota);
+        idNuevaMascota = await ejecutarRegistrarMascota(accionRegistrarMascota);
       }
 
       // Si Gemini pidió crear una cita, ejecutarla
       if (accionCrearCita) {
-        await ejecutarCrearCita(accionCrearCita);
+        if (accionCrearCita.mascotaID === "nueva") {
+          // Solo continúa si la mascota fue registrada exitosamente
+          if (idNuevaMascota) {
+            await ejecutarCrearCita({
+              ...accionCrearCita,
+              mascotaID: idNuevaMascota,
+            });
+          }
+        } else {
+          await ejecutarCrearCita(accionCrearCita);
+        }
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : "Error desconocido";
