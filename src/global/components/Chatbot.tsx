@@ -226,10 +226,10 @@ const Chatbot = () => {
     try {
       const ok = await vetApi.crearCita({
         userID: accion.userID,
-        tipo: accion.tipo,
-        nMascotas: accion.nMascotas,
-        fecha: accion.fechaISO,
         servicioID: accion.servicioID,
+        fecha: accion.fechaISO,
+        mascotaID: accion.mascotaID,
+        tipo: accion.tipo,
         estadoID: 3,
       });
 
@@ -277,7 +277,6 @@ const Chatbot = () => {
       const nuevaMascota = await vetApi.registrarMascotaRapida(
         usuario.userID,
         accion.nombre,
-        accion.especieID,
       );
       if (nuevaMascota) {
         const updatedMascotas = await vetApi.obtenerMascotasUsuario(
@@ -334,6 +333,7 @@ const Chatbot = () => {
     const textosRapidos: Record<string, string> = {
       q_horario: "¿Cuál es el horario de atención?",
       q_cita: "Quiero agendar una cita",
+      q_cita_bot: "Quiero agendar la cita aquí con Roky",
       q_servicios: "¿Qué servicios ofrecen?",
       q_ubicacion: "¿Dónde están ubicados?",
       q_continuar:
@@ -368,6 +368,7 @@ const Chatbot = () => {
       const {
         texto: textoLimpio,
         botones,
+        noRespondida,
         accionCrearCita,
         accionRegistrarMascota,
       } = parsearRespuesta(respuestaRaw);
@@ -379,6 +380,13 @@ const Chatbot = () => {
       ]);
 
       agregarMensajeBot(textoLimpio, botones);
+
+      // Registrar analytics (fire-and-forget — sin await para no bloquear la UI)
+      vetApi.registrarPreguntaBot({
+        userID: usuario?.userID,
+        pregunta: textoFinal,
+        respondida: !noRespondida,
+      });
 
       // Si Gemini pidió registrar una mascota rápida, ejecutarlo
       if (accionRegistrarMascota) {

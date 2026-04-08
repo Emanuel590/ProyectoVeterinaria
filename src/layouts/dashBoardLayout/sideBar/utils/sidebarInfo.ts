@@ -7,6 +7,7 @@ import {
   IdCardLanyard,
   UserIcon,
   Wallet,
+  BotMessageSquare,
 } from "lucide-react";
 
 export const sidebarInfo = [
@@ -65,5 +66,13 @@ export const sidebarInfo = [
     icon: Wallet,
     route: "/finanzas",
     color: "#F1F7FE",
+  },
+  {
+    id: 9,
+    title: "Bot Analytics",
+    icon: BotMessageSquare,
+    route: "/bot-analytics",
+    color: "#F1F7FE",
+    isAdmin: true,
   },
 ];

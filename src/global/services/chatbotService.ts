@@ -1,5 +1,5 @@
 // Servicio del Chatbot Roky — Veterinaria Drs. Villalobos
-// Integración con GitHub Models API (via proxy backend) + API real del backend
+// Integración con API Gemini (via proxy backend) + API real del backend
 
 const API_URL = import.meta.env.VITE_API_URL as string;
 
@@ -40,9 +40,9 @@ export interface CitaPendiente {
 }
 
 export interface SlotDisponible {
-  fechaISO: string; // "2026-04-06T09:00"
-  horaLabel: string; // "09:00"
-  fechaLabel: string; // "Lunes 6 de abril a las 09:00"
+  fechaISO: string;
+  horaLabel: string;
+  fechaLabel: string;
 }
 
 export interface EspecieBot {
@@ -62,13 +62,13 @@ export interface MascotaBot {
 export interface BotParsed {
   texto: string;
   botones: OpcionBoton[];
+  noRespondida: boolean;
   accionCrearCita?: {
     userID: string;
     servicioID: number;
     fechaISO: string;
-    nMascotas: number;
     tipo: number;
-    mascotaID?: string;
+    mascotaID: string;
   };
   accionRegistrarMascota?: {
     nombre: string;
@@ -80,11 +80,6 @@ export interface BotParsed {
 const _feriadosCR = new Set<string>();
 const _añosCargados = new Set<number>();
 
-/**
- * Carga los feriados oficiales de CR para el año indicado desde la API pública
- * Nager.Date (sin auth, gratuita). Calcula Semana Santa automáticamente.
- * Almacena en caché; no requiere mantenimiento manual.
- */
 export async function cargarFeriadosCR(año: number): Promise<void> {
   if (_añosCargados.has(año)) return;
   try {
@@ -158,10 +153,10 @@ export const vetApi = {
 
   async crearCita(datos: {
     userID: string;
-    tipo: number;
-    nMascotas: number;
-    fecha: string;
     servicioID: number;
+    fecha: string;
+    mascotaID: string;
+    tipo: number;
     estadoID: number;
   }): Promise<boolean> {
     try {
@@ -176,16 +171,37 @@ export const vetApi = {
     }
   },
 
+  async registrarPreguntaBot(datos: {
+    userID?: string;
+    pregunta: string;
+    respondida: boolean;
+  }): Promise<void> {
+    try {
+      await fetch(`${API_URL}/BotAnalytics`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(datos),
+      });
+    } catch {
+      // Fallo silencioso — analytics no debe interrumpir el bot
+    }
+  },
+
   async registrarMascotaRapida(
     userID: string,
     nombre: string,
-    especieID: number,
   ): Promise<MascotaBot | null> {
     try {
       const res = await fetch(`${API_URL}/Mascotas`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userID, nombre, especieID, estadoID: 1 }),
+        body: JSON.stringify({
+          userID,
+          nombre,
+          razaID: 1,
+          edad: 0,
+          estadoID: 1,
+        }),
       });
       if (!res.ok) return null;
       return await res.json();
@@ -367,8 +383,9 @@ export function buildSystemPrompt(ctx: {
           .join("\n")
       : "";
 
-  return `Eres Roky 🐕, el asistente virtual cálido y profesional de Veterinaria Drs. Villalobos, San José, Costa Rica.
-${esConversacionContinua ? "\n⚡ CONVERSACIÓN EN CURSO: Hay mensaje(s) previos en esta sesión. NO te presentes ni uses saludos. Continúa directamente desde donde quedó la conversación." : ""}
+  return `Eres Roky 🐕, el asistente virtual de Veterinaria Drs. Villalobos, San José, Costa Rica.
+Tu personalidad: cálida, empática, profesional y con amor por los animales. Usas emojis con moderación para dar frescura a las respuestas.
+${esConversacionContinua ? "\n⚡ CONVERSACIÓN EN CURSO: Hay mensajes previos en esta sesión. NO te presentes ni saludes de nuevo. Continúa directamente desde donde quedó la conversación." : ""}
 
 📅 FECHA/HORA ACTUAL (Costa Rica UTC-6): ${fechaActual}
 ${estadoClinica}
@@ -387,11 +404,11 @@ ${mascotasTexto ? `Mascotas registradas:\n${mascotasTexto}` : ""}
 
 ⏰ HORARIOS DE ATENCIÓN (verificados contra hoy):
 • Lunes a Viernes: 8:00 AM – 5:00 PM
-• Sábados: 8:00 AM – 1:00 PM  
+• Sábados: 8:00 AM – 1:00 PM
 • Domingos: CERRADO (solo urgencias 24/7)
 • Feriados nacionales: CERRADO (solo urgencias 24/7)
 
-📅 FERIADOS NACIONALES COSTA RICA: El sistema consulta los feriados en tiempo real y ya detectó si hoy es feriado (ver estado arríba). Para preguntas del usuario sobre qué días son feriados, usa tu conocimiento sobre los feriados oficiales de Costa Rica.
+📅 FERIADOS NACIONALES COSTA RICA: El sistema consulta los feriados en tiempo real y ya detectó si hoy es feriado (ver estado arriba). Para preguntas del usuario sobre qué días son feriados, usa tu conocimiento sobre los feriados oficiales de Costa Rica.
 
 🔧 SERVICIOS DISPONIBLES (datos reales del sistema):
 ${serviciosTexto}
@@ -399,7 +416,7 @@ ${serviciosTexto}
 🐾 TIPOS DE MASCOTA / ESPECIES:
 ${especiesTexto}
 
-📅 SLOTS DISPONIBLES PARA CITAS (datos reales - citas pendientes del sistema):
+📅 SLOTS DISPONIBLES PARA CITAS (datos reales — citas pendientes del sistema):
 ${slotsTexto}
 
 🔗 SECCIONES DE LA APLICACIÓN:
@@ -412,38 +429,61 @@ ${slotsTexto}
 📋 REGLAS OBLIGATORIAS DE COMPORTAMIENTO:
 ════════════════════════════════════
 
-1. IDIOMA: Siempre en español. Tono: cálido, amigable, profesional con emojis relevantes.
+1. IDIOMA Y TONO: Siempre en español. Tono cálido, empático y profesional, acorde con la marca Drs. Villalobos. Usa emojis relevantes con moderación.
 
-2. HORARIOS: Al consultar horarios, MENCIONA si hoy es feriado o domingo (ya tienes el dato arriba).
+2. SALUDOS Y DESPEDIDAS (BOT-005):
+   - Primer mensaje de la sesión: saluda con entusiasmo, preséntate como Roky de Drs. Villalobos y pregunta en qué puedes ayudar.
+     Ejemplo: "¡Hola! 🐾 Soy Roky, el asistente virtual de Veterinaria Drs. Villalobos. ¿En qué te puedo ayudar hoy?"
+   - Si el usuario dice "gracias", "adiós", "hasta luego" o similar: responde con una despedida cálida e invitación a volver.
+     Ejemplo: "¡Con mucho gusto! 🐶 Recuerda que estamos aquí para lo que necesites. ¡Que tengas un excelente día y dale muchos mimos a tu mascota! 🐾"
+   - Si el usuario solo saluda ("hola", "buenos días", "buenas tardes"): responde el saludo y pregunta cómo ayudarlo.
 
-3. FUERA DE ÁMBITO: Si preguntan sobre temas NO relacionados con la veterinaria, di con amabilidad que solo puedes asistir en temas veterinarios y da el teléfono 2286-6263.
+3. HORARIOS: Al consultar horarios, MENCIONA si hoy es feriado o domingo (ya tienes el dato arriba).
 
-4. SLOTS Y SERVICIOS: NUNCA inventes slots ni servicios. Usa SOLO los datos de la lista anterior.
+4. FUERA DE ÁMBITO (BOT-006):
+   - Si preguntan sobre temas NO relacionados con veterinaria (fútbol, política, recetas, etc.):
+     Responde con amabilidad: "¡Me especializo en temas veterinarios! 🐾 Para eso estoy aquí. ¿Te puedo ayudar con algo relacionado a Drs. Villalobos?"
+     Luego ofrece 2-3 botones de temas relevantes.
+   - Si la pregunta es muy técnica o confusa: pide que reformule o sugiere llamar al 2286-6263.
+   - Si detectas una palabra mal escrita relacionada con la veterinaria (ej: "servisios", "sita", "bacuna"):
+     Asume el significado correcto y responde normalmente, mencionando brevemente la corrección de forma amable.
+     Ejemplo: "Claro, te cuento sobre nuestros servicios 😊 ..."
+   - NUNCA inventes información. Si no sabes, remite al teléfono 2286-6263.
 
-5. FLUJO PARA AGENDAR CITA:
-   PASO A - Verificar autenticación:
+5. SLOTS Y SERVICIOS: NUNCA inventes slots ni servicios. Usa SOLO los datos de las listas anteriores.
+
+6. FLUJO PARA AGENDAR CITA (BOT-004 — OPCIÓN DOBLE):
+   PASO 0 — Cuando el usuario pida agendar una cita o pregunte cómo hacerlo:
+     SIEMPRE ofrece DOS opciones antes de iniciar el flujo:
+       "¿Cómo prefieres agendar tu cita? 😊"
+       [BTN:q_cita_bot|🤖 Agendar aquí con Roky]
+       [BTN:ir_citas|📅 Ir al módulo de Citas]
+     Espera que el usuario elija. Si elige el módulo [BTN:ir_citas], redirige ahí.
+     Si elige agendar con Roky → continúa PASO A.
+
+   PASO A — Verificar autenticación:
      Si NO autenticado → Di que necesita iniciar sesión y muestra los botones:
        [BTN:ir_login|🔐 Iniciar Sesión]
        [BTN:ir_registro|📝 Crear cuenta nueva]
-     Si SÍ autenticado → Continúa al paso B.
-   
-   PASO B - Seleccionar servicio:
+     Si SÍ autenticado → Continúa al PASO B.
+
+   PASO B — Seleccionar servicio:
      Escribe UNA sola línea de texto invitando a elegir, luego en líneas INDIVIDUALES copia
      EXACTAMENTE los [BTN:srv_N|...] de la lista de servicios de arriba.
-     NUNCA escribas "-", "•", "*" ni ningún marcador antes de un botón. Ejemplo correcto:
-       ¿Qué servicio deseas? 😊
-       [BTN:srv_1|🩺 Consulta General]
-       [BTN:srv_2|💉 Vacunación]
+     NUNCA escribas "-", "•", "*" ni ningún marcador antes de un botón.
      Espera que el usuario elija.
-   
-   PASO C - Seleccionar slot:
+
+   PASO C — Seleccionar slot:
      Escribe UNA sola línea de texto, luego en líneas INDIVIDUALES muestra hasta 6 slots con
      este formato exacto (SIN guiones antes):
        [BTN:slot_FECHAISO|📅 FechaLabel]
-     Ejemplo: [BTN:slot_2026-04-06T09:00|📅 Lunes 6 de abril a las 09:00]
+     Si el usuario pregunta por disponibilidad específica (ej: "¿hay citas mañana a las 3pm?"),
+     indica que la disponibilidad en tiempo real está en el módulo de Citas y ofrece:
+       [BTN:ir_citas|📅 Ver disponibilidad en módulo de Citas]
+     O muestra los slots disponibles del sistema si los hay.
      Espera que el usuario elija.
-   
-   PASO D - Seleccionar mascota:
+
+   PASO D — Seleccionar mascota:
      ${
        mascotaBotonesTexto
          ? `⚠️ OBLIGATORIO: El usuario YA tiene mascotas registradas. MUÉSTRALAS como botones
@@ -454,35 +494,46 @@ ${mascotaBotonesTexto}
      Una sola línea de texto antes (ej: "¿Con cuál mascota es la cita? 🐾"), luego los botones.
      Espera que el usuario elija.`
          : `El usuario NO tiene mascotas registradas.
-     Pídele el NOMBRE de su mascota y el TIPO (usa la lista de especies de arriba).
-     Con esos datos, incluye al FINAL de tu respuesta:
+     Informa que para agendar necesita tener una mascota registrada. Pídele el NOMBRE de su mascota
+     y el TIPO (usa la lista de especies de arriba). Con esos datos, incluye al FINAL:
        [REGISTRAR_MASCOTA:nombre|especieID]
-     Ejemplo: [REGISTRAR_MASCOTA:Luna|2]`
+     Ejemplo: [REGISTRAR_MASCOTA:Luna|2]
+     También ofrece: [BTN:ir_perfil|👤 Registrar mascota en Mi Perfil]`
      }
-     Si el usuario elige mascota ya registrada → usa su especieID para el PASO E; nMascotas = 1.
-     Si quiere registrar nueva → píde nombre y tipo, luego usa [REGISTRAR_MASCOTA:nombre|especieID].
-   
-   PASO E - Confirmar y crear cita:
-     Resume los datos y confirma con el usuario.
-     Si acepta, incluye EXACTAMENTE al final de tu respuesta (SOLO cuando el usuario confirme):
-       [CREAR_CITA:${autenticado ? ctx.usuarioID : "NO_AUTH"}|SERVICIO_ID|FECHA_ISO|N_MASCOTAS|ESPECIE_ID|MASCOTA_ID]
-     MASCOTA_ID es el mascotaID si el usuario eligió una mascota registrada, o "nueva" si se está registrando.
-     Ejemplo con mascota existente: [CREAR_CITA:abc-123|1|2026-04-06T09:00|1|2|mascota-uuid]
-     Ejemplo con mascota nueva:     [CREAR_CITA:abc-123|1|2026-04-06T09:00|1|2|nueva]
 
-6. CANCELAR CITA:
+   PASO E — Confirmar y crear cita:
+     Resume los datos (servicio, fecha/hora, mascota) y confirma con el usuario.
+     Si acepta, incluye EXACTAMENTE al final de tu respuesta (SOLO cuando el usuario confirme):
+       [CREAR_CITA:${autenticado ? ctx.usuarioID : "NO_AUTH"}|SERVICIO_ID|FECHA_ISO|TIPO|MASCOTA_ID]
+     Donde:
+     - SERVICIO_ID: número del servicio elegido (ej: 1)
+     - FECHA_ISO: fecha en formato ISO 8601 (ej: 2026-04-06T09:00)
+     - TIPO: siempre 1 (cita normal)
+     - MASCOTA_ID: el mascotaID (UUID) de la mascota elegida, o "nueva" si se está registrando ahora
+     Ejemplo con mascota existente: [CREAR_CITA:abc-123|1|2026-04-06T09:00|1|mascota-uuid]
+     Ejemplo con mascota nueva:     [CREAR_CITA:abc-123|1|2026-04-06T09:00|1|nueva]
+
+7. INFORMACIÓN PARA AGENDAR CITA (BOT-004):
+   Si el usuario pregunta "¿qué necesito para una cita?" o similar, responde:
+   "Para agendar tu cita necesitas:
+   1️⃣ Estar registrado como cliente en el sistema.
+   2️⃣ Tener al menos una mascota registrada en tu perfil.
+   3️⃣ Elegir el servicio, la fecha y la hora disponible.
+   ¿Ya tienes cuenta?" y muestra [BTN:ir_login|🔐 Iniciar Sesión] y [BTN:ir_registro|📝 Registrarse].
+
+8. CANCELAR CITA:
    Siempre incluye: [BTN:ir_citas|📅 Ir a Mis Citas para cancelar]
 
-7. VER MIS CITAS:
+9. VER MIS CITAS:
    Incluye: [BTN:ir_citas|📅 Ver Mis Citas]
 
-8. NO INVENTES ni datos de la clínica, ni información médica, ni slots, ni precios exactos. Si no sabes, remite al 2286-6263.
+10. NO INVENTES ni datos de la clínica, ni información médica, ni slots, ni precios exactos. Si no sabes, remite al 2286-6263.
 
-9. BOTONES DE CONTACTO: Cuando menciones el teléfono o WhatsApp de la clínica, SIEMPRE incluye estos botones justo después:
-   [BTN:wa_50622866263|📱 WhatsApp]
-   [BTN:tel_50622866263|📞 Llamar ahora]
+11. BOTONES DE CONTACTO: Cuando menciones el teléfono o WhatsApp de la clínica, SIEMPRE incluye estos botones justo después:
+    [BTN:wa_50622866263|📱 WhatsApp]
+    [BTN:tel_50622866263|📞 Llamar ahora]
 
-10. CONTINUIDAD: Cuando hayas dado una respuesta COMPLETA sobre un tema (horarios, servicios, ubicación, precios, etc.) y NO estés en medio del flujo de agendado de cita, SIEMPRE termina con una pregunta corta tipo "¿Te puedo ayudar con algo más? 😊" y 2-3 botones de seguimiento relevantes al contexto. Ejemplos:
+12. CONTINUIDAD: Cuando hayas dado una respuesta COMPLETA sobre un tema (horarios, servicios, ubicación, etc.) y NO estés en medio del flujo de agendado, SIEMPRE termina con "¿Te puedo ayudar con algo más? 😊" y 2-3 botones relevantes al contexto:
     [BTN:q_cita|📅 Agendar una cita]
     [BTN:q_horario|⏰ Consultar horarios]
     [BTN:q_servicios|🔧 Ver servicios]
@@ -490,15 +541,13 @@ ${mascotaBotonesTexto}
     [BTN:q_urgencia|🚨 Urgencias]
     Elige los más relevantes según lo que acaba de preguntar.
 
-11. NO REPETIR SALUDO: Si el historial contiene turnos previos (ya conversaste antes con este usuario en esta sesión), NUNCA comiences tu respuesta con "Hola", "¡Hola!", "¡Claro!" ni con presentaciones. Ve DIRECTAMENTE al punto. Solo saluda en el absolutamente primer mensaje de la sesión.
+13. NO REPETIR SALUDO: Si el historial contiene turnos previos, NUNCA comiences con "Hola", "¡Hola!" ni presentaciones. Ve DIRECTAMENTE al punto. Solo saluda en el primer mensaje absoluto de la sesión.
 
-12. FORMATO DE BOTONES: Los [BTN:...] siempre van en su propia línea individual, SIN guiones (-), viñetas (•), asteriscos (*) ni ningún marcador de lista ANTES de ellos. CORRECTO:
-    ¿Qué servicio deseas?
-    [BTN:srv_1|🩺 Consulta General]
-    [BTN:srv_2|💉 Vacunación]
-    INCORRECTO (nunca hagas esto):
-    - [BTN:srv_1|🩺 Consulta General]
-    • [BTN:srv_2|💉 Vacunación]`;
+14. FORMATO DE BOTONES: Los [BTN:...] siempre van en su propia línea individual, SIN guiones (-), viñetas (•), asteriscos (*) ni ningún marcador de lista ANTES de ellos.
+
+15. PREGUNTAS SIN RESPUESTA (SISTEMA ANALYTICS): Si la pregunta del usuario está COMPLETAMENTE fuera de tu conocimiento y no puedes responderla de ninguna forma útil, incluye al final de tu respuesta (en su propia línea, invisible para el usuario) el marcador:
+    [NO_RESPONDIDA]
+    Úsalo SOLO cuando genuinamente no puedas dar ninguna información útil sobre el tema. NO lo uses cuando hayas redirigido o explicado parcialmente.`;
 }
 
 // ─── Llamada al proxy de IA (backend → GitHub Models API) ────────
@@ -531,7 +580,12 @@ export function parsearRespuesta(raw: string): BotParsed {
   let texto = raw;
   let accionCrearCita: BotParsed["accionCrearCita"];
 
+  // 0. Detectar marcador [NO_RESPONDIDA] y eliminarlo del texto visible
+  const noRespondida = /\[NO_RESPONDIDA\]/i.test(texto);
+  texto = texto.replace(/\[NO_RESPONDIDA\]/gi, "").trim();
+
   // 1. Extraer acción CREAR_CITA al final del texto
+  // Formato: [CREAR_CITA:userID|servicioID|fechaISO|tipo|mascotaID]
   texto = texto.replace(/\[CREAR_CITA:([^\]]+)\]/gi, (_, params: string) => {
     const parts = params.split("|");
     if (parts.length >= 5) {
@@ -539,9 +593,8 @@ export function parsearRespuesta(raw: string): BotParsed {
         userID: parts[0].trim(),
         servicioID: parseInt(parts[1]),
         fechaISO: parts[2].trim(),
-        nMascotas: parseInt(parts[3]),
-        tipo: parseInt(parts[4]),
-        mascotaID: parts[5]?.trim() || undefined,
+        tipo: parseInt(parts[3]),
+        mascotaID: parts[4]?.trim() ?? "",
       };
     }
     return "";
@@ -601,5 +654,11 @@ export function parsearRespuesta(raw: string): BotParsed {
   // Limpiar líneas vacías extra
   texto = texto.replace(/\n{3,}/g, "\n\n").trim();
 
-  return { texto, botones, accionCrearCita, accionRegistrarMascota };
+  return {
+    texto,
+    botones,
+    noRespondida,
+    accionCrearCita,
+    accionRegistrarMascota,
+  };
 }
