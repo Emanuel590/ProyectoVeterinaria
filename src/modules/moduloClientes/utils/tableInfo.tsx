@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { columnHelper } from "../../../layouts/dashBoardLayout/table/constants/helper";
-import { BadgeCheck, CircleX, Edit } from "lucide-react";
+import { BadgeCheck, CircleX, Edit, Ellipsis } from "lucide-react";
 import type { ClienteResponse } from "../types/clientesinfo";
 import { formatFecha } from "../../../global/utils/formatFecha";
 import { formatTelefono } from "../../../global/utils/formatTelefono";
@@ -12,7 +12,8 @@ import { formatTelefono } from "../../../global/utils/formatTelefono";
 export const columnsCliente = (
   onEdit: (id: string) => void,
   onDetalle: (id: string) => void,
-  onEstado: (id: string) => void
+  onEstado: (id: string) => void,
+  onPromover: (id: string, nombre: string) => void
 ): ColumnDef<ClienteResponse, any>[] => [
     columnHelper<ClienteResponse>().accessor("nombre", {
       header: "Nombre",
@@ -67,6 +68,7 @@ export const columnsCliente = (
       header: "Acciones",
       cell: ({ row }) => {
         const id = row.original.userID;
+        const nombre = row.original.nombre;
         const estado = row.original.estado;
         const value = estado === "Activo" ? "Inactivo" : "Activo";
 
@@ -97,6 +99,17 @@ export const columnsCliente = (
             >
               <Edit className="w-4 h-4" />
               <span>Editar</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onPromover(id, nombre)}
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl
+              bg-[#278A71]/10 text-[#278A71] border border-[#278A71]/30
+              shadow-sm hover:bg-[#278A71]/20 hover:shadow-md
+              transition-all duration-150 text-xs font-medium cursor-pointer"
+            >
+              <Ellipsis className="w-4 h-4" />
             </button>
           </div>
         );
