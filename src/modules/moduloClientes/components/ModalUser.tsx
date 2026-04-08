@@ -15,6 +15,13 @@ type Props = {
 
 const ModalUser = ({ idModal, onSuccess, data }: Props) => {
     const [tabs, setTabs] = useState<string>("usuario")
+
+    // Fecha máxima para que el usuario sea mayor de 18 años
+    const maxFechaNacimiento = (() => {
+        const d = new Date();
+        d.setFullYear(d.getFullYear() - 18);
+        return d.toISOString().slice(0, 16);
+    })();
     const [form, setForm] = useState<ClienteRequest>({
         nombre: '',
         primerApellido: '',
@@ -175,7 +182,7 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
                                         </fieldset>
                                         <fieldset className="fieldset">
                                             <legend className="fieldset-legend">Fecha de Nacimiento</legend>
-                                            <input className="input w-full rounded-2xl" type="datetime-local" name="fecha" value={form.fecha} onChange={handleChange} required />
+                                            <input className="input w-full rounded-2xl" type="datetime-local" name="fecha" value={form.fecha} max={maxFechaNacimiento} onChange={handleChange} required />
                                             <span className="label">Requerido - mayor de 18 años</span>
                                         </fieldset>
                                         <fieldset className="fieldset">
@@ -226,7 +233,7 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
                                             </fieldset>
                                             <fieldset className="fieldset">
                                                 <legend className="fieldset-legend">Fecha de Nacimiento</legend>
-                                                <input className="input w-full rounded-2xl" type="datetime-local" name="fecha" value={form.fecha} onChange={handleChange} required />
+                                                <input className="input w-full rounded-2xl" type="datetime-local" name="fecha" value={form.fecha} max={maxFechaNacimiento} onChange={handleChange} required />
                                                 <span className="label">Requerido - mayor de 18 años</span>
                                             </fieldset>
                                             <fieldset className="fieldset">
