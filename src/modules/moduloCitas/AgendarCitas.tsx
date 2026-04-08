@@ -9,26 +9,36 @@ import type { CitasRequest } from "./types/citasInfo";
 import { AgregarCitas } from "./services/citas.service";
 import { useAuth } from "../moduloLogin/components/AuthContext";
 import type { EstadosPendientesCitas } from "./types/citasInfo";
+import type { MascotaAPIResponse } from "../moduloMascotas/services/mascotas.service";
 
 const AgendarCitas = () => {
+  const { usuario } = useAuth();
+
   const [estado, setEstado] = useState<"idle" | "success" | "error">("idle");
   const [servicios, setServicios] = useState<Servicio[]>([]);
   const [loadingServicios, setLoadingServicios] = useState(true);
   const [TipoMascota, setTipoMascota] = useState<EspeciesResponse[]>([]);
   const [citasOcupadas, setCitasOcupadas] = useState<string[]>([]);
+  const [mascotas, setMascotas] = useState<MascotaAPIResponse[]>([]);
+  const [loadingMascotas, setLoadingMascotas] = useState(true);
 
   const { data: dataEspecies } = useFetch<EspeciesResponse[]>('Especies');
   const { data: dataCitasPendientes } = useFetch<EstadosPendientesCitas[]>('Citas/CitasPendientes');
-  const { usuario } = useAuth();
 
-  useEffect(() => {
-    if (dataEspecies) setTipoMascota(dataEspecies);
-  }, [dataEspecies]);
+  const [form, setForm] = useState<CitasRequest>({
+    tipo: 0,
+    mascotaID: '',
+    fecha: '',
+    userID: usuario?.userID ?? "",
+    servicioID: 0,
+    estadoID: 3,
+  });
+
+  useEffect(() => { if (dataEspecies) setTipoMascota(dataEspecies); }, [dataEspecies]);
 
   useEffect(() => {
     if (!dataCitasPendientes) return;
-    const horas = dataCitasPendientes.map(c => c.fecha.slice(0, 16));
-    setCitasOcupadas(horas);
+    setCitasOcupadas(dataCitasPendientes.map(c => c.fecha.slice(0, 16)));
   }, [dataCitasPendientes]);
 
   useEffect(() => {
@@ -46,16 +56,17 @@ const AgendarCitas = () => {
     cargarServicios();
   }, []);
 
-  const [form, setForm] = useState<CitasRequest>({
-    tipo: 0,
-    nMascotas: 0,
-    fecha: '',
-    userID: usuario?.userID ?? "",
-    servicioID: 0,
-    estadoID: 3,
-  });
+  // Cargar mascotas del usuario autenticado
+  useEffect(() => {
+    if (!usuario?.userID) return;
+    setLoadingMascotas(true);
+    fetch(`${import.meta.env.VITE_API_URL}/Mascotas/usuario/${usuario.userID}`)
+      .then(r => r.json())
+      .then((data: MascotaAPIResponse[]) => setMascotas(data))
+      .catch(() => { toast.error('Error al cargar las mascotas'); setMascotas([]); })
+      .finally(() => setLoadingMascotas(false));
+  }, [usuario?.userID]);
 
-  // Genera slots de 30 min entre 7:00 y 17:30 para la fecha elegida
   const generarSlots = (fechaBase: string) => {
     if (!fechaBase) return [];
     const slots = [];
@@ -64,22 +75,10 @@ const AgendarCitas = () => {
         const hStr = String(h).padStart(2, "0");
         const mStr = String(m).padStart(2, "0");
         const value = `${fechaBase}T${hStr}:${mStr}`;
-        slots.push({
-          value,
-          label: `${hStr}:${mStr}`,
-          ocupado: citasOcupadas.includes(value),
-        });
+        slots.push({ value, label: `${hStr}:${mStr}`, ocupado: citasOcupadas.includes(value) });
       }
     }
     return slots;
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setForm(prev => ({
-      ...prev,
-      [name]: name === "nMascotas" ? +value : value,
-    }));
   };
 
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -89,23 +88,13 @@ const AgendarCitas = () => {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
+    if (!form.mascotaID) { toast.warning("Seleccioná una mascota."); return; }
     const hour = new Date(form.fecha).getHours();
-    if (hour < 7 || hour >= 18) {
-      toast.warning("El horario de atención es de 7:00 a.m. a 6:00 p.m.");
-      return;
-    }
-    if (citasOcupadas.includes(form.fecha)) {
-      toast.warning("Ese horario ya está ocupado, elegí otro.");
-      return;
-    }
+    if (hour < 7 || hour >= 18) { toast.warning("El horario de atención es de 7:00 a.m. a 6:00 p.m."); return; }
+    if (citasOcupadas.includes(form.fecha)) { toast.warning("Ese horario ya está ocupado, elegí otro."); return; }
 
     try {
-      const payload: CitasRequest = {
-        ...form,
-        fecha: `${form.fecha}:00`,
-      };
-      await AgregarCitas(payload);
+      await AgregarCitas({ ...form, fecha: `${form.fecha}:00` });
       toast.success("¡Solicitud enviada con éxito!");
       setEstado("success");
       limpiarFormulario();
@@ -116,15 +105,10 @@ const AgendarCitas = () => {
   };
 
   const limpiarFormulario = () => {
-    setForm({
-      tipo: 0,
-      nMascotas: 0,
-      fecha: '',
-      userID: usuario?.userID ?? "",
-      servicioID: 0,
-      estadoID: 3,
-    });
+    setForm({ tipo: 0, mascotaID: '', fecha: '', userID: usuario?.userID ?? "", servicioID: 0, estadoID: 3 });
   };
+
+  const mascotasActivas = mascotas.filter(m => m.estadoID === 1);
 
   return (
     <main className="bg-[#F5F7FB] min-h-screen pt-6 pb-12">
@@ -195,22 +179,30 @@ const AgendarCitas = () => {
                     </select>
                   </div>
 
-                  {/* Cantidad de mascotas */}
+                  {/* Mascota */}
                   <div className="space-y-1.5">
-                    <label className="text-xs font-medium text-[#4C5A6D]">Cantidad de mascotas</label>
-                    <input
-                      name="nMascotas"
-                      type="number"
-                      min={1}
-                      value={form.nMascotas}
-                      onChange={handleChange}
-                      required
-                      className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
-                      placeholder="Ej: 1"
-                    />
+                    <label className="text-xs font-medium text-[#4C5A6D]">Mascota</label>
+                    {loadingMascotas ? (
+                      <div className="text-xs text-[#4C5A6D] py-2">Cargando mascotas...</div>
+                    ) : mascotasActivas.length === 0 ? (
+                      <div className="text-xs text-red-600 py-2">No tenés mascotas registradas activas.</div>
+                    ) : (
+                      <select
+                        name="mascotaID"
+                        value={form.mascotaID}
+                        onChange={handleSelect}
+                        required
+                        className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                      >
+                        <option value="">Seleccioná una mascota</option>
+                        {mascotasActivas.map((m) => (
+                          <option key={m.mascotaID} value={m.mascotaID}>{m.nombre}</option>
+                        ))}
+                      </select>
+                    )}
                   </div>
 
-                  {/* Selector de fecha */}
+                  {/* Fecha */}
                   <div className="space-y-1.5 sm:col-span-2">
                     <label className="text-xs font-medium text-[#4C5A6D]">Fecha de la cita</label>
                     <input
@@ -219,7 +211,6 @@ const AgendarCitas = () => {
                       value={form.fecha ? form.fecha.slice(0, 10) : ""}
                       onChange={(e) => {
                         const fecha = e.target.value;
-                        // Al cambiar fecha, reseteamos la hora elegida
                         setForm(prev => ({ ...prev, fecha: fecha ? `${fecha}T00:00` : "" }));
                       }}
                       required
@@ -227,7 +218,7 @@ const AgendarCitas = () => {
                     />
                   </div>
 
-                  {/* Slots de hora — aparece solo si hay fecha */}
+                  {/* Slots de hora */}
                   {form.fecha && form.fecha.length >= 10 && (
                     <div className="space-y-2 sm:col-span-2">
                       <label className="text-xs font-medium text-[#4C5A6D]">
@@ -243,22 +234,19 @@ const AgendarCitas = () => {
                               type="button"
                               disabled={slot.ocupado}
                               onClick={() => setForm(prev => ({ ...prev, fecha: slot.value }))}
-                              className={`
-                                rounded-xl border px-2 py-2 text-xs font-medium transition-all
+                              className={`rounded-xl border px-2 py-2 text-xs font-medium transition-all
                                 ${slot.ocupado
                                   ? "bg-[#F0F0F0] text-[#AAAAAA] border-[#E0E0E0] cursor-not-allowed line-through"
                                   : seleccionado
                                     ? "bg-[#3E7FB0] text-white border-[#3E7FB0] shadow-md"
                                     : "bg-[#F8FAFF] text-[#4C5A6D] border-[#CED9EC] hover:border-[#3E7FB0] hover:text-[#3E7FB0]"
-                                }
-                              `}
+                                }`}
                             >
                               {slot.label}
                             </button>
                           );
                         })}
                       </div>
-                      {/* Leyenda */}
                       <p className="text-xs text-[#4C5A6D] flex items-center gap-1.5 mt-1">
                         <span className="inline-block w-3 h-3 rounded bg-[#F0F0F0] border border-[#E0E0E0]" />
                         No disponible
@@ -271,7 +259,6 @@ const AgendarCitas = () => {
                 </div>
               </div>
 
-              {/* Mensajes de estado */}
               {estado === "success" && (
                 <div className="flex items-start gap-2 text-xs text-[#1B6E3F] bg-[#E0F5EA] border border-[#B5E2C8] rounded-xl px-3 py-2">
                   <span className="mt-0.5">✔</span>
