@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion } from "framer-motion";
 import Header from "../../layouts/dashBoardLayout/Header/Header";
 import FiltroEmpleados from "./components/FiltroEmpleados";
@@ -16,8 +16,9 @@ import ProfileEmp from "./components/ProfileEmp";
 const Empleados = () => {
   const { data, refetch } = useFetch<EmpleadosResponse[]>("Empleados");
 
-  const {usuario} = useAuth();
-  const rol=usuario?.roleID ?? 0;
+  const { usuario } = useAuth();
+  const rol = usuario?.roleID ?? 0;
+
   const [filtros, setFiltros] = useState<FiltrosEmpleado>({
     busqueda: "",
     rol: "Todos",
@@ -26,12 +27,40 @@ const Empleados = () => {
 
   const [clienteEditar, setClienteEditar] = useState<string>("");
 
-  console.log("ROL DEL USUARIO:", rol);
-  // Estado para saber qué empleado se seleccionó en la tabla (para el ModalAcciones)
-  const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState<{
-    id: string;
-    nombre: string;
-  }>({ id: "", nombre: "" });
+  const [empleadoSeleccionado, setEmpleadoSeleccionado] = useState<EmpleadosResponse>({
+    empleadoID: "",
+    userID: "",
+    nombre: "",
+    correo: "",
+    telefono: "",
+    estado: "",
+    roleID: 3,
+    diasLibres: 0,
+    diasConTurno: 0,
+  });
+
+  // Aplicar filtros a la data
+  const datosFiltrados = useMemo(() => {
+    if (!data) return [];
+    return data.filter((e) => {
+      const busqueda = filtros.busqueda?.toLowerCase() ?? "";
+      const coincideBusqueda =
+        !busqueda ||
+        e.nombre?.toLowerCase().includes(busqueda) ||
+        e.correo?.toLowerCase().includes(busqueda);
+
+      const coincideRol =
+        !filtros.rol || filtros.rol === "Todos" ||
+        (filtros.rol === "Administrador" && e.roleID === 1) ||
+        (filtros.rol === "Empleado" && e.roleID === 2);
+
+      const coincideEstado =
+        !filtros.estado || filtros.estado === "Todos" ||
+        e.estado?.toLowerCase() === filtros.estado.toLowerCase();
+
+      return coincideBusqueda && coincideRol && coincideEstado;
+    });
+  }, [data, filtros]);
 
   const onEdit = async (id: string) => {
     try {
@@ -39,17 +68,11 @@ const Empleados = () => {
       setClienteEditar(data?.userID ?? "");
       const modal = document.getElementById("EditarUsuario") as HTMLInputElement | null;
       if (modal) modal.checked = true;
-    } catch (error) {}
+    } catch {}
   };
 
-  // CA-3: Guarda el empleado seleccionado antes de abrir el ModalAcciones
-  const onAcciones = (empleadoId: string, empleadoNombre: string) => {
-    setEmpleadoSeleccionado({ id: empleadoId, nombre: empleadoNombre });
-  };
-
-  // Se llama cuando la incapacidad se registró exitosamente
-  const onExitoIncapacidad = () => {
-    refetch(); // Refresca la tabla para mostrar el nuevo estado "Baja Temporal"
+  const onAcciones = (empleado: EmpleadosResponse) => {
+    setEmpleadoSeleccionado(empleado);
   };
 
   return (
@@ -63,47 +86,48 @@ const Empleados = () => {
           </h1>
         </div>
 
-        {
-          rol===1 && (<>
+        {rol === 1 && (
+          <>
             <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1 }}
-        >
-          <FiltroEmpleados filtros={filtros} onFiltrosChange={setFiltros} />
-        </motion.div>
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1 }}
+            >
+              <FiltroEmpleados filtros={filtros} onFiltrosChange={setFiltros} />
+            </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1 }}
-        >
-          <TableLayout<EmpleadosResponse>
-            data={data ?? []}
-            columns={columnsEmpleado(onEdit, onAcciones)}
-            pageSizeInicial={10}
-          />
-        </motion.div>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1 }}
+            >
+              <TableLayout<EmpleadosResponse>
+                data={datosFiltrados}
+                columns={columnsEmpleado(onEdit, onAcciones)}
+                pageSizeInicial={10}
+              />
+            </motion.div>
 
-        {/* ModalAcciones recibe el empleado seleccionado */}
-        <ModalAcciones
-          idModal="modal-acciones"
-          empleadoId={empleadoSeleccionado.id}
-          empleadoNombre={empleadoSeleccionado.nombre}
-          onExitoIncapacidad={onExitoIncapacidad}
-        />
+            <ModalAcciones
+              idModal="modal-acciones"
+              empleadoId={empleadoSeleccionado.empleadoID}
+              empleadoNombre={empleadoSeleccionado.nombre}
+              empleadoUserID={empleadoSeleccionado.userID}
+              empleadoRoleID={empleadoSeleccionado.roleID}
+              empleadoEstado={empleadoSeleccionado.estado}
+              onExitoIncapacidad={refetch}
+              onRefetch={refetch}
+            />
 
-        <ModalEditar
-          idModal="EditarUsuario"
-          onSuccess={refetch}
-          cliente={clienteEditar}
-        />
-          </>)
-          
-        }
-        {
-          rol===2 && (<ProfileEmp />)
-        }
+            <ModalEditar
+              idModal="EditarUsuario"
+              onSuccess={refetch}
+              cliente={clienteEditar}
+            />
+          </>
+        )}
+
+        {rol === 2 && <ProfileEmp />}
       </main>
     </div>
   );

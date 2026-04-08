@@ -10,10 +10,12 @@ export interface EmpleadosRequest extends Empleado {
 
 export interface EmpleadosResponse extends Empleado {
     empleadoID: string,
+    userID: string,
     nombre: string,
     correo: string,
     telefono: string,
-    estado: string
+    estado: string,
+    roleID: number,
 }
 
 export interface UserIDResponse {
