@@ -140,7 +140,8 @@ const chartFacturacionSemanal = useMemo(() => {
     return resultado;
 }, [facturas]);
 
-    
+    const diarias = (data ?? []).filter(x => x.estado === "Completada" && x.fecha.split("T")[0] === new Date().toISOString().split("T")[0]).length;
+    const canceladas = (data ?? []).filter(x => x.estado === "Cancelada" && x.fecha.split("T")[0] === new Date().toISOString().split("T")[0]).length;
     return (
         <div className="flex-1 overflow-auto relative z-10">
             <Header title="Inicio" />
@@ -158,7 +159,7 @@ const chartFacturacionSemanal = useMemo(() => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 1 }}
                 >
-                    {cardsInfo(pendientes, ingresosDelDia).map((item) => (
+                    {cardsInfo(pendientes, ingresosDelDia, diarias, canceladas).map((item) => (
                         <Cards
                             key={item.nombre}
                             nombre={item.nombre}
