@@ -74,6 +74,7 @@ const Chatbot = () => {
   // Scroll suave cuando llega un mensaje nuevo
   useEffect(() => {
     if (isOpen) scrollToBottom();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mensajes]);
 
   // Scroll instantáneo al abrir el chat (sin animación para que no se vea el salto)
@@ -229,7 +230,10 @@ const Chatbot = () => {
         servicioID: accion.servicioID,
         fecha: accion.fechaISO,
         mascotaID: accion.mascotaID,
-        tipo: accion.tipo,
+        // Deriva el especieID desde los datos de la mascota para evitar FK violation
+        tipo:
+          mascotas.find((m) => m.mascotaID === accion.mascotaID)?.especieID ??
+          accion.tipo,
         estadoID: 3,
       });
 
@@ -427,7 +431,7 @@ const Chatbot = () => {
     }
     if (v === "ir_citas") {
       setIsOpen(false);
-      navigate("/citas");
+      navigate("/mis-citas");
       return;
     }
     if (v === "ir_perfil") {

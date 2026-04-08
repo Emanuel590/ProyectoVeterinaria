@@ -1,34 +1,39 @@
-import { useState, useEffect } from 'react';
-import { Calendar, Users, CheckCircle, XCircle, AlertCircle, RefreshCw, PawPrint } from 'lucide-react';
-import { serviciosClienteService, type CitaDetallada } from '../../services/serviciosCliente.service';
-import { toast } from 'react-toastify';
-import { useAuth } from '../moduloLogin/components/AuthContext';
-import { useFetchID } from '../../global/hooks/useFetchID';
+import { useState, useEffect } from "react";
+import {
+  Calendar,
+  Users,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  RefreshCw,
+  PawPrint,
+} from "lucide-react";
+import {
+  serviciosClienteService,
+  type CitaDetallada,
+} from "../../services/serviciosCliente.service";
+import { toast } from "react-toastify";
+import { useAuth } from "../moduloLogin/components/AuthContext";
+import { useFetchID } from "../../global/hooks/useFetchID";
 
 const MisCitas = () => {
   const [citas, setCitas] = useState<CitaDetallada[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filtro, setFiltro] = useState<'todas' | 'proximas' | 'pasadas'>('proximas');
+  const [filtro, setFiltro] = useState<"todas" | "proximas" | "pasadas">(
+    "proximas",
+  );
 
   const { usuario } = useAuth();
-
-
-
-
-
-
-
-
-
-
 
   const cargarCitas = async () => {
     try {
       setLoading(true);
-      const data = await serviciosClienteService.obtenerMisCitas(usuario?.userID ?? '');
+      const data = await serviciosClienteService.obtenerMisCitas(
+        usuario?.userID ?? "",
+      );
       setCitas(data);
     } catch (error) {
-      toast.error('Error al cargar las citas');
+      toast.error("Error al cargar las citas");
       console.error(error);
     } finally {
       setLoading(false);
@@ -41,30 +46,30 @@ const MisCitas = () => {
 
   const formatearFecha = (fecha: string) => {
     const date = new Date(fecha);
-    return date.toLocaleDateString('es-CR', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+    return date.toLocaleDateString("es-CR", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
     });
   };
 
   const citasFiltradas = citas.filter((cita) => {
-    if (filtro === 'proximas') return cita.esProxima;
-    if (filtro === 'pasadas') return cita.esPasada;
+    if (filtro === "proximas") return cita.esProxima;
+    if (filtro === "pasadas") return cita.esPasada;
     return true;
   });
 
   const getEstadoIcon = (nombreEstado: string) => {
     console.log(nombreEstado);
     switch (nombreEstado.toLowerCase()) {
-      case 'completada':
+      case "completada":
         return <CheckCircle className="w-5 h-5 text-green-600" />;
-      case 'cancelada':
+      case "cancelada":
         return <XCircle className="w-5 h-5 text-red-600" />;
-      case 'pendiente':
+      case "pendiente":
         return <AlertCircle className="w-5 h-5 text-yellow-600" />;
       default:
         return <Calendar className="w-5 h-5 text-gray-600" />;
@@ -72,13 +77,13 @@ const MisCitas = () => {
   };
 
   const getEstadoBadge = (nombreEstado: string) => {
-    const baseClasses = 'px-3 py-1 rounded-full text-xs font-semibold';
+    const baseClasses = "px-3 py-1 rounded-full text-xs font-semibold";
     switch (nombreEstado.toLowerCase()) {
-      case 'completada':
+      case "completada":
         return `${baseClasses} bg-green-100 text-green-800`;
-      case 'cancelada':
+      case "cancelada":
         return `${baseClasses} bg-red-100 text-red-800`;
-      case 'pendiente':
+      case "pendiente":
         return `${baseClasses} bg-yellow-100 text-yellow-800`;
       default:
         return `${baseClasses} bg-gray-100 text-gray-800`;
@@ -116,31 +121,31 @@ const MisCitas = () => {
         {/* Filtros */}
         <div className="flex flex-wrap justify-center gap-3 mb-8">
           <button
-            onClick={() => setFiltro('proximas')}
+            onClick={() => setFiltro("proximas")}
             className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-md ${
-              filtro === 'proximas'
-                ? 'bg-[#3E7FB0] text-white shadow-lg hover:bg-[#356e97]'
-                : 'bg-white text-[#4C5A6D] hover:bg-gray-50'
+              filtro === "proximas"
+                ? "bg-[#3E7FB0] text-white shadow-lg hover:bg-[#356e97]"
+                : "bg-white text-[#4C5A6D] hover:bg-gray-50"
             }`}
           >
             Próximas ({citas.filter((c) => c.esProxima).length})
           </button>
           <button
-            onClick={() => setFiltro('pasadas')}
+            onClick={() => setFiltro("pasadas")}
             className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-md ${
-              filtro === 'pasadas'
-                ? 'bg-[#3E7FB0] text-white shadow-lg hover:bg-[#356e97]'
-                : 'bg-white text-[#4C5A6D] hover:bg-gray-50'
+              filtro === "pasadas"
+                ? "bg-[#3E7FB0] text-white shadow-lg hover:bg-[#356e97]"
+                : "bg-white text-[#4C5A6D] hover:bg-gray-50"
             }`}
           >
             Pasadas ({citas.filter((c) => c.esPasada).length})
           </button>
           <button
-            onClick={() => setFiltro('todas')}
+            onClick={() => setFiltro("todas")}
             className={`px-5 py-2.5 rounded-xl text-sm font-medium transition-all shadow-md ${
-              filtro === 'todas'
-                ? 'bg-[#3E7FB0] text-white shadow-lg hover:bg-[#356e97]'
-                : 'bg-white text-[#4C5A6D] hover:bg-gray-50'
+              filtro === "todas"
+                ? "bg-[#3E7FB0] text-white shadow-lg hover:bg-[#356e97]"
+                : "bg-white text-[#4C5A6D] hover:bg-gray-50"
             }`}
           >
             Todas ({citas.length})
@@ -159,12 +164,12 @@ const MisCitas = () => {
           <div className="text-center py-16">
             <Calendar className="w-16 h-16 text-[#C7D8EE] mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-[#354258] mb-2">
-              No hay citas {filtro === 'todas' ? '' : filtro}
+              No hay citas {filtro === "todas" ? "" : filtro}
             </h3>
             <p className="text-sm text-[#4C5A6D]">
-              {filtro === 'proximas'
-                ? 'Aún no tienes citas programadas. ¡Agenda una ahora!'
-                : 'No se encontraron citas en esta categoría.'}
+              {filtro === "proximas"
+                ? "Aún no tienes citas programadas. ¡Agenda una ahora!"
+                : "No se encontraron citas en esta categoría."}
             </p>
           </div>
         ) : (
@@ -173,17 +178,17 @@ const MisCitas = () => {
               <article
                 key={cita.citaID}
                 className={`bg-white rounded-3xl border border-[#D5E2F5] shadow-md hover:shadow-lg transition-all overflow-hidden ${
-                  cita.esPasada ? 'opacity-75' : ''
+                  cita.esPasada ? "opacity-75" : ""
                 }`}
               >
                 {/* Header con gradiente */}
                 <div
                   className={`h-2 bg-gradient-to-r ${
                     cita.esPasada
-                      ? 'from-yellow-400 to-yellow-600'
+                      ? "from-yellow-400 to-yellow-600"
                       : cita.esProxima
-                      ? 'from-[#3E7FB0] to-[#30618C]'
-                      : 'from-green-500 to-teal-600'
+                        ? "from-[#3E7FB0] to-[#30618C]"
+                        : "from-green-500 to-teal-600"
                   }`}
                 />
 
@@ -206,40 +211,48 @@ const MisCitas = () => {
                         Próxima
                       </span>
                     )}
-                    {
-                      cita.esPasada &&
+                    {cita.esPasada && (
                       <span className="ml-2 px-3 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-800">
                         Pasada
                       </span>
-                    }
+                    )}
                   </div>
 
                   {/* Detalles */}
                   <div className="space-y-3 text-xs sm:text-sm text-[#354258]">
                     <div className="flex items-center gap-2">
-                      <Calendar size={16} className="text-[#3E7FB0] flex-shrink-0" />
+                      <Calendar
+                        size={16}
+                        className="text-[#3E7FB0] flex-shrink-0"
+                      />
                       <span className="font-medium">
                         {formatearFecha(cita.fecha)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <PawPrint size={16} className="text-[#30618C] flex-shrink-0" />
-                      <span>Tipo: <strong>{cita.tipo}</strong></span>
+                      <PawPrint
+                        size={16}
+                        className="text-[#30618C] flex-shrink-0"
+                      />
+                      <span>
+                        Tipo: <strong>{cita.tipoNombre}</strong>
+                      </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <Users size={16} className="text-green-600 flex-shrink-0" />
-                      <span>
-                        {cita.nombreMascota} 
-                      </span>
+                      <Users
+                        size={16}
+                        className="text-green-600 flex-shrink-0"
+                      />
+                      <span>{cita.nombreMascota}</span>
                     </div>
                   </div>
 
                   {/* ID de referencia */}
                   <div className="mt-4 pt-4 border-t border-gray-100">
                     <p className="text-xs text-gray-500">
-                      ID: {cita.citaID.split('-')[0]}
+                      ID: {cita.citaID.split("-")[0]}
                     </p>
                   </div>
                 </div>

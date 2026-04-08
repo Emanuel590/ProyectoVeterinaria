@@ -1,11 +1,25 @@
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, Users, AlertCircle, CheckCircle2, PawPrint, Clock } from 'lucide-react';
-import { toast } from 'react-toastify';
-import type { ServicioDetallado } from '../../../services/serviciosCliente.service';
-import { serviciosClienteService } from '../../../services/serviciosCliente.service';
-import { mascotasService, type Mascota } from '../../../services/mascotas.service';
-import { serviciosService, type HorarioDisponible } from '../../../services/servicios.service';
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  X,
+  Calendar,
+  Users,
+  AlertCircle,
+  CheckCircle2,
+  PawPrint,
+  Clock,
+} from "lucide-react";
+import { toast } from "react-toastify";
+import type { ServicioDetallado } from "../../../services/serviciosCliente.service";
+import { serviciosClienteService } from "../../../services/serviciosCliente.service";
+import {
+  mascotasService,
+  type Mascota,
+} from "../../../services/mascotas.service";
+import {
+  serviciosService,
+  type HorarioDisponible,
+} from "../../../services/servicios.service";
 
 interface Props {
   isOpen: boolean;
@@ -16,21 +30,26 @@ interface Props {
 const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
   const [mascotasUsuario, setMascotasUsuario] = useState<Mascota[]>([]);
   const [cargandoMascotas, setCargandoMascotas] = useState(true);
-  const [mascotasSeleccionadas, setMascotasSeleccionadas] = useState<string[]>([]);
+  const [mascotasSeleccionadas, setMascotasSeleccionadas] = useState<string[]>(
+    [],
+  );
   const [horarios, setHorarios] = useState<HorarioDisponible[]>([]);
   const [cargandoHorarios, setCargandoHorarios] = useState(false);
   const [formData, setFormData] = useState({
-    tipoMascota: '',
+    especieID: 0,
     nMascotas: 1,
-    fecha: '',
-    hora: '',
+    fecha: "",
+    hora: "",
   });
   const [validando, setValidando] = useState(false);
-  const [disponibilidad, setDisponibilidad] = useState<{ disponible: boolean; mensaje: string } | null>(null);
+  const [disponibilidad, setDisponibilidad] = useState<{
+    disponible: boolean;
+    mensaje: string;
+  } | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   // UserID hardcodeado - en producción vendría del contexto de autenticación
-  const userID = '6399AD92-356B-48CA-9438-6A4B337A87F2';
+  const userID = "6399AD92-356B-48CA-9438-6A4B337A87F2";
 
   // Cargar mascotas del usuario cuando se abre el modal
   useEffect(() => {
@@ -44,6 +63,7 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
     if (formData.fecha) {
       cargarHorarios(formData.fecha);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.fecha]);
 
   const cargarMascotasUsuario = async () => {
@@ -51,10 +71,10 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
       setCargandoMascotas(true);
       const mascotas = await mascotasService.obtenerMascotasPorUsuario(userID);
       // Filtrar solo mascotas activas
-      const mascotasActivas = mascotas.filter(m => m.estadoID === 1);
+      const mascotasActivas = mascotas.filter((m) => m.estadoID === 1);
       setMascotasUsuario(mascotasActivas);
     } catch (error) {
-      console.error('Error al cargar mascotas:', error);
+      console.error("Error al cargar mascotas:", error);
       setMascotasUsuario([]);
     } finally {
       setCargandoMascotas(false);
@@ -64,16 +84,22 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
   const cargarHorarios = async (fecha: string) => {
     try {
       setCargandoHorarios(true);
-      const horariosDisponibles = await serviciosService.obtenerHorariosDisponiblesPorFecha(fecha);
+      const horariosDisponibles =
+        await serviciosService.obtenerHorariosDisponiblesPorFecha(fecha);
       setHorarios(horariosDisponibles);
       // Limpiar hora seleccionada si ya no está disponible
-      if (formData.hora && !horariosDisponibles.find(h => h.hora === formData.hora && h.disponible)) {
-        setFormData(prev => ({ ...prev, hora: '' }));
+      if (
+        formData.hora &&
+        !horariosDisponibles.find(
+          (h) => h.hora === formData.hora && h.disponible,
+        )
+      ) {
+        setFormData((prev) => ({ ...prev, hora: "" }));
         setDisponibilidad(null);
       }
     } catch (error) {
-      console.error('Error al cargar horarios:', error);
-      toast.error('Error al cargar horarios disponibles');
+      console.error("Error al cargar horarios:", error);
+      toast.error("Error al cargar horarios disponibles");
       setHorarios([]);
     } finally {
       setCargandoHorarios(false);
@@ -81,9 +107,9 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
   };
 
   const toggleMascota = (mascotaID: string) => {
-    setMascotasSeleccionadas(prev => {
+    setMascotasSeleccionadas((prev) => {
       if (prev.includes(mascotaID)) {
-        return prev.filter(id => id !== mascotaID);
+        return prev.filter((id) => id !== mascotaID);
       } else {
         return [...prev, mascotaID];
       }
@@ -96,13 +122,16 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
     }
 
     // Validar que la hora no sea en el pasado
-    const fechaHoraSeleccionada = new Date(`${formData.fecha}T${formData.hora}:00`);
+    const fechaHoraSeleccionada = new Date(
+      `${formData.fecha}T${formData.hora}:00`,
+    );
     const ahora = new Date();
-    
+
     if (fechaHoraSeleccionada <= ahora) {
       setDisponibilidad({
         disponible: false,
-        mensaje: '✗ No puedes agendar una cita en el pasado o en la hora actual'
+        mensaje:
+          "✗ No puedes agendar una cita en el pasado o en la hora actual",
       });
       return;
     }
@@ -113,7 +142,7 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
         return;
       }
     } else {
-      if (!formData.tipoMascota || formData.nMascotas < 1) {
+      if (!formData.especieID || formData.nMascotas < 1) {
         return;
       }
     }
@@ -121,24 +150,27 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
     try {
       setValidando(true);
       const fechaHora = `${formData.fecha}T${formData.hora}:00`;
-      const result = await serviciosClienteService.validarDisponibilidad(fechaHora, servicio.servicioID);
-      
+      const result = await serviciosClienteService.validarDisponibilidad(
+        fechaHora,
+        servicio.servicioID,
+      );
+
       if (result.disponible) {
         setDisponibilidad({
           disponible: true,
-          mensaje: `✓ Horario disponible (${result.citasEnHorario}/${result.capacidadMaxima} citas agendadas)`
+          mensaje: `✓ Horario disponible (${result.citasEnHorario}/${result.capacidadMaxima} citas agendadas)`,
         });
       } else {
         setDisponibilidad({
           disponible: false,
-          mensaje: `✗ Horario no disponible. Capacidad máxima alcanzada (${result.citasEnHorario}/${result.capacidadMaxima})`
+          mensaje: `✗ Horario no disponible. Capacidad máxima alcanzada (${result.citasEnHorario}/${result.capacidadMaxima})`,
         });
       }
     } catch (error) {
-      console.error('Error al validar disponibilidad:', error);
+      console.error("Error al validar disponibilidad:", error);
       setDisponibilidad({
         disponible: false,
-        mensaje: '✗ Error al validar disponibilidad'
+        mensaje: "✗ Error al validar disponibilidad",
       });
     } finally {
       setValidando(false);
@@ -152,47 +184,56 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
     } else {
       setDisponibilidad(null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formData.hora, mascotasSeleccionadas]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!disponibilidad?.disponible) {
-      toast.error('Por favor valida la disponibilidad del horario');
+      toast.error("Por favor valida la disponibilidad del horario");
       return;
     }
 
     try {
       setEnviando(true);
-      
-      const fechaHora = `${formData.fecha}T${formData.hora}:00`;
-      
-      // Determinar el número de mascotas para guardar
-      const numMascotas = mascotasUsuario.length > 0 
-        ? mascotasSeleccionadas.length 
-        : formData.nMascotas;
 
-      // Determinar el tipo de cita
-      const tipoCita = mascotasUsuario.length > 0 
-        ? mascotasSeleccionadas.map(id => {
-            const mascota = mascotasUsuario.find(m => m.mascotaID === id);
-            return mascota?.nombre;
-          }).join(', ')
-        : formData.tipoMascota;
-      
+      const fechaHora = `${formData.fecha}T${formData.hora}:00`;
+
+      // Determinar el número de mascotas para guardar
+      const numMascotas =
+        mascotasUsuario.length > 0
+          ? mascotasSeleccionadas.length
+          : formData.nMascotas;
+
+      // Derivar especieID de la primera mascota seleccionada, o del select manual
+      const tipoEspecie =
+        mascotasUsuario.length > 0
+          ? (mascotasUsuario.find(
+              (m) => m.mascotaID === mascotasSeleccionadas[0],
+            )?.especieID ?? 0)
+          : formData.especieID;
+
+      // Mascota principal (SP solo acepta una)
+      const mascotaPrincipal =
+        mascotasSeleccionadas.length > 0 ? mascotasSeleccionadas[0] : undefined;
+
       await serviciosClienteService.crearCita({
         userID: userID,
-        tipo: tipoCita.substring(0, 20), // Máximo 20 caracteres según BD
+        tipo: tipoEspecie,
+        mascotaID: mascotaPrincipal,
         nMascotas: numMascotas,
         fecha: fechaHora,
         servicioID: servicio.servicioID,
-        estadoID: 1, // Pendiente
+        estadoID: 1,
       });
 
-      toast.success('¡Cita solicitada exitosamente! Recibirás confirmación próximamente.');
+      toast.success(
+        "¡Cita solicitada exitosamente! Recibirás confirmación próximamente.",
+      );
       handleClose();
     } catch (error) {
-      toast.error('Error al agendar la cita');
+      toast.error("Error al agendar la cita");
       console.error(error);
     } finally {
       setEnviando(false);
@@ -201,10 +242,10 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
 
   const handleClose = () => {
     setFormData({
-      tipoMascota: '',
+      especieID: 0,
       nMascotas: 1,
-      fecha: '',
-      hora: '',
+      fecha: "",
+      hora: "",
     });
     setMascotasSeleccionadas([]);
     setDisponibilidad(null);
@@ -213,7 +254,7 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
   };
 
   // Obtener fecha mínima (hoy)
-  const fechaMinima = new Date().toISOString().split('T')[0];
+  const fechaMinima = new Date().toISOString().split("T")[0];
 
   return (
     <AnimatePresence>
@@ -237,6 +278,8 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
               </h2>
               <button
                 onClick={handleClose}
+                title="Cerrar modal"
+                aria-label="Cerrar"
                 className="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-lg"
               >
                 <X className="w-5 h-5" />
@@ -250,7 +293,10 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                 <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
                   <div className="flex items-center gap-2 text-sm text-gray-700">
                     <Clock className="w-4 h-4 text-blue-600" />
-                    <span><strong>Duración estimada:</strong> {servicio.duracionEstimadaMinutos} minutos</span>
+                    <span>
+                      <strong>Duración estimada:</strong>{" "}
+                      {servicio.duracionEstimadaMinutos} minutos
+                    </span>
                   </div>
                 </div>
 
@@ -258,7 +304,9 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                 {cargandoMascotas ? (
                   <div className="flex items-center justify-center py-4">
                     <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                    <span className="ml-2 text-gray-600">Cargando mascotas...</span>
+                    <span className="ml-2 text-gray-600">
+                      Cargando mascotas...
+                    </span>
                   </div>
                 ) : mascotasUsuario.length > 0 ? (
                   <div>
@@ -274,12 +322,15 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                         >
                           <input
                             type="checkbox"
-                            checked={mascotasSeleccionadas.includes(mascota.mascotaID)}
+                            checked={mascotasSeleccionadas.includes(
+                              mascota.mascotaID,
+                            )}
                             onChange={() => toggleMascota(mascota.mascotaID)}
                             className="w-4 h-4 text-blue-600 rounded focus:ring-blue-500"
                           />
                           <span className="ml-3 text-sm">
-                            <strong>{mascota.nombre}</strong> - {mascota.nombreEspecie} ({mascota.nombreRaza})
+                            <strong>{mascota.nombre}</strong> -{" "}
+                            {mascota.nombreEspecie} ({mascota.nombreRaza})
                           </span>
                         </label>
                       ))}
@@ -297,15 +348,25 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                         Tipo de Mascota *
                       </label>
                       <select
-                        value={formData.tipoMascota}
-                        onChange={(e) => setFormData({ ...formData, tipoMascota: e.target.value })}
+                        value={formData.especieID}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            especieID: parseInt(e.target.value),
+                          })
+                        }
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        title="Especie de la mascota"
+                        aria-label="Especie de la mascota"
                         required
                       >
-                        <option value="">Selecciona el tipo</option>
-                        <option value="Perro">Perro</option>
-                        <option value="Gato">Gato</option>
-                        <option value="Otro">Otro</option>
+                        <option value={0} disabled>
+                          Selecciona la especie
+                        </option>
+                        <option value={3}>Perro</option>
+                        <option value={4}>Gato</option>
+                        <option value={5}>Aves</option>
+                        <option value={6}>Mamíferos</option>
                       </select>
                     </div>
 
@@ -318,8 +379,15 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                         type="number"
                         min="1"
                         max="5"
+                        title="Número de mascotas"
+                        aria-label="Número de mascotas"
                         value={formData.nMascotas}
-                        onChange={(e) => setFormData({ ...formData, nMascotas: parseInt(e.target.value) })}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            nMascotas: parseInt(e.target.value),
+                          })
+                        }
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         required
                       />
@@ -337,6 +405,8 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                     <input
                       type="date"
                       min={fechaMinima}
+                      title="Fecha de la cita"
+                      aria-label="Fecha de la cita"
                       value={formData.fecha}
                       onChange={(e) => {
                         setFormData({ ...formData, fecha: e.target.value });
@@ -359,7 +429,9 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                     ) : cargandoHorarios ? (
                       <div className="flex items-center justify-center py-2">
                         <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                        <span className="ml-2 text-sm text-gray-600">Cargando horarios...</span>
+                        <span className="ml-2 text-sm text-gray-600">
+                          Cargando horarios...
+                        </span>
                       </div>
                     ) : horarios.length === 0 ? (
                       <div className="w-full px-4 py-2 border border-red-300 rounded-lg bg-red-50 text-red-700 text-sm">
@@ -371,24 +443,29 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                         onChange={(e) => {
                           setFormData({ ...formData, hora: e.target.value });
                         }}
+                        title="Hora de la cita"
+                        aria-label="Hora de la cita"
                         className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                         required
                       >
                         <option value="">Selecciona una hora</option>
                         {horarios
-                          .filter(h => h.disponible)
+                          .filter((h) => h.disponible)
                           .map((horario) => (
                             <option key={horario.hora} value={horario.hora}>
-                              {horario.hora} ({2 - horario.citasEnHorario} espacios disponibles)
+                              {horario.hora} ({2 - horario.citasEnHorario}{" "}
+                              espacios disponibles)
                             </option>
                           ))}
                       </select>
                     )}
-                    {horarios.length > 0 && horarios.every(h => !h.disponible) && (
-                      <p className="text-xs text-red-600 mt-1">
-                        No hay horarios disponibles para esta fecha. Intenta con otra fecha.
-                      </p>
-                    )}
+                    {horarios.length > 0 &&
+                      horarios.every((h) => !h.disponible) && (
+                        <p className="text-xs text-red-600 mt-1">
+                          No hay horarios disponibles para esta fecha. Intenta
+                          con otra fecha.
+                        </p>
+                      )}
                   </div>
                 </div>
 
@@ -396,16 +473,18 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                 {validando && (
                   <div className="flex items-center justify-center gap-2 p-3 bg-gray-50 rounded-lg">
                     <div className="w-4 h-4 border-2 border-gray-600 border-t-transparent rounded-full animate-spin"></div>
-                    <span className="text-sm text-gray-600">Validando disponibilidad...</span>
+                    <span className="text-sm text-gray-600">
+                      Validando disponibilidad...
+                    </span>
                   </div>
                 )}
-                
+
                 {disponibilidad && (
                   <div
                     className={`p-4 rounded-lg flex items-start gap-3 ${
                       disponibilidad.disponible
-                        ? 'bg-green-50 border border-green-200 text-green-800'
-                        : 'bg-red-50 border border-red-200 text-red-800'
+                        ? "bg-green-50 border border-green-200 text-green-800"
+                        : "bg-red-50 border border-red-200 text-red-800"
                     }`}
                   >
                     {disponibilidad.disponible ? (
@@ -413,7 +492,9 @@ const ModalAgendarCita = ({ isOpen, onClose, servicio }: Props) => {
                     ) : (
                       <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
                     )}
-                    <p className="text-sm font-medium">{disponibilidad.mensaje}</p>
+                    <p className="text-sm font-medium">
+                      {disponibilidad.mensaje}
+                    </p>
                   </div>
                 )}
               </form>

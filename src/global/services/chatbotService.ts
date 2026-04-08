@@ -359,7 +359,7 @@ export function buildSystemPrompt(ctx: {
   const especiesTexto =
     ctx.especies.length > 0
       ? ctx.especies.map((e) => `${e.nombre} (ID: ${e.especieID})`).join(", ")
-      : "Perro (ID: 1), Gato (ID: 2), Ave (ID: 3), Otro (ID: 4)";
+      : "Perro (ID: 3), Gato (ID: 4), Aves (ID: 5), Mamiferos (ID: 6)";
 
   const mascotasTexto =
     ctx.mascotas && ctx.mascotas.length > 0
@@ -508,10 +508,10 @@ ${mascotaBotonesTexto}
      Donde:
      - SERVICIO_ID: número del servicio elegido (ej: 1)
      - FECHA_ISO: fecha en formato ISO 8601 (ej: 2026-04-06T09:00)
-     - TIPO: siempre 1 (cita normal)
+     - TIPO: el especieID de la mascota seleccionada según la lista de especies (ej: Perro=3, Gato=4, Aves=5, Mamiferos=6)
      - MASCOTA_ID: el mascotaID (UUID) de la mascota elegida, o "nueva" si se está registrando ahora
-     Ejemplo con mascota existente: [CREAR_CITA:abc-123|1|2026-04-06T09:00|1|mascota-uuid]
-     Ejemplo con mascota nueva:     [CREAR_CITA:abc-123|1|2026-04-06T09:00|1|nueva]
+     Ejemplo con mascota existente: [CREAR_CITA:abc-123|1|2026-04-06T09:00|3|mascota-uuid]
+     Ejemplo con mascota nueva:     [CREAR_CITA:abc-123|1|2026-04-06T09:00|3|nueva]
 
 7. INFORMACIÓN PARA AGENDAR CITA (BOT-004):
    Si el usuario pregunta "¿qué necesito para una cita?" o similar, responde:
