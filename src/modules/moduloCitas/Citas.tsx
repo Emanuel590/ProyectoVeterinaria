@@ -35,6 +35,10 @@ const Citas = () => {
         else if (estadoIDActual === 4) nuevoEstadoID = 5;
         else if (estadoIDActual === 5) nuevoEstadoID = 3;
 
+        const hoy = new Date();
+
+
+
         try {
             await EditarCitaEstado(id, { estadoID: nuevoEstadoID });
             toast.success("Estado actualizado");

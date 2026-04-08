@@ -1,7 +1,10 @@
 import { CalendarCog, Cat, ChartNoAxesCombined, Dog } from "lucide-react";
 import type { CardsInfo } from "../../../global/types/cardsInfoType";
 
-export const cardsInfo = (pendientes : number): CardsInfo[] => [
+export const cardsInfo = (
+  pendientes: number,
+  ingresosDelDia: number
+): CardsInfo[] => [
   {
     nombre: "Mascotas diarias atendidas",
     icon: Cat,
@@ -24,7 +27,7 @@ export const cardsInfo = (pendientes : number): CardsInfo[] => [
     nombre: "Ingresos del dia",
     icon: ChartNoAxesCombined,
     color: "#6366F1",
-    valor: 347500,
+    valor: ingresosDelDia,
     moneda: true,
   },
 ];

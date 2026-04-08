@@ -3,10 +3,9 @@ import { Mail, Phone, Lock, User, Calendar, Clock, CheckCircle, Pencil, X } from
 import axios from "axios";
 import { useAuth } from "../../moduloLogin/components/AuthContext";
 import { useFetchID } from "../../../global/hooks/useFetchID";
-import { useFetch } from "../../../global/hooks/useFetch";
 import type { ClienteResponse } from "../../moduloClientes/types/clientesinfo";
-import type { EmpleadosResponse } from "../types/empleadoType";
 import { ModalIncapacidad } from "./ModalIncapacidad";
+import { ModalHorario } from "./ModalHorario";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -18,25 +17,19 @@ const ProfileEmp = () => {
     usuario?.userID ?? ""
   );
 
-  // Obtener la lista de empleados para encontrar el EmpleadoID del usuario logueado
-  const { data: empleados } = useFetch<EmpleadosResponse[]>("Empleados");
-
-  // EmpleadoID real — diferente al UserID
+  // Obtiene el EmpleadoID real usando SP ObtenerEmpleadoIDPorUserID
   const [empleadoID, setEmpleadoID] = useState<string>("");
 
   useEffect(() => {
-    if (!empleados || !usuario?.userID) return;
-    // Buscar el empleado cuyo userID coincida con el usuario logueado
-    // Nota: EmpleadosResponse devuelve empleadoID — el registro en EmpleadosTB
-    // necesitamos matchear por nombre/correo ya que el SP no devuelve UserID directamente
-    // Usamos correo como clave de búsqueda
-    const encontrado = empleados.find(
-      (e) => e.correo?.toLowerCase() === clienteInfo?.correo?.toLowerCase()
-    );
-    if (encontrado) {
-      setEmpleadoID(encontrado.empleadoID);
-    }
-  }, [empleados, clienteInfo, usuario]);
+    if (!usuario?.userID) return;
+    axios
+      .get(`${API_URL}/Empleados/obtenerEmpleadoID?userID=${usuario.userID}`)
+      .then((res) => {
+        const id = res.data?.empleadoID ?? res.data?.EmpleadoID ?? "";
+        setEmpleadoID(id);
+      })
+      .catch(() => setEmpleadoID(""));
+  }, [usuario?.userID]);
 
   // Editar perfil
   const [editando, setEditando] = useState(false);
@@ -61,8 +54,9 @@ const ProfileEmp = () => {
   const [errorPass, setErrorPass] = useState<string | null>(null);
   const [guardandoPass, setGuardandoPass] = useState(false);
 
-  // Modal incapacidad
+  // Modales
   const [modalIncapacidadAbierto, setModalIncapacidadAbierto] = useState(false);
+  const [modalHorarioAbierto, setModalHorarioAbierto] = useState(false);
   const [exitoIncapacidad, setExitoIncapacidad] = useState(false);
 
   const nombreCompleto = clienteInfo
@@ -89,11 +83,11 @@ const ProfileEmp = () => {
       refetchID();
       setTimeout(() => setMensajePerfil(null), 4000);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
-        setErrorPerfil(err.response.data.message);
-      } else {
-        setErrorPerfil("Error al actualizar la información.");
-      }
+      setErrorPerfil(
+        axios.isAxiosError(err) && err.response?.data?.message
+          ? err.response.data.message
+          : "Error al actualizar la información."
+      );
     } finally {
       setGuardandoPerfil(false);
     }
@@ -126,11 +120,11 @@ const ProfileEmp = () => {
       setPassActual(""); setPassNueva(""); setPassConfirmacion("");
       setTimeout(() => setMensajePass(null), 4000);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.message) {
-        setErrorPass(err.response.data.message);
-      } else {
-        setErrorPass("Error al cambiar la contraseña.");
-      }
+      setErrorPass(
+        axios.isAxiosError(err) && err.response?.data?.message
+          ? err.response.data.message
+          : "Error al cambiar la contraseña."
+      );
     } finally {
       setGuardandoPass(false);
     }
@@ -219,19 +213,23 @@ const ProfileEmp = () => {
                     <label className="text-xs font-medium text-gray-500 flex items-center gap-1">
                       <Mail size={12} className="text-[#30618C]" /> Correo
                     </label>
-                    <input type="email" value={correoEdit} onChange={(e) => setCorreoEdit(e.target.value)} required
+                    <input type="email" value={correoEdit}
+                      onChange={(e) => setCorreoEdit(e.target.value)} required
                       className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]" />
                   </div>
                   <div className="space-y-1">
                     <label className="text-xs font-medium text-gray-500 flex items-center gap-1">
                       <Phone size={12} className="text-[#30618C]" /> Teléfono
                     </label>
-                    <input type="tel" value={telefonoEdit} onChange={(e) => setTelefonoEdit(e.target.value)}
+                    <input type="tel" value={telefonoEdit}
+                      onChange={(e) => setTelefonoEdit(e.target.value)}
                       required maxLength={8} placeholder="88888888"
                       className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]" />
                   </div>
                   {errorPerfil && (
-                    <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-1">{errorPerfil}</p>
+                    <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded-lg px-2 py-1">
+                      {errorPerfil}
+                    </p>
                   )}
                   <div className="flex gap-2 pt-1">
                     <button type="submit" disabled={guardandoPerfil}
@@ -251,14 +249,18 @@ const ProfileEmp = () => {
             <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
               <h2 className="text-sm font-semibold text-[#123553] mb-4">Acciones rápidas</h2>
               <div className="space-y-2">
-                <button type="button" disabled
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-blue-200 text-blue-500 bg-blue-50 opacity-60 cursor-not-allowed text-sm font-medium">
+
+                {/* CA-1/2/3: Abre ModalHorario con calendario real, solicitud y días libres */}
+                <button type="button"
+                  onClick={() => setModalHorarioAbierto(true)}
+                  disabled={!empleadoID}
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
                   <Calendar className="w-4 h-4 shrink-0" />
-                  Ver Horario
-                  <span className="ml-auto text-xs text-blue-400">Próximamente</span>
+                  Mi Horario
                 </button>
 
-                <button type="button" onClick={() => setModalIncapacidadAbierto(true)}
+                <button type="button"
+                  onClick={() => setModalIncapacidadAbierto(true)}
                   disabled={!empleadoID}
                   className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-green-200 text-green-600 bg-green-50 hover:bg-green-100 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
                   <Clock className="w-4 h-4 shrink-0" />
@@ -279,23 +281,30 @@ const ProfileEmp = () => {
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-gray-500">Contraseña actual</label>
-                    <input type="password" required value={passActual} onChange={(e) => setPassActual(e.target.value)}
+                    <input type="password" required value={passActual}
+                      onChange={(e) => setPassActual(e.target.value)}
                       className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]" />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-gray-500">Nueva contraseña</label>
-                    <input type="password" required value={passNueva} onChange={(e) => setPassNueva(e.target.value)}
+                    <input type="password" required value={passNueva}
+                      onChange={(e) => setPassNueva(e.target.value)}
                       className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]" />
                   </div>
                   <div className="space-y-1.5">
                     <label className="text-xs font-medium text-gray-500">Confirmar contraseña</label>
-                    <input type="password" required value={passConfirmacion} onChange={(e) => setPassConfirmacion(e.target.value)}
+                    <input type="password" required value={passConfirmacion}
+                      onChange={(e) => setPassConfirmacion(e.target.value)}
                       className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]" />
                   </div>
                 </div>
                 <p className="text-xs text-gray-400">Mínimo 8 caracteres, una mayúscula y un número.</p>
-                {errorPass && <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{errorPass}</div>}
-                {mensajePass && <div className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-xl px-3 py-2">{mensajePass}</div>}
+                {errorPass && (
+                  <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl px-3 py-2">{errorPass}</div>
+                )}
+                {mensajePass && (
+                  <div className="text-xs text-green-700 bg-green-50 border border-green-200 rounded-xl px-3 py-2">{mensajePass}</div>
+                )}
                 <div className="flex justify-end">
                   <button type="submit" disabled={guardandoPass}
                     className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#30618C] text-white text-sm font-medium hover:bg-[#295579] disabled:opacity-60">
@@ -308,7 +317,15 @@ const ProfileEmp = () => {
         </div>
       </div>
 
-      {/* Modal incapacidad con el EmpleadoID correcto */}
+      {/* Modal horario completo: CA-1 calendario, CA-2 solicitar cambio, CA-3 días libres */}
+      <ModalHorario
+        isOpen={modalHorarioAbierto}
+        onClose={() => setModalHorarioAbierto(false)}
+        empleadoId={empleadoID}
+        empleadoNombre={nombreCompleto}
+      />
+
+      {/* Modal registrar incapacidad */}
       <ModalIncapacidad
         isOpen={modalIncapacidadAbierto}
         onClose={() => setModalIncapacidadAbierto(false)}
