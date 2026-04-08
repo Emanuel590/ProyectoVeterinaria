@@ -160,7 +160,7 @@ const CatalogoServicios = () => {
                 <article
                   key={servicio.servicioID}
                   className="bg-white rounded-3xl border border-[#D5E2F5] shadow-md hover:shadow-lg transition-all overflow-hidden group cursor-pointer flex flex-col h-full"
-                  onClick={() => handleSeleccionarServicio(servicio)}
+
                 >
                   <div className="h-2 bg-gradient-to-r from-[#3E7FB0] to-[#30618C]"></div>
                   
@@ -181,10 +181,10 @@ const CatalogoServicios = () => {
                     </div>
                   </div>
                   
-                  <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#3E7FB0] text-white text-sm font-medium hover:bg-[#356e97] transition-colors group-hover:scale-[1.02]">
+{ /*                 <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#3E7FB0] text-white text-sm font-medium hover:bg-[#356e97] transition-colors group-hover:scale-[1.02]">
                     <Calendar size={16} />
                     Agendar Cita
-                  </button>
+                  </button> */}
                 </div>
               </article>
               );

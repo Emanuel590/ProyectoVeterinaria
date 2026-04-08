@@ -35,6 +35,10 @@ import { EditarFacturaEstado } from "./components/services/facturas.service";
 import { EditarProveedorEstado } from "./components/services/proveedor.service";
 import ModalEditarFactura from "./components/ModalEditarFactura";
 import ModalEditarProveedor from "./components/ModalEditarProveedor";
+import type { ServicioResponse } from "../moduloServicios/Types/serviciosType";
+import { CambiarEstadoServicio } from "../moduloServicios/services/Servicios.service";
+import { toast } from "react-toastify";
+import ModalEditarServicio from "../moduloServicios/components/ModalEditarServicio";
 
 const CHART_COLORS = ["#8884d8", "#82ca9d", "#ffc658", "#ff8042", "#8dd1e1"];
 
@@ -75,6 +79,48 @@ const Finanzas = memo(() => {
     useFetch<ProveedorResponse[]>("Proveedor");
 
   const iconoAgregar = useMemo(() => <CirclePlus />, []);
+
+  const onEstadoServicio = useCallback(
+    async (id: number) => {
+      const servicio = (dataServicios ?? []).find((x) => x.servicioID === id);
+
+      if (!servicio) {
+        console.error("No se encontró el servicio");
+        return;
+      }
+
+      let nuevoEstadoID = 1;
+
+      if (servicio.estado === "Activo") {
+        nuevoEstadoID = 2;
+      } else if (servicio.estado === "Inactivo") {
+        nuevoEstadoID = 1;
+      }
+
+      try {
+        await CambiarEstadoServicio(id, { estadoID: nuevoEstadoID });
+        toast.success("Estado del servicio actualizado");
+        await refetchServicios();
+      } catch (e: any) {
+        console.error(
+          "No se pudo actualizar el estado del servicio",
+          e?.response?.data ?? e
+        );
+      }
+    },
+    [dataServicios, refetchServicios]
+  );
+
+  const [servicioEditar, setServicioEditar] = useState<number | null>(null);
+
+  const onEditServicio = useCallback((id: number) => {
+    setServicioEditar(id);
+
+    setTimeout(() => {
+      const modal = document.getElementById("EditarServicio") as HTMLInputElement | null;
+      if (modal) modal.checked = true;
+    }, 0);
+  }, []);
 
 
 
@@ -545,7 +591,7 @@ const Finanzas = memo(() => {
                   modalName="AgregarServicio"
                 />
               </div>
-              <Servicios data={dataServicios ?? []} />
+              <Servicios data={dataServicios ?? []} onEstadoServicio={onEstadoServicio} onEditServicio={onEditServicio} />
             </div>
           </div>
 
@@ -592,6 +638,12 @@ const Finanzas = memo(() => {
         idModal="EditarFactura"
         facturaID={facturaEditar}
         onSuccess={refetchFacturas}
+      />
+
+      <ModalEditarServicio
+        idModal="EditarServicio"
+        servicioID={servicioEditar}
+        onSuccess={refetchServicios}
       />
 
     </div>

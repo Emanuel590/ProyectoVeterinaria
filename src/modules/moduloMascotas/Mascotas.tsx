@@ -48,9 +48,16 @@ import {
   useFiltrosTiposVacunas,
 } from "./hooks/useFiltrosDinamicos";
 import Pagination from "./components/Pagination";
-import type { Especies, EspeciesResponse } from "../moduloEspecies/types/EspeciesType";
+import type { Especies, EspeciesEstado, EspeciesResponse } from "../moduloEspecies/types/EspeciesType";
 import { columnsEspecies } from "../moduloEspecies/utils/tableInfo";
 import ModalAgregarEspecie from "../moduloEspecies/components/ModalAgregarEspecies";
+import ModalEditarEspecie from "../moduloEspecies/components/ModalEditarEspecies";
+import { CambiarEstadoEspecie } from "../moduloEspecies/Services/Especie.service";
+import { columnsRazas } from "../moduloRazas/utils/tableInfo";
+import type { RazasResponse } from "../moduloRazas/types/razasType";
+import ModalAgregarRaza from "../moduloRazas/components/ModalAgregarRaza";
+import ModalEditarRaza from "../moduloRazas/components/ModalEditarRaza";
+import { CambiarEstadoRaza } from "../moduloRazas/Services/razas.service";
 
 const CHART_COLORS = ["#3B82F6", "#8B5CF6", "#10B981"];
 const ITEMS_PER_PAGE = 5;
@@ -501,20 +508,72 @@ const Mascotas = memo(() => {
   }, [accionEstado, recargarMascotas]);
 
   const [dataEspecies, setDataEspecies] = useState<EspeciesResponse[]>([]);
+  const [dataRazas, setDataRazas] = useState<RazasResponse[]>([]);
+
+  const [especieParaEditar, setEspecieParaEditar] = useState<EspeciesResponse | null>(null);
+  
+  const [razaParaEditar, setRazaParaEditar] = useState<RazasResponse | null>(null);
 
   const { data, refetch } = useFetch<EspeciesResponse[]>('Especies')
+    const { data : razasData, refetch : refetechRazas } = useFetch<RazasResponse[]>('Razas')
 
   useEffect(() => {
     setDataEspecies(data ?? []);
   }, [data]);
 
-  const onEstado = async (id: number) => {
-    console.log(id);
-  };
+  useEffect(() => {
+    setDataRazas(razasData ?? []);
+  },  [razasData]);
+
+const onEstado = async (id: number) => {
+    const especie = dataEspecies.find((e) => e.especieID === id);
+    if (!especie) return toast.error("No se encontró la especie");
+
+    const nuevoEstadoID: EspeciesEstado = { estadoID: especie.estado === "Activo" ? 2 : 1 };
+
+    try {
+        await CambiarEstadoEspecie(id, nuevoEstadoID);
+        toast.success("Estado actualizado");
+        refetch();
+    } catch (e: any) {
+        toast.error(e?.message ?? "No se pudo actualizar el estado");
+    }
+};
 
   const onEdit = (id: number) => {
-    console.log(id);
+    const especie = dataEspecies.find((e) => e.especieID === id) ?? null;
+    setEspecieParaEditar(especie);
+    abrirModal("modal-editar-especie");
   };
+
+    const onEditRaza = (id: number) => {
+    const raza = dataRazas.find((e) => e.razaID === id) ?? null;
+    setRazaParaEditar(raza);
+    abrirModal("modal-editar-razas");
+  };
+  const onEstadoRaza = async (id: number) => {
+  const raza = (dataRazas ?? []).find((x) => x.razaID === id);
+
+  if (!raza) {
+    return toast.error("No se encontró la raza");
+  }
+
+  let nuevoEstadoID = 1;
+
+  if (raza.estadoNombre === "Activo") {
+    nuevoEstadoID = 2;
+  } else if (raza.estadoNombre === "Inactivo") {
+    nuevoEstadoID = 1;
+  }
+
+  try {
+    await CambiarEstadoRaza(id, { estadoID: nuevoEstadoID });
+    toast.success("Estado actualizado correctamente");
+    refetechRazas();
+  } catch (error: any) {
+    toast.error(error?.message ?? "No se pudo cambiar el estado");
+  }
+};
 
   return (
     <div className="flex-1 overflow-auto relative z-10">
@@ -636,16 +695,7 @@ const Mascotas = memo(() => {
                             <PawPrint size={18} />
                             <span>Mascotas</span>
                           </button>
-                          <button
-                            className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${tabActiva === "historial"
-                              ? "bg-[#30618C] text-white border-2 border-[#30618C]"
-                              : "bg-white text-[#30618C] border-2 border-gray-300 hover:border-[#30618C] hover:bg-[#E3EFFB]"
-                              }`}
-                            onClick={() => setTabActiva("historial")}
-                          >
-                            <ClipboardList size={18} />
-                            <span>Historial Clínico</span>
-                          </button>
+
                           <button
                             className={`flex items-center gap-2 px-4 py-2 rounded-t-lg font-medium transition-colors ${tabActiva === "vacunas"
                               ? "bg-[#30618C] text-white border-2 border-[#30618C]"
@@ -879,251 +929,7 @@ const Mascotas = memo(() => {
                           </div>
                         )}
 
-                        {/* Tab Content: Historial Clínico */}
-                        {tabActiva === "historial" && (
-                          <div>
-                            {/* Selección de Cliente y Mascota */}
-                            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                                <ComboBox
-                                  value={
-                                    clientesActivos.find(
-                                      (c) => c.userID === clienteSeleccionado,
-                                    )?.nombre || ""
-                                  }
-                                  onChange={(nombre) => {
-                                    const cliente = clientesActivos.find(
-                                      (c) => c.nombre === nombre,
-                                    );
-                                    setClienteSeleccionado(cliente?.userID || "");
-                                  }}
-                                  options={clientesActivos.map((c) => c.nombre)}
-                                  placeholder="Seleccionar cliente..."
-                                  label="Cliente (Dueño)"
-                                  allowCustom={false}
-                                />
 
-                                <ComboBox
-                                  value={
-                                    mascotasDelCliente.find(
-                                      (m) => m.id === mascotaSeleccionada,
-                                    )?.nombre || ""
-                                  }
-                                  onChange={(nombre) => {
-                                    const mascota = mascotasDelCliente.find(
-                                      (m) => m.nombre === nombre,
-                                    );
-                                    setMascotaSeleccionada(mascota?.id || "");
-                                  }}
-                                  options={mascotasDelCliente.map((m) => m.nombre)}
-                                  placeholder={
-                                    clienteSeleccionado
-                                      ? "Seleccionar mascota..."
-                                      : "Primero seleccione un cliente"
-                                  }
-                                  label="Mascota"
-                                  allowCustom={false}
-                                  className={!clienteSeleccionado ? "opacity-50" : ""}
-                                />
-                              </div>
-
-                              {mascotaSeleccionada && (
-                                <div className="flex items-center justify-between bg-white rounded-lg p-3 border border-blue-300">
-                                  <div className="flex items-center gap-2">
-                                    <PawPrint className="text-blue-600" size={20} />
-                                    <span className="text-sm font-medium text-gray-700">
-                                      Mostrando historiales de:{" "}
-                                      <span className="text-blue-600 font-semibold">
-                                        {
-                                          mascotasDelCliente.find(
-                                            (m) => m.id === mascotaSeleccionada,
-                                          )?.nombre
-                                        }
-                                      </span>
-                                    </span>
-                                  </div>
-                                  <button
-                                    onClick={() => {
-                                      const mascota = mascotasDelCliente.find(
-                                        (m) => m.id === mascotaSeleccionada,
-                                      );
-                                      if (mascota) {
-                                        setMascotaParaHistorial({
-                                          id: mascota.id,
-                                          nombre: mascota.nombre,
-                                        });
-                                        setModalHistorialAbierto(true);
-                                      }
-                                    }}
-                                    className="btn btn-sm bg-[#73B2D9] hover:bg-[#5a94b8] text-white border-none"
-                                  >
-                                    <CirclePlus size={16} /> Nuevo Historial
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Buscador y filtros - solo se muestran si hay mascota seleccionada */}
-                            {mascotaSeleccionada && (
-                              <>
-                                <div className="flex items-center gap-3 mb-3">
-                                  <div className="relative flex-1">
-                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                                    <input
-                                      type="text"
-                                      placeholder="Buscar por diagnóstico, veterinario o tipo..."
-                                      className="input input-bordered input-sm w-full pl-10"
-                                      value={busquedaHistorial}
-                                      onChange={(e) => setBusquedaHistorial(e.target.value)}
-                                    />
-                                  </div>
-
-                                  <div className="form-control">
-                                    <label className="label cursor-pointer gap-2 p-0">
-                                      <input
-                                        type="checkbox"
-                                        className="checkbox checkbox-sm checkbox-primary"
-                                        checked={mostrarHistorialInactivo}
-                                        onChange={(e) =>
-                                          setMostrarHistorialInactivo(e.target.checked)
-                                        }
-                                      />
-                                      <span className="label-text whitespace-nowrap">
-                                        Mostrar Inactivos
-                                      </span>
-                                    </label>
-                                  </div>
-                                </div>
-
-                                {/* Botones de filtro */}
-                                <div className="flex gap-2 flex-wrap mb-4">
-                                  <button
-                                    onClick={() => setFiltroTipo("Todos")}
-                                    className={`btn btn-xs ${filtroTipo === "Todos"
-                                      ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
-                                      : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
-                                      }`}
-                                  >
-                                    Todos
-                                  </button>
-                                  {tiposHistorialDisponibles.map((tipo) => (
-                                    <button
-                                      key={tipo}
-                                      onClick={() => setFiltroTipo(tipo)}
-                                      className={`btn btn-xs ${filtroTipo === tipo
-                                        ? "bg-[#30618C] hover:bg-[#254964] text-white border-[#30618C]"
-                                        : "btn-ghost hover:bg-[#E3EFFB] text-[#30618C]"
-                                        }`}
-                                    >
-                                      {tipo}
-                                    </button>
-                                  ))}
-                                </div>
-                              </>
-                            )}
-
-                            {!mascotaSeleccionada ? (
-                              <div className="text-center py-12 text-gray-500">
-                                <ClipboardList
-                                  className="mx-auto mb-4 text-gray-300"
-                                  size={64}
-                                />
-                                <p className="text-lg font-semibold mb-2">
-                                  Seleccione un Cliente y Mascota
-                                </p>
-                                <p className="text-sm">
-                                  Para ver o gestionar el historial clínico, primero debe
-                                  seleccionar un cliente y una de sus mascotas
-                                </p>
-                              </div>
-                            ) : loadingHistorial ? (
-                              <div className="flex justify-center items-center py-8">
-                                <span className="loading loading-spinner loading-lg text-blue-500"></span>
-                                <span className="ml-3 text-gray-600">
-                                  Cargando historial...
-                                </span>
-                              </div>
-                            ) : historialesFiltrados.length === 0 ? (
-                              <div className="text-center py-8 text-gray-500">
-                                <ClipboardList
-                                  className="mx-auto mb-3 text-gray-400"
-                                  size={48}
-                                />
-                                <p className="text-lg font-semibold">
-                                  {busquedaHistorial || filtroTipo !== "Todos"
-                                    ? "No se encontraron registros"
-                                    : "Sin historial clínico"}
-                                </p>
-                                <p className="text-sm mt-2">
-                                  {busquedaHistorial
-                                    ? `No hay resultados para "${busquedaHistorial}"`
-                                    : filtroTipo !== "Todos"
-                                      ? `No hay registros de tipo "${filtroTipo}"`
-                                      : "Esta mascota aún no tiene registros en su historial clínico"}
-                                </p>
-                              </div>
-                            ) : (
-                              <div className="space-y-3">
-                                {historialesPaginados.map((h) => (
-                                  <div
-                                    key={h.id}
-                                    className="border-l-4 border-blue-500 pl-4 py-2 hover:bg-gray-50 transition-colors cursor-pointer rounded-r"
-                                  >
-                                    <div className="flex justify-between items-start">
-                                      <div className="flex-1">
-                                        <div className="flex items-center gap-2 mb-2">
-                                          {(() => {
-                                            const config = getTipoConfig(h.tipo);
-                                            const IconComponent = config.icon;
-                                            return (
-                                              <span
-                                                className={`badge badge-sm ${config.badgeClass} gap-2 text-white`}
-                                              >
-                                                <IconComponent size={14} />
-                                                {h.tipo}
-                                              </span>
-                                            );
-                                          })()}
-                                        </div>
-                                        <p className="text-sm text-gray-600 line-clamp-2 mt-1">
-                                          {h.diagnostico}
-                                        </p>
-                                        <p className="text-xs text-gray-500 mt-1">
-                                          Dr. {h.veterinario}
-                                        </p>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-xs text-gray-500">
-                                          {h.fecha}
-                                        </span>
-                                        <button
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleVerHistorial(h);
-                                          }}
-                                          className="btn btn-xs btn-ghost text-blue-600 hover:text-blue-800"
-                                          title="Ver detalle completo"
-                                          type="button"
-                                        >
-                                          <Eye size={16} />
-                                        </button>
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-
-                            {/* Paginación */}
-                            <Pagination
-                              currentPage={paginaHistorial}
-                              totalPages={totalPaginasHistorial}
-                              onPageChange={setPaginaHistorial}
-                              canPreviousPage={paginaHistorial > 0}
-                              canNextPage={paginaHistorial < totalPaginasHistorial - 1}
-                            />
-                          </div>
-                        )}
 
                         {/* Tab Content: Vacunas */}
                         {tabActiva === "vacunas" && (
@@ -1602,10 +1408,10 @@ const Mascotas = memo(() => {
                   <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
                     <div className='flex justify-between items-center'>
                       <h1 className='text-2xl font-bold py-4'>Razas</h1>
-                      <BtnAgregar title='Agregar Razas' icon={<CirclePlus />} color='#73B2D9' modalName='modal-agregar-especie' />
+                      <BtnAgregar title='Agregar Razas' icon={<CirclePlus />} color='#73B2D9' modalName='modal-agregar-razas' />
                     </div>
 
-                    <TableLayout<EspeciesResponse> columns={columnsEspecies(onEstado, onEdit)} data={dataEspecies} />
+                    <TableLayout<RazasResponse> columns={columnsRazas(onEstadoRaza, onEditRaza)} data={dataRazas} />
                   </div>
                 </>
               )
@@ -1668,6 +1474,18 @@ const Mascotas = memo(() => {
       />
 
       <ModalAgregarEspecie idModal='modal-agregar-especie' onSuccess={refetch} />
+      <ModalEditarEspecie
+      idModal="modal-editar-especie"
+      especie={especieParaEditar}
+      onSuccess={refetch}
+    />
+
+    <ModalAgregarRaza idModal='modal-agregar-razas' onSuccess={refetechRazas} />
+    <ModalEditarRaza
+      idModal="modal-editar-razas"
+      raza={razaParaEditar}
+      onSuccess={refetechRazas}
+    />
     </div >
   );
 });
