@@ -223,7 +223,7 @@ export const ModalCambiarContrasena = ({
           <Button
             type="submit"
             variant="primary"
-            loading={guardando}
+            isLoading={guardando}
             disabled={
               !datos.contrasenaActual ||
               !passwordValida ||

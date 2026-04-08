@@ -1,7 +1,7 @@
 import {
   Box,
   CalendarDaysIcon,
-  ClockArrowDown,
+  ClipboardList,
   Dog,
   HomeIcon,
   IdCardLanyard,
@@ -40,20 +40,27 @@ export const sidebarInfo = [
   },
   {
     id: 5,
+    title: "Expediente",
+    icon: ClipboardList,
+    route: "/expediente",
+    color: "#F1F7FE",
+  },
+  {
+    id: 6,
     title: "Citas",
     icon: CalendarDaysIcon,
     route: "/citas",
     color: "#F1F7FE",
   },
   {
-    id: 6,
+    id: 7,
     title: "Inventario",
     icon: Box,
     route: "/inventario",
     color: "#F1F7FE",
   },
   {
-    id: 7,
+    id: 8,
     title: "Finanzas",
     icon: Wallet,
     route: "/finanzas",

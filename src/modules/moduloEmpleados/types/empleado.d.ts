@@ -1,29 +1,14 @@
-// Tipos e interfaces para el módulo de Empleados
-
-export type RolEmpleado =
-  | "Administrador"
-  | "Veterinario"
-  | "Recepcionista"
-  | "Asistente";
+export type RolEmpleado = "Administrador" | "Empleado";
 
 export type EstadoEmpleado = "Activo" | "Inactivo" | "Baja Temporal";
 
 export interface Empleado {
   id: string;
   nombre: string;
-  apellidos: string;
   email: string;
   telefono: string;
-  direccion?: string;
   rol: RolEmpleado;
   estado: EstadoEmpleado;
-  fechaContratacion: string;
-  especialidad?: string; // Para veterinarios
-  cedula?: string; // Para veterinarios
-  salario?: number;
-  observaciones?: string;
-  fechaCreacion: string;
-  fechaActualizacion: string;
 }
 
 export interface Turno {
@@ -53,7 +38,7 @@ export interface Incapacidad {
   fechaInicio: string;
   fechaFin: string;
   motivo: string;
-  documento?: string; // URL del documento médico
+  documento?: string;
   observaciones?: string;
   estado: "Pendiente" | "Aprobada" | "Rechazada";
 }
@@ -82,10 +67,7 @@ export interface FiltrosEmpleado {
 
 export interface FormularioEmpleado {
   nombre: string;
-  apellidos: string;
   email: string;
   telefono: string;
   rol: RolEmpleado;
-  especialidad?: string;
-  cedula?: string;
 }
