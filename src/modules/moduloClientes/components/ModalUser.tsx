@@ -34,6 +34,8 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
     })
 
 
+
+
     const correoExistente = () => {
         const correo = form.correo.trim().toLowerCase()
         return data.some(c => c.correo.trim().toLowerCase() === correo)
@@ -140,6 +142,7 @@ const ModalUser = ({ idModal, onSuccess, data }: Props) => {
                         >
                             <span className="px-5">Agregar Usuario</span>
                         </button>
+
 
                         <button
                             type="button"

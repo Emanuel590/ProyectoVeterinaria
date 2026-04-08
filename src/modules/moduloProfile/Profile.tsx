@@ -31,6 +31,7 @@ const Profile = () => {
     usuario?.userID ?? ""
   );
 
+
   const { dataID: mascotasInfo, refetchID: recargarMascotas } = useFetchID<MascotaAPIResponse[]>("Mascotas/usuario", usuario?.userID ?? "");
 
   // --- Estado del formulario de perfil ---

@@ -12,10 +12,12 @@ export const columnsCita = (
             cell: ({ getValue }) => <label>{getValue()}</label>,
         }),
 
-        columnHelper<CitasResponse>().accessor("tipo", {
+        columnHelper<CitasResponse>().accessor("tipoNombre", {
             header: "Tipo",
             cell: (info) => info.getValue(),
         }),
+
+
 
         columnHelper<CitasResponse>().accessor("nombreMascota", {
             header: "Mascotas",

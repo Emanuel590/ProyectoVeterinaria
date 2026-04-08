@@ -1,19 +1,22 @@
-type Servicio =
-{
-    nombre : string 
-    precio : number
-    
+export type Servicio = {
+  nombre: string;
+  precio: number;
+};
+
+export interface ServicioRequest extends Servicio {
+  estadoID: number;
 }
 
-interface ServicioResponse extends Servicio
-{
-    servicioID : number 
-    estado : string
-
+export interface ServicioResponse extends Servicio {
+  servicioID: number;
+  estado: string;
 }
 
-interface ServicioRequest extends Servicio
-{
-    estadoID : number
+export type ServicioEditar = {
+  nombre: string;
+  precio: number;
+};
 
-}
+export type EditarEstadoServicio = {
+  estadoID: number;
+};

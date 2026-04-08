@@ -9,6 +9,7 @@ import ComboBox from "../../../global/components/ComboBox";
 import type { EspeciesResponse } from "../../moduloEspecies/types/EspeciesType";
 import type { EstadosPendientesCitas } from "../types/citasInfo";
 import type { MascotaAPIResponse } from "../../moduloMascotas/services/mascotas.service";
+import type { ServicioResponse } from "../../moduloServicios/Types/serviciosType";
 
 type Props = {
     idModal: string;

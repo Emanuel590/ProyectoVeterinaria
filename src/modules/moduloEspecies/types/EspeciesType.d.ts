@@ -12,3 +12,7 @@ export interface EspeciesRequest extends Especies
 {
     estadoID : number
 }
+
+export type EspeciesEstado = {
+    estadoID : number
+}

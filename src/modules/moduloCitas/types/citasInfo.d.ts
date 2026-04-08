@@ -14,14 +14,38 @@ export type CitasRequest = Citas & {
 export type CitasResponse = Citas & {
     citaID: string,
     usuario: string,
-    tipo: string,
+    tipoNombre: string,
     nombreMascota: string,
     servicio: string,
     estado: string,
 }
 
+export type CitaEstado =
+    {
+        tipo: number
+        fecha: string
+        servicioID: number
+        mascotaID: string
+    }
+
+export interface CitasResponseTotal {
+    citaID: string;
+    userID: string;
+    tipo: number;
+    tipoNombre: string;
+    mascotaID: string;
+    nombreMascota: string;
+    servicioID: number;
+    servicio: string;
+    fecha: string;
+    estadoID: number;
+    estado: string;
+    modificadoManualmente: boolean;
+    usuario: string;
+}
+
 export type EstadoEditar = {
-    estadoID : int
+    estadoID: int
 }
 
 export type EstadosPendientesCitas = {
