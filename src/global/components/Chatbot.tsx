@@ -328,7 +328,11 @@ const Chatbot = () => {
   };
 
   // Enviar mensaje al bot (puede ser texto libre o desde botón)
-  const handleEnviarMensaje = async (textoOverride?: string) => {
+  // esInterno=true: selecciones de mascota/servicio/slot — no se registran en analytics
+  const handleEnviarMensaje = async (
+    textoOverride?: string,
+    esInterno = false,
+  ) => {
     const textoRaw = textoOverride ?? inputMensaje;
     const texto = textoRaw.trim();
     if (!texto || escribiendo) return;
@@ -385,12 +389,14 @@ const Chatbot = () => {
 
       agregarMensajeBot(textoLimpio, botones);
 
-      // Registrar analytics (fire-and-forget — sin await para no bloquear la UI)
-      vetApi.registrarPreguntaBot({
-        userID: usuario?.userID,
-        pregunta: textoFinal,
-        respondida: !noRespondida,
-      });
+      // Registrar analytics solo para preguntas reales del usuario (no selecciones internas)
+      if (!esInterno) {
+        vetApi.registrarPreguntaBot({
+          userID: usuario?.userID,
+          pregunta: textoFinal,
+          respondida: !noRespondida,
+        });
+      }
 
       // Si Gemini pidió registrar una mascota rápida, ejecutarlo
       if (accionRegistrarMascota) {
@@ -460,6 +466,7 @@ const Chatbot = () => {
           0;
         await handleEnviarMensaje(
           `Selecciono mi mascota: ${mascota.nombre} (${mascota.nombreEspecie ?? "tipo desconocido"}, especieID: ${especieID}, mascotaID: ${mascotaID})`,
+          true,
         );
       }
       return;
@@ -471,6 +478,7 @@ const Chatbot = () => {
       const srv = servicios.find((s) => s.servicioID === srvID);
       await handleEnviarMensaje(
         `Selecciono el servicio: ${srv?.nombre ?? v} (servicioID: ${srvID})`,
+        true,
       );
       return;
     }
@@ -481,6 +489,7 @@ const Chatbot = () => {
       const slot = slots.find((s) => s.fechaISO === fechaISO);
       await handleEnviarMensaje(
         `Selecciono el horario: ${slot?.fechaLabel ?? fechaISO} (fecha: ${fechaISO})`,
+        true,
       );
       return;
     }
