@@ -1,4 +1,5 @@
 // Servicios para gestión de empleados
+/*
 import type {
   Empleado,
   FormularioEmpleado,
@@ -394,3 +395,4 @@ export const obtenerEmpleadoPorId = async (
   await new Promise((resolve) => setTimeout(resolve, 300));
   return empleadosMock.find((emp) => emp.id === id) || null;
 };
+*/

@@ -17,6 +17,7 @@ import { EditarCitaEstado } from '../moduloCitas/services/citas.service'
 import { toast } from 'react-toastify'
 import { useCalendarInfo } from './utils/calendarInfo'
 import type { FacturasResponse } from '../moduloFinanzas/types/tableFacInfo'
+import ModalEditarCita from '../moduloCitas/components/ModalEditarCita'
 
 const Inicio = () => {
     const { data, refetch } = useFetch<CitasResponse[]>('Citas/citasDiarias')
@@ -27,6 +28,8 @@ const Inicio = () => {
     const info = (data: CitasResponse[]) => {
         setDataDiaria(data)
     }
+    const [citaEditar, setCitaEditar] = useState<string>("")
+
 
     const evento = useCalendarInfo()
 
@@ -56,8 +59,13 @@ const Inicio = () => {
     };
 
     const onEdit = (id: string) => {
-        console.log("Editar cita:", id);
-    };
+        setCitaEditar(id)
+
+        setTimeout(() => {
+            const modal = document.getElementById("EditarCitas") as HTMLInputElement | null
+            if (modal) modal.checked = true
+        }, 0)
+    }
 
     const pendientes = (data ?? []).filter(x => x.estado === "Pendiente").length;
 
@@ -98,47 +106,47 @@ const Inicio = () => {
         }, 0);
     }, [facturas]);
 
-const chartFacturacionSemanal = useMemo(() => {
-    const lista = facturas ?? [];
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
+    const chartFacturacionSemanal = useMemo(() => {
+        const lista = facturas ?? [];
+        const hoy = new Date();
+        hoy.setHours(0, 0, 0, 0);
 
-    const inicioSemana = new Date(hoy);
-    inicioSemana.setDate(hoy.getDate() - 6);
+        const inicioSemana = new Date(hoy);
+        inicioSemana.setDate(hoy.getDate() - 6);
 
-    const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+        const diasSemana = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
-    const resultado: { date: string; orders: number }[] = [];
+        const resultado: { date: string; orders: number }[] = [];
 
-    for (let i = 0; i < 7; i++) {
-        const fecha = new Date(inicioSemana);
-        fecha.setDate(inicioSemana.getDate() + i);
-        fecha.setHours(0, 0, 0, 0);
+        for (let i = 0; i < 7; i++) {
+            const fecha = new Date(inicioSemana);
+            fecha.setDate(inicioSemana.getDate() + i);
+            fecha.setHours(0, 0, 0, 0);
 
-        const totalDia = lista.reduce((acc, factura) => {
-            const fechaFactura = parseFechaLocal(String(factura.fecha ?? ""));
-            if (isNaN(fechaFactura.getTime())) return acc;
+            const totalDia = lista.reduce((acc, factura) => {
+                const fechaFactura = parseFechaLocal(String(factura.fecha ?? ""));
+                if (isNaN(fechaFactura.getTime())) return acc;
 
-            fechaFactura.setHours(0, 0, 0, 0);
+                fechaFactura.setHours(0, 0, 0, 0);
 
-            const esMismoDia =
-                fechaFactura.getFullYear() === fecha.getFullYear() &&
-                fechaFactura.getMonth() === fecha.getMonth() &&
-                fechaFactura.getDate() === fecha.getDate();
+                const esMismoDia =
+                    fechaFactura.getFullYear() === fecha.getFullYear() &&
+                    fechaFactura.getMonth() === fecha.getMonth() &&
+                    fechaFactura.getDate() === fecha.getDate();
 
-            if (!esMismoDia) return acc;
+                if (!esMismoDia) return acc;
 
-            return acc + Number(factura.monto ?? 0);
-        }, 0);
+                return acc + Number(factura.monto ?? 0);
+            }, 0);
 
-        resultado.push({
-            date: diasSemana[fecha.getDay()],
-            orders: totalDia,
-        });
-    }
+            resultado.push({
+                date: diasSemana[fecha.getDay()],
+                orders: totalDia,
+            });
+        }
 
-    return resultado;
-}, [facturas]);
+        return resultado;
+    }, [facturas]);
 
     const diarias = (data ?? []).filter(x => x.estado === "Completada" && x.fecha.split("T")[0] === new Date().toISOString().split("T")[0]).length;
     const canceladas = (data ?? []).filter(x => x.estado === "Cancelada" && x.fecha.split("T")[0] === new Date().toISOString().split("T")[0]).length;
@@ -215,11 +223,20 @@ const chartFacturacionSemanal = useMemo(() => {
                 >
                     <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6 mt-6'>
                         <h1 className='text-2xl font-bold py-4'>Facturación semanal</h1>
-                    <ChartLineTwo dailyOrdersData={chartFacturacionSemanal} />                 
-                       </div>
+                        <ChartLineTwo dailyOrdersData={chartFacturacionSemanal} />
+                    </div>
                 </motion.div>
 
                 <ModalEditar idModal='EditarUsuario' />
+                <ModalEditarCita
+                    idModal='EditarCitas'
+                    citaID={citaEditar}
+                    onSuccess={() => {
+                        refetch()
+                        setCitaEditar("")
+                    }}
+                    onClose={() => setCitaEditar("")}
+                />
             </main>
         </div>
     )

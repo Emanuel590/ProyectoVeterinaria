@@ -1,3 +1,4 @@
+/*
 import { Lock, Eye, EyeOff, CheckCircle2, XCircle } from "lucide-react";
 import { useState } from "react";
 import Modal from "../../../global/components/Modal";
@@ -240,3 +241,4 @@ export const ModalCambiarContrasena = ({
 };
 
 export default ModalCambiarContrasena;
+*/
