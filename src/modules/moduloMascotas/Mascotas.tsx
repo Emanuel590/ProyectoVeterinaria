@@ -502,7 +502,7 @@ const Mascotas = memo(() => {
 
   const [dataEspecies, setDataEspecies] = useState<EspeciesResponse[]>([]);
 
-  const  {data, refetch} = useFetch<EspeciesResponse[]>('Especies')
+  const { data, refetch } = useFetch<EspeciesResponse[]>('Especies')
 
   useEffect(() => {
     setDataEspecies(data ?? []);
@@ -1595,6 +1595,14 @@ const Mascotas = memo(() => {
                     <div className='flex justify-between items-center'>
                       <h1 className='text-2xl font-bold py-4'>Especies</h1>
                       <BtnAgregar title='Agregar Especies' icon={<CirclePlus />} color='#73B2D9' modalName='modal-agregar-especie' />
+                    </div>
+
+                    <TableLayout<EspeciesResponse> columns={columnsEspecies(onEstado, onEdit)} data={dataEspecies} />
+                  </div>
+                  <div className='bg-white bg-opacity-50 backdrop-blur-md overflow-hidden shadow-lg rounded-xl p-6'>
+                    <div className='flex justify-between items-center'>
+                      <h1 className='text-2xl font-bold py-4'>Razas</h1>
+                      <BtnAgregar title='Agregar Razas' icon={<CirclePlus />} color='#73B2D9' modalName='modal-agregar-especie' />
                     </div>
 
                     <TableLayout<EspeciesResponse> columns={columnsEspecies(onEstado, onEdit)} data={dataEspecies} />
