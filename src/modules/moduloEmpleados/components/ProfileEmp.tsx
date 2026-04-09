@@ -23,7 +23,7 @@ const ProfileEmp = () => {
   useEffect(() => {
     if (!usuario?.userID) return;
     axios
-      .get(`${API_URL}/Empleados/obtenerEmpleadoID?userID=${usuario.userID}`)
+      .get(`${API_URL}/Empleados/obtenerEmpleadoID/${usuario.userID}`)
       .then((res) => {
         const id = res.data?.empleadoID ?? res.data?.EmpleadoID ?? "";
         setEmpleadoID(id);
