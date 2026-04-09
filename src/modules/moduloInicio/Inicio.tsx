@@ -147,9 +147,10 @@ const Inicio = () => {
 
         return resultado;
     }, [facturas]);
+    const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Costa_Rica" });
+    const diarias = (data ?? []).filter(x => x.estado === "Completada" && x.fecha.split("T")[0] === hoy.split("T")[0]).length;
+    const canceladas = (data ?? []).filter(x => x.estado === "Cancelada" && x.fecha.split("T")[0] === hoy.split("T")[0]).length;
 
-    const diarias = (data ?? []).filter(x => x.estado === "Completada" && x.fecha.split("T")[0] === new Date().toISOString().split("T")[0]).length;
-    const canceladas = (data ?? []).filter(x => x.estado === "Cancelada" && x.fecha.split("T")[0] === new Date().toISOString().split("T")[0]).length;
     return (
         <div className="flex-1 overflow-auto relative z-10">
             <Header title="Inicio" />
