@@ -5,6 +5,8 @@ import { serviciosService } from "../../moduloMascotas/services/servicios.servic
 import { useAuth } from "../../moduloLogin/components/AuthContext";
 import type { ExpedienteHistorial } from "../types/expediente";
 import axios from "axios";
+import { useFetchID } from "../../../global/hooks/useFetchID";
+import type { Empleado, EmpleadoID } from "../../moduloEmpleados/types/empleadoType";
 
 interface Props {
     isOpen: boolean;
@@ -51,6 +53,11 @@ const ModalEditarConsulta = ({ isOpen, onClose, historial, empleadoID, onExito }
         setForm((prev) => ({ ...prev, [field]: value }));
         setError("");
     };
+        const [usuarioAEmpleado, setUsuarioAEmpleado] = useState<EmpleadoID | null>(null);
+        const {dataID : empleado} = useFetchID<EmpleadoID>('Empleados/obtenerEmpleadoID',usuario?.userID || "");
+        useEffect(()=>{
+            setUsuarioAEmpleado(empleado);
+        },[empleado])   
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -64,13 +71,15 @@ const ModalEditarConsulta = ({ isOpen, onClose, historial, empleadoID, onExito }
             return setError("El diagnóstico es requerido.");
         }
 
+
+
         try {
             setGuardando(true);
             await expedienteService.actualizar(historial.id, {
                 historialID: historial.id,
                 mascotasID: historial.mascotaId,
                 fechaConsulta: new Date(form.fecha + "T12:00:00").toISOString(),
-                empleadoID: usuario?.userID || "",
+                empleadoID: usuarioAEmpleado?.empleadoID || "",
                 peso: form.peso ? parseFloat(form.peso) : 0,
                 temperatura: form.temperatura ? parseFloat(form.temperatura) : 0,
                 servicioID: parseInt(form.servicioID),
@@ -78,7 +87,6 @@ const ModalEditarConsulta = ({ isOpen, onClose, historial, empleadoID, onExito }
                 archivos: historial.archivos?.[0],
                 estadoID: 1,
             });
-
             setExito(true);
             setTimeout(() => {
                 setExito(false);
@@ -90,7 +98,9 @@ const ModalEditarConsulta = ({ isOpen, onClose, historial, empleadoID, onExito }
                 axios.isAxiosError(err) && err.response?.data?.message
                     ? err.response.data.message
                     : "Error al actualizar la consulta."
+                    
             );
+            
         } finally {
             setGuardando(false);
         }

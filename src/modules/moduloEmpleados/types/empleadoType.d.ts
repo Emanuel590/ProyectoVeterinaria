@@ -18,6 +18,10 @@ export interface EmpleadosResponse extends Empleado {
     roleID: number,
 }
 
+export interface EmpleadoID{
+    empleadoID: string
+}
+
 export interface UserIDResponse {
     userID: string
 }
