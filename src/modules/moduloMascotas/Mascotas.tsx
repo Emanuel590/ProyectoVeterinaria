@@ -37,7 +37,6 @@ import ModalEditarVacuna from "../moduloVacunas/components/ModalEditarVacuna";
 import { useHistorialClinico } from "./hooks/useHistorialClinico";
 import { useEstadisticasHistorial } from "./hooks/useEstadisticasHistorial";
 import { useMetricasMascotas } from "./hooks/useMetricasMascotas";
-import ModalEditarHistorial from "./components/ModalEditarHistorial";
 import ModalConfirmarEliminarHistorial from "./components/ModalConfirmarEliminarHistorial";
 import { getTipoConfig } from "./utils/historialTipoHelper";
 import { useVacunas } from "../moduloVacunas/hooks/useVacunas";
@@ -1452,10 +1451,6 @@ const onEstado = async (id: number) => {
             (m) => m.id === mascotaVacunaSeleccionada,
           )?.nombre
         }
-      />
-      <ModalEditarHistorial
-        historial={historialParaEditar}
-        onActualizado={handleHistorialActualizado}
       />
       <ModalConfirmarEliminarHistorial
         historial={historialParaEliminar}

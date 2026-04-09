@@ -2,7 +2,7 @@ export type Facturas = {
   fecha: string;
   monto: number;
   detalle: string;
-    estado: string;
+    estado?: string;
 
 };
 

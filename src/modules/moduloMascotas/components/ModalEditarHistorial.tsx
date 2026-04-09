@@ -1,3 +1,4 @@
+/*
 import { useState, useEffect } from "react";
 import { X, FileText, Weight, Thermometer } from "lucide-react";
 import { toast } from "react-toastify";
@@ -138,7 +139,7 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Sección 1: Información Básica */}
+            {/* Sección 1: Información Básica }
             <div className="space-y-4">
               <h4 className="text-sm font-semibold text-gray-700 px-1">
                 Información Básica
@@ -184,13 +185,13 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
               </div>
             </div>
 
-            {/* Sección 2: Información Clínica */}
+            {/* Sección 2: Información Clínica }
             <div className="space-y-5">
               <h4 className="text-sm font-semibold text-gray-700 px-1">
                 Información Clínica
               </h4>
 
-              {/* Campo: Motivo de Consulta */}
+              {/* Campo: Motivo de Consulta }
               <div className="form-control">
                 <div className="flex items-center gap-3 mb-3">
                   <FileText size={20} className="text-purple-600" />
@@ -217,13 +218,13 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
               </div>
             </div>
 
-            {/* Sección 3: Signos Vitales */}
+            {/* Sección 3: Signos Vitales }
             <div className="space-y-5">
               <h4 className="text-sm font-semibold text-gray-700 px-1">
                 Signos Vitales
               </h4>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Peso */}
+                {/* Peso /}
                 <div className="form-control">
                   <div className="flex items-center gap-2 mb-3">
                     <Weight size={18} className="text-blue-600" />
@@ -245,7 +246,7 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
                   />
                 </div>
 
-                {/* Temperatura */}
+                {/* Temperatura /}
                 <div className="form-control">
                   <div className="flex items-center gap-2 mb-3">
                     <Thermometer size={18} className="text-red-600" />
@@ -269,7 +270,7 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
               </div>
             </div>
 
-            {/* Botones de acción */}
+            {/* Botones de acción }
             <div className="modal-action flex justify-end gap-3 mt-8 pt-6 border-t border-gray-200">
               <button
                 type="button"
@@ -293,3 +294,4 @@ const ModalEditarHistorial = ({ historial, onActualizado }: Props) => {
 };
 
 export default ModalEditarHistorial;
+*/

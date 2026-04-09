@@ -32,7 +32,7 @@ export const metricasFinancieras: MetricaFinanciera[] = [
     color: "#F59E0B",
   },
 ];
-
+/*
 // FIN-001: Registro de Ingresos (Consultas y Ventas) y FIN-002: Registro de Egresos
 export const transaccionesMock: Transaccion[] = [
   {
@@ -116,7 +116,7 @@ export const transaccionesMock: Transaccion[] = [
     categoria: "Ventas",
   },
 ];
-
+*/
 // Datos para gráfico de distribución de egresos (PieChart)
 export const chartDistribucion = [
   { name: "Sueldos", value: 85000 },

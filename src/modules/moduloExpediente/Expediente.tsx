@@ -64,7 +64,7 @@ const Expediente = () => {
     // Obtener EmpleadoID del usuario logueado
     useEffect(() => {
         if (!usuario?.userID) return;
-        axios.get(`${API_URL}/Empleados/obtenerEmpleadoID?userID=${usuario.userID}`)
+        axios.get(`${API_URL}/Empleados/obtenerEmpleadoID/${usuario.userID}`)
             .then((res) => setEmpleadoID(res.data?.empleadoID ?? ""))
             .catch(() => setEmpleadoID(usuario.userID));
     }, [usuario?.userID]);

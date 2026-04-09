@@ -12,7 +12,7 @@ export const columnsCitasDia = (
             cell: (info) => info.getValue(),
         }),
 
-        columnHelper<CitasResponse>().accessor("tipo", {
+        columnHelper<CitasResponse>().accessor("tipoNombre", {
             header: "Tipo",
             cell: (info) => info.getValue(),
         }),
