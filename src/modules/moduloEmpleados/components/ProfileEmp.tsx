@@ -27,6 +27,7 @@ const ProfileEmp = () => {
       .then((res) => {
         const id = res.data?.empleadoID ?? res.data?.EmpleadoID ?? "";
         setEmpleadoID(id);
+        
       })
       .catch(() => setEmpleadoID(""));
   }, [usuario?.userID]);
@@ -253,14 +254,14 @@ const ProfileEmp = () => {
                 {/* CA-1/2/3: Abre ModalHorario con calendario real, solicitud y días libres */}
                 <button type="button"
                   onClick={() => setModalHorarioAbierto(true)}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-blue-200 text-blue-600 bg-blue-50 hover:bg-blue-100 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                   <Calendar className="w-4 h-4 shrink-0" />
                   Mi Horario
                 </button>
 
                 <button type="button"
                   onClick={() => setModalIncapacidadAbierto(true)}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-green-200 text-green-600 bg-green-50 hover:bg-green-100 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-xl border border-green-200 text-green-600 bg-green-50 hover:bg-green-100 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer">
                   <Clock className="w-4 h-4 shrink-0" />
                   Registrar Incapacidad
                 </button>
