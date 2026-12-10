@@ -1,5 +1,6 @@
 import { esFeriado, obtenerFechaCR } from "./helpers";
 import type { EspecieBot, MascotaBot, ServicioVet, SlotDisponible } from "./types";
+import { HORARIO_CORTO } from "../../utils/horarioClinica";
 
 interface PromptContext {
   usuarioNombre?: string;
@@ -59,7 +60,7 @@ ${mascotasInfo}
 
 Contacto: Tel/urgencias 2286-6263 | WA: +506-8888-8888
 Direccion: 800m norte Rotonda Paso Ancho, San Jose
-Horario: Lun-Vie 8am-5pm | Sab 8am-1pm | Dom/feriados cerrado (urgencias 24/7)
+Horario: ${HORARIO_CORTO} | Dom/feriados cerrado (urgencias 24/7)
 
 Servicios:
 ${serviciosTexto}

@@ -10,6 +10,7 @@ import { AgregarCitas } from "./services/citas.service";
 import { useAuth } from "../moduloLogin/components/AuthContext";
 import type { EstadosPendientesCitas } from "./types/citasInfo";
 import type { MascotaAPIResponse } from "../moduloMascotas/services/mascotas.service";
+import { HORARIO_CORTO, HORARIO_TEXTO, estaEnHorario, horasDelDia } from "../../global/utils/horarioClinica";
 
 const AgendarCitas = () => {
   const { usuario } = useAuth();
@@ -70,31 +71,38 @@ const AgendarCitas = () => {
   const generarSlots = (fechaBase: string) => {
     if (!fechaBase) return [];
     const slots = [];
-    for (let h = 7; h < 18; h++) {
-      for (const m of [0, 30]) {
-        const hStr = String(h).padStart(2, "0");
-        const mStr = String(m).padStart(2, "0");
-        const value = `${fechaBase}T${hStr}:${mStr}`;
-        slots.push({ value, label: `${hStr}:${mStr}`, ocupado: citasOcupadas.includes(value) });
-      }
+    for (const hora of horasDelDia(fechaBase)) {
+      const [hStr, mStr] = hora.split(":");
+      const value = `${fechaBase}T${hStr}:${mStr}`;
+      slots.push({ value, label: `${hStr}:${mStr}`, ocupado: citasOcupadas.includes(value) });
     }
     return slots;
   };
 
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const { name, value } = e.target;
+    if (name === "tipo") {
+      // Al cambiar de especie, la mascota elegida deja de valer si es de otra especie
+      setForm(prev => {
+        const esOtro = TipoMascota.find(e => e.especieID === Number(value))?.nombre === "Otro";
+        const sigueValida = esOtro || mascotas.some(m => m.mascotaID === prev.mascotaID && m.especieID === Number(value));
+        return { ...prev, tipo: Number(value), mascotaID: sigueValida ? prev.mascotaID : "" };
+      });
+      return;
+    }
     setForm(prev => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!form.mascotaID) { toast.warning("Seleccioná una mascota."); return; }
-    const hour = new Date(form.fecha).getHours();
-    if (hour < 7 || hour >= 18) { toast.warning("El horario de atención es de 7:00 a.m. a 6:00 p.m."); return; }
+    if (!estaEnHorario(form.fecha)) { toast.warning(`Fuera del horario de atención. ${HORARIO_TEXTO}`); return; }
     if (citasOcupadas.includes(form.fecha)) { toast.warning("Ese horario ya está ocupado, elegí otro."); return; }
 
     try {
-      await AgregarCitas({ ...form, fecha: `${form.fecha}:00` });
+      // La cita guarda la especie real de la mascota (también si se eligió desde "Otro")
+      const especieReal = mascotas.find(m => m.mascotaID === form.mascotaID)?.especieID ?? form.tipo;
+      await AgregarCitas({ ...form, tipo: especieReal, fecha: `${form.fecha}:00` });
       toast.success("¡Solicitud enviada con éxito!");
       setEstado("success");
       limpiarFormulario();
@@ -109,6 +117,19 @@ const AgendarCitas = () => {
   };
 
   const mascotasActivas = mascotas.filter(m => m.estadoID === 1);
+  // "Otro" muestra todas las mascotas; el resto de especies, solo las suyas
+  const OTRO = TipoMascota.find(e => e.nombre === "Otro")?.especieID ?? -1;
+  // Se ofrecen las especies de las que el cliente tiene mascotas activas, más "Otro"
+  const especiesConMascotas = [
+    ...TipoMascota.filter(e => e.especieID !== OTRO && mascotasActivas.some(m => m.especieID === e.especieID)),
+    { especieID: OTRO, nombre: "Otro (ver todas)" },
+  ];
+  const mascotasDelTipo = Number(form.tipo) === OTRO
+    ? mascotasActivas
+    : mascotasActivas.filter(m => m.especieID === Number(form.tipo));
+  const nombreTipo = Number(form.tipo) === OTRO
+    ? "mascota"
+    : TipoMascota.find(e => e.especieID === Number(form.tipo))?.nombre?.toLowerCase();
 
   return (
     <main className="bg-[#F5F7FB] min-h-screen pt-6 pb-12">
@@ -173,7 +194,7 @@ const AgendarCitas = () => {
                       className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
                     >
                       <option value={0} disabled>Seleccioná una opción</option>
-                      {TipoMascota.map((e) => (
+                      {especiesConMascotas.map((e) => (
                         <option key={e.especieID} value={e.especieID}>{e.nombre}</option>
                       ))}
                     </select>
@@ -192,11 +213,14 @@ const AgendarCitas = () => {
                         value={form.mascotaID}
                         onChange={handleSelect}
                         required
-                        className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0]"
+                        disabled={!form.tipo}
+                        className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0] focus:border-[#3E7FB0] disabled:opacity-60 disabled:cursor-not-allowed"
                       >
-                        <option value="">Seleccioná una mascota</option>
-                        {mascotasActivas.map((m) => (
-                          <option key={m.mascotaID} value={m.mascotaID}>{m.nombre}</option>
+                        <option value="">
+                          {form.tipo ? `Seleccioná tu ${nombreTipo ?? "mascota"}` : "Primero elegí el tipo de mascota"}
+                        </option>
+                        {mascotasDelTipo.map((m) => (
+                          <option key={m.mascotaID} value={m.mascotaID}>{m.nombre} · {m.nombreRaza}</option>
                         ))}
                       </select>
                     )}
@@ -223,8 +247,11 @@ const AgendarCitas = () => {
                     <div className="space-y-2 sm:col-span-2">
                       <label className="text-xs font-medium text-[#4C5A6D]">
                         Horario disponible{" "}
-                        <span className="text-[#3E7FB0]">(7:00 a.m. – 6:00 p.m.)</span>
+                        <span className="text-[#3E7FB0]">({HORARIO_CORTO})</span>
                       </label>
+                      {horasDelDia(form.fecha.slice(0, 10)).length === 0 && (
+                          <p className="text-xs text-[#B45309]">Ese día la clínica no atiende. Elegí otra fecha.</p>
+                      )}
                       <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
                         {generarSlots(form.fecha.slice(0, 10)).map((slot) => {
                           const seleccionado = form.fecha === slot.value;

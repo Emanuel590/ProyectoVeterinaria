@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useFetchID } from "../../../global/hooks/useFetchID";
 import type { ClienteEditAdmin, infoExtra } from "../types/clientesinfo";
 import type { MascotaID } from "../../moduloMascotas/types/mascota";
+import { formatTelefono } from "../../../global/utils/formatTelefono";
 
 type Props = {
     idModal: string;
@@ -105,7 +106,7 @@ const UsuarioDetalle = ({ idModal, cliente }: Props) => {
 
                                 <p>
                                     <span className="font-semibold">Teléfono:</span>{" "}
-                                    {clienteInfo.telefono}
+                                    {formatTelefono(clienteInfo.telefono)}
                                 </p>
 
                                 <p>

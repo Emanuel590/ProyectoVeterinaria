@@ -10,6 +10,7 @@ import type { EspeciesResponse } from "../../moduloEspecies/types/EspeciesType";
 import type { EstadosPendientesCitas } from "../types/citasInfo";
 import type { MascotaAPIResponse } from "../../moduloMascotas/services/mascotas.service";
 import type { ServicioResponse } from "../../moduloServicios/Types/serviciosType";
+import { HORARIO_CORTO, HORARIO_TEXTO, estaEnHorario, horasDelDia } from "../../../global/utils/horarioClinica";
 
 type Props = {
     idModal: string;
@@ -64,21 +65,39 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
     const generarSlots = (fechaBase: string) => {
         if (!fechaBase) return [];
         const slots = [];
-        for (let h = 7; h < 18; h++) {
-            for (const m of [0, 30]) {
-                const hStr = String(h).padStart(2, "0");
-                const mStr = String(m).padStart(2, "0");
-                const value = `${fechaBase}T${hStr}:${mStr}`;
-                slots.push({ value, label: `${hStr}:${mStr}`, ocupado: citasOcupadas.includes(value) });
-            }
+        for (const hora of horasDelDia(fechaBase)) {
+            const [hStr, mStr] = hora.split(":");
+            const value = `${fechaBase}T${hStr}:${mStr}`;
+            slots.push({ value, label: `${hStr}:${mStr}`, ocupado: citasOcupadas.includes(value) });
         }
         return slots;
     };
 
     const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const { name, value } = e.target;
+        if (name === "tipo") {
+            // Al cambiar de especie, la mascota elegida deja de valer si es de otra especie
+            setForm(prev => {
+                const esOtro = Number(value) === OTRO;
+                const sigueValida = esOtro || mascotaUsuario.some(m => m.mascotaID === prev.mascotaID && m.especieID === Number(value));
+                return { ...prev, tipo: Number(value), mascotaID: sigueValida ? prev.mascotaID : "" };
+            });
+            return;
+        }
         setForm(prev => ({ ...prev, [name]: value }));
     };
+
+    // Especies de las que el cliente tiene mascotas activas (más "Otro", que muestra todas)
+    // y sus mascotas de la especie elegida
+    const OTRO = especies.find(e => e.nombre === "Otro")?.especieID ?? -1;
+    const mascotasActivasCliente = mascotaUsuario.filter(m => m.estadoID === 1);
+    const especiesDelCliente = [
+        ...especies.filter(e => e.especieID !== OTRO && mascotasActivasCliente.some(m => m.especieID === e.especieID)),
+        { especieID: OTRO, nombre: "Otro (ver todas)" },
+    ];
+    const mascotasDelTipo = Number(form.tipo) === OTRO
+        ? mascotasActivasCliente
+        : mascotasActivasCliente.filter(m => m.especieID === Number(form.tipo));
 
     const validarErrores = () => {
         if (!form.userID) return toast.error("El cliente es requerido"), false;
@@ -86,8 +105,7 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
         if (!form.mascotaID || form.mascotaID === ' ') return toast.error("La mascota es requerida"), false;
         if (!form.servicioID || form.servicioID === -1) return toast.error("El servicio es requerido"), false;
         if (!form.fecha || form.fecha === "T00:00") return toast.error("La fecha es requerida"), false;
-        const hour = new Date(form.fecha).getHours();
-        if (hour < 7 || hour >= 18) return toast.warning("El horario de atención es de 7:00 a.m. a 6:00 p.m."), false;
+        if (!estaEnHorario(form.fecha)) return toast.warning(`Fuera del horario de atención. ${HORARIO_TEXTO}`), false;
         if (citasOcupadas.includes(form.fecha)) return toast.warning("Ese horario ya está ocupado, elegí otro."), false;
         return true;
     };
@@ -101,7 +119,9 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
         e.preventDefault();
         if (!validarErrores()) return;
         try {
-            await AgregarCitas(form);
+            // La cita guarda la especie real de la mascota (también si se eligió desde "Otro")
+            const especieReal = mascotaUsuario.find(m => m.mascotaID === form.mascotaID)?.especieID ?? form.tipo;
+            await AgregarCitas({ ...form, tipo: especieReal });
             onSuccess();
             toast.success("Se agregó la cita con éxito");
             limpiarFormulario();
@@ -137,7 +157,8 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                                         setForm(prev => ({
                                             ...prev,
                                             userID: clienteSeleccionado?.userID || "",
-                                            mascotaID: "", // resetear mascota al cambiar cliente
+                                            tipo: 0,       // resetear especie y mascota al cambiar cliente
+                                            mascotaID: "",
                                         }));
                                     }}
                                     options={clientesActivos.map(c => c.nombre)}
@@ -150,9 +171,9 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                             {/* Especie */}
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Especie</legend>
-                                <select name="tipo" className="select w-full" value={form.tipo} onChange={handleSelect}>
-                                    <option value={'-1'}>Seleccionar Especie</option>
-                                    {especies.map((e) => (
+                                <select name="tipo" className="select w-full" value={form.tipo} onChange={handleSelect} disabled={!form.userID}>
+                                    <option value={0}>{form.userID ? "Seleccionar Especie" : "Primero selecciona un cliente"}</option>
+                                    {especiesDelCliente.map((e) => (
                                         <option key={e.especieID} value={e.especieID}>{e.nombre}</option>
                                     ))}
                                 </select>
@@ -164,16 +185,14 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                                 <legend className="fieldset-legend">Mascota</legend>
                                 {!form.userID ? (
                                     <p className="text-sm text-[#4C5A6D] py-2">Primero selecciona un cliente.</p>
-                                ) : mascotaUsuario.length === 0 ? (
-                                    <p className="text-sm text-[#4C5A6D] py-2">Este cliente no tiene mascotas registradas.</p>
+                                ) : mascotasActivasCliente.length === 0 ? (
+                                    <p className="text-sm text-[#4C5A6D] py-2">Este cliente no tiene mascotas activas.</p>
                                 ) : (
-                                    <select name="mascotaID" className="select w-full" value={form.mascotaID} onChange={handleSelect}>
-                                        <option value="">Seleccionar Mascota</option>
-                                        {mascotaUsuario
-                                            .filter(m => m.estadoID === 1)
-                                            .map(m => (
-                                                <option key={m.mascotaID} value={m.mascotaID}>{m.nombre}</option>
-                                            ))}
+                                    <select name="mascotaID" className="select w-full" value={form.mascotaID} onChange={handleSelect} disabled={!form.tipo}>
+                                        <option value="">{form.tipo ? "Seleccionar Mascota" : "Primero elige la especie"}</option>
+                                        {mascotasDelTipo.map(m => (
+                                            <option key={m.mascotaID} value={m.mascotaID}>{m.nombre} · {m.nombreRaza}</option>
+                                        ))}
                                     </select>
                                 )}
                                 <span className="label">Requerido</span>
@@ -214,8 +233,11 @@ const ModalCita = ({ idModal, onSuccess }: Props) => {
                             {form.fecha && form.fecha.length >= 10 && (
                                 <fieldset className="fieldset md:col-span-2">
                                     <legend className="fieldset-legend">
-                                        Horario <span className="text-[#73B2D9] font-normal">(7:00 a.m. – 6:00 p.m.)</span>
+                                        Horario <span className="text-[#73B2D9] font-normal">({HORARIO_CORTO})</span>
                                     </legend>
+                                    {horasDelDia(form.fecha.slice(0, 10)).length === 0 && (
+                                        <p className="text-xs text-[#B45309]">Ese día la clínica no atiende. Elegí otra fecha.</p>
+                                    )}
                                     <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-1">
                                         {generarSlots(form.fecha.slice(0, 10)).map((slot) => {
                                             const seleccionado = form.fecha === slot.value;

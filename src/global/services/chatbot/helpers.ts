@@ -1,4 +1,5 @@
 import type { CitaPendiente, SlotDisponible } from "./types";
+import { horasDelDia } from "../../utils/horarioClinica";
 
 const DIAS_ES: Record<string, string> = {
   Monday: "Lunes", Tuesday: "Martes", Wednesday: "Miércoles",
@@ -50,26 +51,21 @@ export function calcularSlots(pendientes: CitaPendiente[], cantidad = 8): SlotDi
 
     if (dowEN === "Sunday" || esFeriado(fechaCheck)) continue;
 
-    const isSaturday = dowEN === "Saturday";
-    const finH = isSaturday ? 13 : 17;
     const [, month, day] = fechaStr.split("-");
 
-    for (let h = 8; h < finH; h++) {
-      for (const m of [0, 30]) {
-        if (dia === 0) {
-          const slotCR = new Date(ahoraCR);
-          slotCR.setHours(h, m, 0, 0);
-          if (slotCR <= ahoraCR) continue;
-        }
-        const hStr = String(h).padStart(2, "0");
-        const mStr = String(m).padStart(2, "0");
-        const slotISO = `${fechaStr}T${hStr}:${mStr}`;
-        if (ocupados.has(slotISO)) continue;
-        const mesNombre = MESES_ES[parseInt(month) - 1];
-        const fechaLabel = `${DIAS_ES[dowEN]} ${parseInt(day)} de ${mesNombre} a las ${hStr}:${mStr}`;
-        slots.push({ fechaISO: slotISO, horaLabel: `${hStr}:${mStr}`, fechaLabel });
-        if (slots.length >= cantidad) break;
+    // Horas reales de atención de ese día (fuente única: global/utils/horarioClinica)
+    for (const hora of horasDelDia(fechaStr)) {
+      const [hStr, mStr] = hora.split(":");
+      if (dia === 0) {
+        const slotCR = new Date(ahoraCR);
+        slotCR.setHours(Number(hStr), Number(mStr), 0, 0);
+        if (slotCR <= ahoraCR) continue;
       }
+      const slotISO = `${fechaStr}T${hStr}:${mStr}`;
+      if (ocupados.has(slotISO)) continue;
+      const mesNombre = MESES_ES[parseInt(month) - 1];
+      const fechaLabel = `${DIAS_ES[dowEN]} ${parseInt(day)} de ${mesNombre} a las ${hStr}:${mStr}`;
+      slots.push({ fechaISO: slotISO, horaLabel: `${hStr}:${mStr}`, fechaLabel });
       if (slots.length >= cantidad) break;
     }
   }

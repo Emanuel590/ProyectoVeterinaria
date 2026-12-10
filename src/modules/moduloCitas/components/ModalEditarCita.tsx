@@ -13,6 +13,7 @@ import type { EspeciesResponse } from "../../moduloEspecies/types/EspeciesType";
 import type { MascotaAPIResponse } from "../../moduloMascotas/services/mascotas.service";
 import { EditarCita } from "../services/citas.service";
 import type { ServicioResponse } from "../../moduloServicios/Types/serviciosType";
+import { HORARIO_CORTO, HORARIO_TEXTO, estaEnHorario, horasDelDia } from "../../../global/utils/horarioClinica";
 
 type Props = {
     idModal: string;
@@ -124,18 +125,15 @@ const ModalEditarCita = ({ idModal, citaID, onSuccess, onClose }: Props) => {
         if (!fechaBase) return [];
 
         const slots = [];
-        for (let h = 7; h < 18; h++) {
-            for (const m of [0, 30]) {
-                const hStr = String(h).padStart(2, "0");
-                const mStr = String(m).padStart(2, "0");
-                const value = `${fechaBase}T${hStr}:${mStr}`;
+        for (const hora of horasDelDia(fechaBase)) {
+            const [hStr, mStr] = hora.split(":");
+            const value = `${fechaBase}T${hStr}:${mStr}`;
 
-                slots.push({
-                    value,
-                    label: `${hStr}:${mStr}`,
-                    ocupado: citasOcupadas.includes(value) && form.fecha !== value,
-                });
-            }
+            slots.push({
+                value,
+                label: `${hStr}:${mStr}`,
+                ocupado: citasOcupadas.includes(value) && form.fecha !== value,
+            });
         }
 
         return slots;
@@ -160,9 +158,8 @@ const ModalEditarCita = ({ idModal, citaID, onSuccess, onClose }: Props) => {
         if (!form.servicioID || form.servicioID === -1) return toast.error("El servicio es requerido"), false;
         if (!form.fecha || form.fecha === "T00:00") return toast.error("La fecha es requerida"), false;
 
-        const hour = new Date(form.fecha).getHours();
-        if (hour < 7 || hour >= 18) {
-            return toast.warning("El horario de atención es de 7:00 a.m. a 6:00 p.m."), false;
+        if (!estaEnHorario(form.fecha)) {
+            return toast.warning(`Fuera del horario de atención. ${HORARIO_TEXTO}`), false;
         }
 
         if (citasOcupadas.includes(form.fecha)) {
@@ -342,10 +339,13 @@ const ModalEditarCita = ({ idModal, citaID, onSuccess, onClose }: Props) => {
                                         <legend className="fieldset-legend">
                                             Horario{" "}
                                             <span className="text-[#73B2D9] font-normal">
-                                                (7:00 a.m. – 6:00 p.m.)
+                                                ({HORARIO_CORTO})
                                             </span>
                                         </legend>
 
+                                        {horasDelDia(form.fecha.slice(0, 10)).length === 0 && (
+                                            <p className="text-xs text-[#B45309]">Ese día la clínica no atiende. Elegí otra fecha.</p>
+                                        )}
                                         <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-1">
                                             {generarSlots(form.fecha.slice(0, 10)).map((slot) => {
                                                 const seleccionado = form.fecha === slot.value;

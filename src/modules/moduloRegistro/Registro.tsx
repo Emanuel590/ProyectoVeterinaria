@@ -14,10 +14,12 @@ interface FormErrors {
     telefono?: string;
     contrasenaHASH?: string;
     fecha?: string;
+    terminos?: string;
 }
 
 const Registro = () => {
     const [showPassword, setShowPassword] = useState(false);
+    const [aceptaTerminos, setAceptaTerminos] = useState(false);
     const [errors, setErrors] = useState<FormErrors>({});
     const [form, setForm] = useState<ClienteRequest>({
         nombre: '',
@@ -69,6 +71,10 @@ const Registro = () => {
             }
         } else {
             newErrors.fecha = "La fecha de nacimiento es requerida.";
+        }
+
+        if (!aceptaTerminos) {
+            newErrors.terminos = "Debes aceptar los términos y condiciones para crear tu cuenta.";
         }
 
         setErrors(newErrors);
@@ -255,6 +261,33 @@ const Registro = () => {
                             ? <p className="text-error text-xs mt-1">{errors.contrasenaHASH}</p>
                             : <p className="text-gray-400 text-xs mt-1">Mínimo 4 caracteres y al menos 1 número.</p>
                         }
+                    </div>
+
+                    {/* Aceptación de términos (los enlaces abren en otra pestaña para no perder el formulario) */}
+                    <div className="form-control mb-4">
+                        <label className="flex items-start gap-3 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                className={`checkbox checkbox-sm mt-0.5 ${errors.terminos ? 'checkbox-error' : ''}`}
+                                checked={aceptaTerminos}
+                                onChange={(e) => {
+                                    setAceptaTerminos(e.target.checked);
+                                    setErrors(prev => ({ ...prev, terminos: undefined }));
+                                }}
+                            />
+                            <span className="text-sm text-gray-600">
+                                Acepto los{" "}
+                                <a href="/terminos" target="_blank" rel="noreferrer" className="text-[#30618C] underline">
+                                    Términos y condiciones
+                                </a>{" "}
+                                y la{" "}
+                                <a href="/cookies" target="_blank" rel="noreferrer" className="text-[#30618C] underline">
+                                    Política de cookies
+                                </a>
+                                .
+                            </span>
+                        </label>
+                        {errors.terminos && <p className="text-error text-xs mt-1">{errors.terminos}</p>}
                     </div>
 
                     <button type="submit" className="btn bg-[#73B2D9] w-full mt-2 text-white">
