@@ -38,9 +38,9 @@ const Header = () => {
                 <div className="flex items-center h-full">
                     <Link to="/" className="no-underline flex items-center">
                         <img
-                            src="/images/Logo.png"
+                            src="/images/Logo-blanco.png"
                             alt="Veterinaria Villalobos"
-                            className="h-20 sm:h-20 w-auto transform scale-[1.4] origin-left drop-shadow-md select-none"
+                            className="h-11 sm:h-12 w-auto drop-shadow-md select-none"
                         />
                     </Link>
                 </div>

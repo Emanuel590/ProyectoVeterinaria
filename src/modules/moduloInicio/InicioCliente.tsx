@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { HORARIO_LINEAS } from "../../global/utils/horarioClinica";
 import {
     PawPrint,
     Stethoscope,
@@ -57,7 +58,7 @@ const InicioCliente = () => {
                             <Clock size={18} className="mt-0.5 text-[#3E7FB0]" />
                             <div>
                                 <p className="font-semibold">Horario</p>
-                                <p>Lunes a sábado · 8:00 a.m. - 6:00 p.m.</p>
+                                {HORARIO_LINEAS.map((linea) => <p key={linea}>{linea}</p>)}
                             </div>
                         </div>
                         <div className="flex items-start gap-2">
@@ -71,20 +72,20 @@ const InicioCliente = () => {
                             <PhoneCall size={18} className="mt-0.5 text-[#3E7FB0]" />
                             <div>
                                 <p className="font-semibold">Contáctanos</p>
-                                <p>+506 6434 0571</p>
+                                <p>+506 2286 6263</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Imagen */}
-                <div className="relative">
+                <div className="relative w-full max-w-[460px] mx-auto lg:mr-0">
                     <div className="absolute -inset-4 bg-[#3E7FB0]/10 rounded-3xl blur-3xl -z-10" />
                     <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-[#D5E2F5]">
                         <img
                             src="/images/img1.png"
                             alt="Veterinario atendiendo a una mascota"
-                            className="w-full h-72 sm:h-80 object-cover"
+                            className="w-full aspect-[4/5] object-cover object-[center_25%]"
                         />
                         <div className="px-5 py-4 flex items-center justify-between text-xs sm:text-sm text-[#354258]">
                             <div>
@@ -155,7 +156,7 @@ const InicioCliente = () => {
 
             {/* POR QUÉ ELEGIRNOS */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
-                <div className="grid gap-10 lg:grid-cols-[1.2fr,1fr] items-center">
+                <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr] items-center">
                     <div>
                         <h2 className="text-2xl sm:text-3xl font-semibold text-[#123553] mb-3">
                             ¿Por qué elegir Veterinaria Villalobos?
@@ -196,7 +197,7 @@ const InicioCliente = () => {
                         <img
                             src="/images/mascotas.png"
                             alt="Mascotas felices en la veterinaria"
-                            className="w-full h-100 object-cover"
+                            className="w-full aspect-[16/10] lg:aspect-[5/4] object-cover object-[center_10%]"
                         />
                         <div className="px-4 py-3 text-xs sm:text-sm text-[#354258]">
                             Más que una clínica, somos aliados en el bienestar de tus

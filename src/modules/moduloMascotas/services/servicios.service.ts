@@ -18,14 +18,7 @@ export const serviciosService = {
       return [
         { servicioID: 1, nombre: 'Consulta General', estadoID: 1 },
         { servicioID: 2, nombre: 'Vacunación', estadoID: 1 },
-        { servicioID: 3, nombre: 'Castración / Esterilización', estadoID: 1 },
-        { servicioID: 4, nombre: 'Baño y Peluquería', estadoID: 1 },
-        { servicioID: 5, nombre: 'Desparasitación', estadoID: 1 },
-        { servicioID: 6, nombre: 'Cirugía', estadoID: 1 },
-        { servicioID: 7, nombre: 'Odontología', estadoID: 1 },
-        { servicioID: 8, nombre: 'Hospitalización', estadoID: 1 },
-        { servicioID: 9, nombre: 'Emergencias', estadoID: 1 },
-        { servicioID: 10, nombre: 'Control de Peso', estadoID: 1 },
+        { servicioID: 3, nombre: 'Cirugía', estadoID: 1 },
       ];
     }
   },

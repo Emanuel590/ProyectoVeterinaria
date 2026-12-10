@@ -9,6 +9,7 @@ import { Route, Routes, Navigate } from 'react-router-dom'
 import Profile from '../../modules/moduloProfile/Profile'
 import { Bounce, ToastContainer } from 'react-toastify'
 import { useAuth } from '../../modules/moduloLogin/components/AuthContext'
+import PieLegal from '../../modules/moduloLegal/components/PieLegal'
 
 const ClienteWeb = () => {
 
@@ -52,6 +53,7 @@ const ClienteWeb = () => {
 
         <Route path="/login" element={<Login />} />
       </Routes>
+      <PieLegal />
       <ToastContainer
         position="top-right"
         autoClose={5000}

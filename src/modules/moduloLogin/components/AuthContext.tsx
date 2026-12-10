@@ -1,5 +1,5 @@
 // src/modules/moduloLogin/context/AuthContext.tsx
-import { createContext, useContext, useCallback, useEffect, useState } from "react";
+import { createContext, useContext, useCallback, useState } from "react";
 import type { AuthContextType, Usuario } from "../types/loginType";
 
 // ── Helpers cookie (los mismos que ya tenés) ──────────────────
@@ -22,20 +22,21 @@ const deleteCookie = (name: string) => {
 const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
-    const [usuario, setUsuario] = useState<Usuario | null>(null);
+    // La sesión se lee de la cookie ANTES del primer render. Si se leía en un useEffect,
+    // el primer render creía que no había sesión y las rutas protegidas (agendar citas,
+    // mis citas...) mandaban al login al recargar la página o entrar por un enlace.
+    const [usuario, setUsuario] = useState<Usuario | null>(() => {
+        const saved = getCookie("usuario");
+        if (!saved) return null;
+        try {
+            return JSON.parse(saved);
+        } catch {
+            deleteCookie("usuario");
+            return null;
+        }
+    });
     const [loading, setLoading] = useState(false);
     const [error, setError]     = useState<string | null>(null);
-
-    useEffect(() => {
-        const saved = getCookie("usuario");
-        if (saved) {
-            try {
-                setUsuario(JSON.parse(saved));
-            } catch {
-                deleteCookie("usuario");
-            }
-        }
-    }, []);
 
     const login = useCallback(async (correo: string, contrasena: string) => {
         setLoading(true);

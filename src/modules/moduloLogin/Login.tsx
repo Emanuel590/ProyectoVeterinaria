@@ -74,6 +74,12 @@ const Login = () => {
                         <p className="text-red-500 text-sm text-center mb-2">{error}</p>
                     )}
 
+                    <div className="text-right -mt-2 mb-3">
+                        <Link to="/recuperar-contrasena" className="text-sm text-[#30618C] hover:underline">
+                            ¿Olvidaste tu contraseña?
+                        </Link>
+                    </div>
+
                     <div className="text-center">
                         <Link to={"/registro"} className="text-gray-500 w-full mt-2">
                             No tienes cuenta, create una

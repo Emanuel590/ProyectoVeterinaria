@@ -1,5 +1,5 @@
 import { type FormEvent, useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Mail, Phone, Lock, User, LogOut, PawPrint, Cat, Bone, Dog, CirclePlus, ChevronRight } from "lucide-react";
 import { useFetchID } from "../../global/hooks/useFetchID";
 import type { ClienteResponse } from "../../services/clientes.service";
@@ -300,6 +300,12 @@ const Profile = () => {
                     onChange={(e) => setPassActual(e.target.value)}
                     className="w-full rounded-xl border border-[#CED9EC] bg-[#F8FAFF] px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#3E7FB0]"
                   />
+                  <Link
+                    to={`/recuperar-contrasena?correo=${encodeURIComponent(correo || usuario?.correo || "")}`}
+                    className="inline-block text-xs text-[#30618C] hover:underline"
+                  >
+                    ¿No te acordás de tu contraseña actual? Recuperala con un código
+                  </Link>
                 </div>
 
                 <div className="space-y-1.5">
